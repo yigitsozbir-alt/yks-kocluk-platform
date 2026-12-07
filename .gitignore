@@ -1,0 +1,11 @@
+node_modules/
+.netlify/
+.env
+*service-account*.json
+.DS_Store
+
+# Firebase / credentials (never commit)
+*firebase-adminsdk*.json
+*.pem
+.env.*
+.firebase/

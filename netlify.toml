@@ -1,0 +1,4 @@
+[build]
+  publish = "public"
+  # İleride sunucu kodu (bildirim, WhatsApp/Telegram botu) için:
+  # functions = "netlify/functions"

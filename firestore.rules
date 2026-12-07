@@ -1,0 +1,208 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- kimlik ----------
+    function signedIn() { return request.auth != null; }
+    function email() { return request.auth.token.email; }
+    function myId() { return email().split('@')[0]; }
+    function coachPath(cid) { return /databases/$(database)/documents/coaches/$(cid); }
+    // Yönetici: e-posta + kayıtlı hesap kimliği (UID) eşleşmeli
+    function isAdmin() {
+      return signedIn() && email() == 'yigit@koc.ykskocluk.app'
+        && get(coachPath('yigit')).data.uid == request.auth.uid;
+    }
+    function isCoachMail() { return signedIn() && email().matches('.*@koc[.]ykskocluk[.]app$'); }
+    // Koç: e-posta + aktif koç kaydı + hesap kimliği (UID) eşleşmeli
+    function isCoach() {
+      return isCoachMail() && exists(coachPath(myId()))
+        && get(coachPath(myId())).data.active == true
+        && get(coachPath(myId())).data.uid == request.auth.uid;
+    }
+    function isStaffAny() { return isAdmin() || isCoach(); }
+    function studentData(sid) { return get(/databases/$(database)/documents/students/$(sid)).data; }
+    function isCoachOf(sid) { return isCoach() && studentData(sid).coachId == myId(); }
+    // Öğrenci: hesap kimliği eşleşmeli ve hesap dondurulmamış olmalı
+    function isStudent(sid) {
+      return signedIn() && studentData(sid).uid == request.auth.uid
+        && studentData(sid).get('frozen', false) != true;
+    }
+    function staffOf(sid) { return isAdmin() || isCoachOf(sid); }
+
+    // ---------- içerik sınırları ----------
+    function okImg(v) { return v is string && v.size() < 760000 && v.matches('^data:image/(jpeg|png|webp);base64,.*'); }
+    function okText(v, n) { return v is string && v.size() <= n; }
+    function okPhone(v) { return v is string && v.matches('^05[0-9]{9}$'); }
+
+    // Mesaj konuları: c_<koç>, sa_<öğrenci>, sc_<öğrenci>
+    function threadOk(tid) {
+      let k = tid.split('_')[0];
+      let id = tid.split('_')[1];
+      return isAdmin()
+        || (k == 'c' && isCoach() && id == myId())
+        || (k == 'sc' && (isCoachOf(id) || isStudent(id)))
+        || (k == 'sa' && isStudent(id));
+    }
+    function msgOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['from', 'name', 'text', 'at', 'img'])
+        && okText(d.text, 4000) && okText(d.name, 80)
+        && (!('img' in d) || okImg(d.img));
+    }
+
+    // Herkese açık site bilgileri (aydınlatma metni için veri sorumlusu ve e-posta)
+    match /public/{d} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /config/{d} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /coaches/{cid} {
+      allow read: if isAdmin() || (isCoachMail() && myId() == cid && resource.data.uid == request.auth.uid);
+      allow write: if isAdmin();
+      // Koç kendi telefonunu güncelleyebilir
+      allow update: if isCoachMail() && myId() == cid && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone'])
+        && okText(request.resource.data.phone, 20);
+    }
+
+    // Herkese açık koç vitrini (giriş sayfası)
+    match /publicCoaches/{cid} {
+      allow read: if true;
+      allow write: if isAdmin();
+      // Koç kendini vitrinden hemen kaldırabilir (onay gerekmez)
+      allow update: if isCoach() && myId() == cid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'lessons', 'coaching'])
+        && request.resource.data.active == false;
+    }
+
+    // Koçların vitrin profili taslakları (yönetici onayı bekler)
+    match /coachProfiles/{cid} {
+      allow read: if isAdmin() || (isCoach() && myId() == cid);
+      allow write: if isAdmin();
+      allow create, update: if isCoach() && myId() == cid
+        && request.resource.data.status in ['pending', 'approved']
+        && (request.resource.data.status == 'pending' || request.resource.data.active == false)
+        && okText(request.resource.data.bio, 600)
+        && (request.resource.data.get('photo', '') == '' || (okImg(request.resource.data.photo) && request.resource.data.photo.size() < 250000));
+    }
+
+    // Engellenen telefon numaraları
+    match /blocked/{phone} {
+      allow read, write: if isStaffAny();
+    }
+
+    // Hesapsız özel ders / koçluk talepleri
+    match /lessonRequests/{rid} {
+      function nd() { return request.resource.data; }
+      function pc() { return get(/databases/$(database)/documents/publicCoaches/$(nd().coachId)).data; }
+      allow create: if nd().keys().hasOnly(['name','phone','type','coachId','date','timePref','mode','note','subject','status','at','sid','kvkkAt'])
+        && nd().name is string && nd().name.size() >= 2 && nd().name.size() <= 60
+        && okPhone(nd().phone)
+        && !exists(/databases/$(database)/documents/blocked/$(nd().phone))
+        && okText(nd().note, 300) && okText(nd().timePref, 40) && okText(nd().date, 10)
+        && nd().status == 'pending' && nd().type in ['ders', 'kocluk']
+        && exists(/databases/$(database)/documents/publicCoaches/$(nd().coachId)) && pc().active == true
+        && ((nd().type == 'ders' && pc().lessons == true && nd().subject in pc().subjects)
+            || (nd().type == 'kocluk' && pc().coaching == true))
+        && nd().kvkkAt is int
+        && (!('sid' in nd()) || (signedIn() && nd().sid == myId()));
+      allow read, update, delete: if isAdmin() || (isCoach() && resource.data.coachId == myId());
+      // Kayıtlı öğrenci kendi taleplerini görebilir
+      allow read: if signedIn() && email().matches('.*@ogrenci[.]ykskocluk[.]app$') && resource.data.sid == myId();
+    }
+
+    // Misafir talep durumu: tahmin edilemeyen kimlikle herkes TEK kaydı okuyabilir (listeleme yok); ad/telefon içermez
+    match /requestStatus/{rid} {
+      function lr() { return /databases/$(database)/documents/lessonRequests/$(rid); }
+      allow get: if true;
+      allow create: if exists(lr()) && request.resource.data.status == 'pending'
+        && request.resource.data.coachId == get(lr()).data.coachId
+        && request.resource.data.keys().hasOnly(['status','coachId','coachName','type','subject','date','timePref','mode','at']);
+      allow update: if (isAdmin() || (isCoach() && resource.data.coachId == myId()))
+        && request.resource.data.coachId == resource.data.coachId;
+      allow delete: if isAdmin() || (isCoach() && resource.data.coachId == myId());
+    }
+
+    // Koç takvimi
+    match /events/{eid} {
+      allow create: if isAdmin() || (isCoach() && request.resource.data.coachId == myId());
+      allow read, update, delete: if isAdmin() || (isCoach() && resource.data.coachId == myId());
+    }
+
+    match /students/{sid} {
+      allow read: if isAdmin()
+        || (isCoach() && resource == null)
+        || (isCoach() && resource.data.coachId == myId())
+        || (signedIn() && resource.data.uid == request.auth.uid);
+      // Öğrenciyi sadece yönetici oluşturur (koçlar onaya gönderir)
+      allow create: if isAdmin();
+      // Koç kendi öğrencisini düzenler; koçunu ve hesap kimliğini değiştiremez
+      allow update: if isAdmin()
+        || (isCoach() && resource.data.coachId == myId() && request.resource.data.coachId == myId()
+            && request.resource.data.uid == resource.data.uid);
+      allow delete: if isAdmin() || (isCoach() && resource.data.coachId == myId());
+
+      match /weeks/{w} {
+        allow read: if staffOf(sid) || isStudent(sid);
+        allow write: if staffOf(sid);
+      }
+      match /logs/{w} {
+        allow read, write: if staffOf(sid) || isStudent(sid);
+      }
+      match /calls/{w} {
+        allow read: if staffOf(sid) || isStudent(sid);
+        allow write: if staffOf(sid);
+      }
+      match /exams/{e} {
+        allow read: if staffOf(sid) || isStudent(sid);
+        allow create: if staffOf(sid) || (isStudent(sid)
+          && request.resource.data.keys().hasOnly(['date', 'type', 'name', 'nets', 'total', 'createdAt'])
+          && okText(request.resource.data.name, 60) && request.resource.data.nets.size() <= 4);
+        allow update, delete: if staffOf(sid);
+      }
+    }
+
+    // Koçların yeni öğrenci talepleri (yönetici onayı bekler)
+    match /requests/{sid} {
+      allow read: if isAdmin() || (isCoach() && (resource == null || resource.data.coachId == myId()));
+      allow create: if isCoach() && request.resource.data.coachId == myId()
+        && !exists(/databases/$(database)/documents/students/$(sid));
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (isCoach() && resource.data.coachId == myId());
+    }
+
+    // Soru havuzu: tüm aktif koçlar ve yönetici görür, herkes kendi adıyla cevap yazar
+    match /pool/{pid} {
+      allow read: if isStaffAny();
+      allow create: if isStaffAny() && request.resource.data.coachId == myId()
+        && okImg(request.resource.data.img) && okText(request.resource.data.note, 300);
+      allow update: if isAdmin()
+        || (isCoach() && resource.data.coachId == myId())
+        || (isStaffAny() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answerCount', 'lastAt', 'lastBy']));
+      allow delete: if isAdmin() || (isCoach() && resource.data.coachId == myId());
+      match /answers/{aid} {
+        allow read: if isStaffAny();
+        allow create: if isStaffAny() && request.resource.data.uid == request.auth.uid && request.resource.data.coachId == myId()
+          && okText(request.resource.data.text, 4000)
+          && (!('img' in request.resource.data) || okImg(request.resource.data.img));
+        allow update, delete: if isAdmin() || (isStaffAny() && resource.data.uid == request.auth.uid);
+      }
+    }
+
+    match /threads/{tid} {
+      allow read, write: if threadOk(tid);
+      match /msgs/{m} {
+        allow read: if threadOk(tid);
+        allow create: if threadOk(tid) && msgOk();
+        // Yönetici her mesajı, koç kendi öğrencisiyle olan yazışmadaki mesajları silebilir
+        allow delete: if isAdmin() || (tid.split('_')[0] == 'sc' && isCoachOf(tid.split('_')[1]));
+        allow update: if isAdmin();
+      }
+    }
+  }
+}
