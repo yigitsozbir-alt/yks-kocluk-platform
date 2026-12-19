@@ -1,0 +1,362 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { ChartLine, ChevronRight, Plus, Table2, Trash2, TrendingDown, TrendingUp, UserRound } from "lucide-react";
+import { useStore } from "@/state/store";
+import { examsOf, sectionNet } from "@/state/selectors";
+import { EXAM_SECTIONS, EXAM_TYPE_LABEL, calcNet, maxNet, totalNet } from "@/data/exam-defs";
+import type { ExamResult, ExamType } from "@/data/types";
+import { formatDateShort, formatDayMonthShort, formatNet, formatSignedNet, formatDateLong } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import { PageHeader } from "@/components/shell/page-header";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Segmented } from "@/components/ui/segmented";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Table, Td, Th, Tr } from "@/components/ui/table";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/toast";
+import { NetTrendChart } from "@/components/charts/net-trend";
+import { Sparkline } from "@/components/charts/sparkline";
+import { ExamForm } from "@/components/domain/exam-form";
+
+function Delta({ value, suffix }: { value: number | null; suffix?: string }) {
+  if (value === null) return <span className="text-meta text-fg-muted">—</span>;
+  const up = value >= 0;
+  return (
+    <Badge tone={up ? "success" : "warning"} icon={up ? <TrendingUp aria-hidden /> : <TrendingDown aria-hidden />}>
+      <span className="num">{formatSignedNet(value)}</span>
+      {suffix ? <span className="sr-only"> {suffix}</span> : null}
+    </Badge>
+  );
+}
+
+function ExamDetailSheet({ exam, onOpenChange, canDelete = true, readOnlyNote }: { exam: ExamResult | null; onOpenChange: (v: boolean) => void; canDelete?: boolean; readOnlyNote?: string }) {
+  const { dispatch } = useStore();
+  const toast = useToast();
+  const [confirm, setConfirm] = useState(false);
+  if (!exam) return null;
+  const sections = EXAM_SECTIONS[exam.type];
+  return (
+    <Sheet open={!!exam} onOpenChange={onOpenChange}>
+      <SheetContent
+        title={exam.name}
+        description={`${EXAM_TYPE_LABEL[exam.type]} · ${formatDateLong(exam.date)}${exam.publisher ? ` · ${exam.publisher}` : ""}`}
+        footer={
+          canDelete ? (
+            <Button variant="ghost" className="text-danger hover:text-danger sm:mr-auto" onClick={() => setConfirm(true)}>
+              <Trash2 aria-hidden /> Kaydı sil
+            </Button>
+          ) : undefined
+        }
+      >
+        <div className="flex flex-col gap-5">
+          <div className="flex items-end justify-between rounded-lg bg-subtle px-4 py-3">
+            <div>
+              <p className="text-meta text-fg-muted">Toplam net</p>
+              <p className="num text-2xl font-semibold text-fg">{formatNet(totalNet(exam.sections))}</p>
+            </div>
+            <p className="num text-meta text-fg-muted">en çok {maxNet(exam.type)}</p>
+          </div>
+          <Table label={`${exam.name} ders sonuçları`}>
+            <thead>
+              <tr>
+                <Th>Test</Th>
+                <Th align="right">D</Th>
+                <Th align="right">Y</Th>
+                <Th align="right">B</Th>
+                <Th align="right">Net</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {sections.map((s) => {
+                const r = exam.sections[s.key] ?? { d: 0, y: 0, b: s.questions };
+                return (
+                  <Tr key={s.key}>
+                    <Td>
+                      <span className="font-medium">{s.label}</span>
+                      <span className="num block text-xs text-fg-muted">{s.questions} soru</span>
+                    </Td>
+                    <Td align="right" className="num">{r.d}</Td>
+                    <Td align="right" className="num">{r.y}</Td>
+                    <Td align="right" className="num text-fg-muted">{r.b}</Td>
+                    <Td align="right" className="num font-semibold">{formatNet(calcNet(r))}</Td>
+                  </Tr>
+                );
+              })}
+            </tbody>
+          </Table>
+          <p className="flex items-center gap-1.5 text-meta text-fg-muted">
+            <UserRound className="size-3.5" aria-hidden />
+            Kaynak: {exam.enteredBy === "coach" ? "Koçun girdi (deneme girme izni olduğu dönemde)" : "Sen girdin"}
+          </p>
+          {readOnlyNote ? <p className="text-meta text-fg-muted">{readOnlyNote}</p> : null}
+        </div>
+        <Dialog open={confirm} onOpenChange={setConfirm}>
+          <DialogContent
+            size="sm"
+            title="Deneme kaydı silinsin mi?"
+            description={`“${exam.name}” grafiklerden ve listeden kaldırılır. Prototipte bu işlem yalnızca bu sekmede geçerlidir.`}
+            footer={
+              <>
+                <DialogClose asChild>
+                  <Button variant="outline">Vazgeç</Button>
+                </DialogClose>
+                <Button
+                  variant="danger"
+                  onClick={() => {
+                    const prev = exam;
+                    dispatch({ type: "exam/delete", id: exam.id });
+                    setConfirm(false);
+                    onOpenChange(false);
+                    toast({ title: "Deneme silindi", tone: "info", action: { label: "Geri al", onClick: () => dispatch({ type: "exam/add", exam: prev }) } });
+                  }}
+                >
+                  Sil
+                </Button>
+              </>
+            }
+          />
+        </Dialog>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+export function ExamTypePanel({ type, studentId, onAdd, onOpen }: { type: ExamType; studentId: string; onAdd?: () => void; onOpen: (e: ExamResult) => void }) {
+  const { state } = useStore();
+  const [mode, setMode] = useState<"chart" | "table">("chart");
+  const list = examsOf(state, studentId, type);
+  const sections = EXAM_SECTIONS[type];
+  const totals = list.map((e) => totalNet(e.sections));
+  const last = list[list.length - 1];
+  const lastTotal = totals[totals.length - 1] ?? null;
+  const prevTotal = totals.length > 1 ? totals[totals.length - 2]! : null;
+  const best = totals.length ? Math.max(...totals) : null;
+  const recent = totals.slice(-3);
+  const avg3 = recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : null;
+
+  const chartData = useMemo(() => list.map((e) => ({ key: e.id, label: formatDayMonthShort(e.date), value: totalNet(e.sections), detail: e.name })), [list]);
+
+  if (!list.length) {
+    return (
+      <Card>
+        <EmptyState
+          icon={<ChartLine />}
+          title={`Henüz ${type} denemen yok`}
+          description={type === "YDT" ? "Yabancı dil sınavına giriyorsan YDT denemelerini buraya ekleyebilirsin. Alanın Sayısal olduğu için bu bölüm isteğe bağlıdır." : "İlk denemeni eklediğinde net eğilimin ve ders bazında gelişimin burada görünür."}
+          action={
+            onAdd ? (
+              <Button size="sm" onClick={onAdd}>
+                <Plus aria-hidden /> {type} denemesi ekle
+              </Button>
+            ) : undefined
+          }
+        />
+      </Card>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* Özet şeridi — kart kalabalığı yerine tek satır */}
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line-subtle bg-line-subtle sm:grid-cols-4">
+        {[
+          { k: "Son net", v: lastTotal, extra: <Delta value={prevTotal !== null && lastTotal !== null ? lastTotal - prevTotal : null} suffix="önceki denemeye göre" /> },
+          { k: "En yüksek", v: best },
+          { k: "Son 3 ortalama", v: avg3 },
+          { k: "Deneme sayısı", v: list.length, int: true },
+        ].map((x) => (
+          <div key={x.k} className="flex flex-col gap-1 bg-surface px-4 py-3.5">
+            <dt className="text-meta text-fg-muted">{x.k}</dt>
+            <dd className="flex flex-wrap items-center gap-2">
+              <span className="num text-xl font-semibold text-fg">{x.v === null ? "—" : x.int ? x.v : formatNet(x.v)}</span>
+              {x.extra}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <Card>
+        <CardHeader
+          title="Toplam net eğilimi"
+          description={`${list.length} deneme · en çok ${maxNet(type)} net`}
+          action={
+            <Segmented
+              size="sm"
+              label="Gösterim"
+              value={mode}
+              onValueChange={setMode}
+              options={[
+                { value: "chart", label: "Grafik", icon: <ChartLine aria-hidden />, iconOnly: true },
+                { value: "table", label: "Tablo", icon: <Table2 aria-hidden />, iconOnly: true },
+              ]}
+            />
+          }
+        />
+        <CardBody>
+          {mode === "chart" ? (
+            <NetTrendChart data={chartData} label={`${type} toplam net eğilimi: ${chartData.map((d) => `${d.label} ${formatNet(d.value)}`).join("; ")}`} />
+          ) : (
+            <Table label={`${type} toplam net tablosu`}>
+              <thead>
+                <tr>
+                  <Th>Tarih</Th>
+                  <Th>Deneme</Th>
+                  <Th align="right">Toplam net</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((e) => (
+                  <Tr key={e.id}>
+                    <Td className="num whitespace-nowrap">{formatDateShort(e.date)}</Td>
+                    <Td>{e.name}</Td>
+                    <Td align="right" className="num font-semibold">{formatNet(totalNet(e.sections))}</Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </CardBody>
+      </Card>
+
+      <section aria-labelledby={`sec-${type}`} className="flex flex-col gap-3">
+        <h2 id={`sec-${type}`} className="text-body font-semibold text-fg">
+          Ders bazında gelişim
+        </h2>
+        <div className={cn("grid gap-3", sections.length > 1 ? "sm:grid-cols-2 xl:grid-cols-4" : "")}>
+          {sections.map((s) => {
+            const nets = list.map((e) => sectionNet(e, s.key));
+            const lastNet = nets[nets.length - 1] ?? 0;
+            const prev = nets.length > 1 ? nets[nets.length - 2]! : null;
+            return (
+              <div key={s.key} className="flex flex-col gap-3 rounded-card border border-line-subtle bg-surface p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-medium text-fg">{s.label}</p>
+                    <p className="num mt-1 text-xl font-semibold text-fg">
+                      {formatNet(lastNet)}
+                      <span className="text-sm font-normal text-fg-muted"> / {s.questions}</span>
+                    </p>
+                  </div>
+                  <Delta value={prev === null ? null : lastNet - prev} suffix="önceki denemeye göre" />
+                </div>
+                <Sparkline values={nets} width={220} height={40} className="w-full" label={`${s.label} net eğilimi: ${nets.map(formatNet).join(", ")}`} />
+                <div className="h-1.5 overflow-hidden rounded-full bg-subtle" aria-hidden>
+                  <div className="h-full rounded-full bg-chart-1" style={{ width: `${Math.max(0, (lastNet / s.questions) * 100)}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section aria-labelledby={`list-${type}`} className="flex flex-col gap-3">
+        <h2 id={`list-${type}`} className="text-body font-semibold text-fg">
+          Önceki denemeler
+        </h2>
+        <Card className="overflow-hidden">
+          {/* Masaüstü: tablo */}
+          <div className="hidden md:block">
+            <Table label={`Önceki ${type} denemeleri`}>
+              <thead>
+                <tr>
+                  <Th>Tarih</Th>
+                  <Th>Deneme</Th>
+                  {sections.map((s) => (
+                    <Th key={s.key} align="right">
+                      {s.short}
+                    </Th>
+                  ))}
+                  <Th align="right">Toplam</Th>
+                  <Th>
+                    <span className="sr-only">Ayrıntı</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...list].reverse().map((e) => (
+                  <Tr key={e.id} interactive onClick={() => onOpen(e)}>
+                    <Td className="num whitespace-nowrap text-fg-secondary">{formatDateShort(e.date)}</Td>
+                    <Td>
+                      <span className="font-medium">{e.name}</span>
+                      {e.enteredBy === "coach" ? <span className="ml-2 text-xs text-fg-muted">koç girdi</span> : null}
+                    </Td>
+                    {sections.map((s) => (
+                      <Td key={s.key} align="right" className="num text-fg-secondary">
+                        {formatNet(sectionNet(e, s.key))}
+                      </Td>
+                    ))}
+                    <Td align="right" className="num font-semibold">{formatNet(totalNet(e.sections))}</Td>
+                    <Td className="w-10">
+                      <button type="button" onClick={(ev) => { ev.stopPropagation(); onOpen(e); }} aria-label={`${e.name} ayrıntıları`} className="inline-flex size-8 items-center justify-center rounded-md text-fg-muted hover:bg-hover hover:text-fg">
+                        <ChevronRight className="size-4" aria-hidden />
+                      </button>
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+          {/* Telefon: liste */}
+          <ul className="divide-y divide-line-subtle md:hidden">
+            {[...list].reverse().map((e) => (
+              <li key={e.id}>
+                <button type="button" onClick={() => onOpen(e)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-subtle">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-fg">{e.name}</span>
+                    <span className="num block text-meta text-fg-muted">
+                      {formatDateShort(e.date)}
+                      {e.enteredBy === "coach" ? " · koç girdi" : ""}
+                    </span>
+                  </span>
+                  <span className="num text-sm font-semibold text-fg">{formatNet(totalNet(e.sections))}</span>
+                  <ChevronRight className="size-4 text-fg-muted" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        {last ? <p className="text-xs text-fg-muted">Son giriş: {last.name}. Puan ve sıralama tahmini R2 kapsamındadır; bu prototipte gösterilmez.</p> : null}
+      </section>
+    </div>
+  );
+}
+
+export function ExamsView() {
+  const [tab, setTab] = useState<ExamType>("TYT");
+  const [formOpen, setFormOpen] = useState(false);
+  const [open, setOpen] = useState<ExamResult | null>(null);
+  return (
+    <div>
+      <PageHeader
+        title="Denemeler"
+        description="Netlerini gir, gelişimini ders ders izle. Grafiklerin her biri tablo olarak da görüntülenebilir."
+        actions={
+          <Button onClick={() => setFormOpen(true)}>
+            <Plus aria-hidden /> Deneme ekle
+          </Button>
+        }
+      />
+      <Tabs value={tab} onValueChange={(v) => setTab(v as ExamType)}>
+        <TabsList className="mb-5">
+          <TabsTrigger value="TYT">TYT</TabsTrigger>
+          <TabsTrigger value="AYT">AYT · Sayısal</TabsTrigger>
+          <TabsTrigger value="YDT">YDT</TabsTrigger>
+        </TabsList>
+        {(["TYT", "AYT", "YDT"] as const).map((t) => (
+          <TabsContent key={t} value={t}>
+            <ExamTypePanel type={t} studentId="elif" onAdd={() => setFormOpen(true)} onOpen={setOpen} />
+          </TabsContent>
+        ))}
+      </Tabs>
+      <ExamForm open={formOpen} onOpenChange={setFormOpen} defaultType={tab} studentId="elif" onSaved={(e) => setTab(e.type)} />
+      <ExamDetailSheet exam={open} onOpenChange={(v) => !v && setOpen(null)} />
+    </div>
+  );
+}
+
+export { ExamDetailSheet };

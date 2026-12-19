@@ -1,0 +1,76 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+screenshots/
+.env
+.env.*
+
+# Faz 1.3: yerel çapraz tarayıcı test günlükleri (tests/run-all.mjs)
+test-sonuclari/
+
+# Önizleme: statik dışa aktarma çıktısı ve geçici derleme yedeği (scripts/onizleme.mjs)
+onizleme-cikti/
+.next-normal/
+ONIZLEME_YAYIN_PAKETI*.zip
+
+# Ana sayfa: fotoğraf kaynakları (PNG, ~20 MB; scripts/gorsel-hazirla.mjs girdisi) ve ekran çekiminin geçici klasörü
+tanitim-kaynak/
+.ekran-gecici-*/
+
+# ---------------------------------------------------------------
+# Herkese açık depo kuralları (17.12.2026)
+# prototype/ kökünde her şey varsayılan olarak dışarıda; yalnızca izin
+# listesi içeride. Yeni bir kök dosya ya da klasör buraya eklenmedikçe
+# depoya girmez. Tür kuralları, prototype/ tek başına bir depo olsa da
+# geçerli olsun diye burada da var.
+# ---------------------------------------------------------------
+/*
+
+# İzin listesi
+!/.gitignore
+!/README.md
+!/TASARIM_SISTEMI.md
+!/TASARIM_KARARLARI.md
+!/GRAFIK_RENK_SISTEMI.md
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+!/next.config.ts
+!/eslint.config.mjs
+!/postcss.config.mjs
+!/src/
+!/public/
+!/scripts/
+!/tests/
+
+# İzinli klasörlerin içinde de dışarıda kalacaklar
+# Arşivler
+*.zip
+*.7z
+*.rar
+*.tar
+*.tgz
+*.tar.gz
+# Anahtar, sertifika ve kimlik bilgileri
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*credentials*.json
+*service-account*.json
+*firebase-adminsdk*.json
+.npmrc
+.netlify/
+.vercel/
+.firebase/
+# Günlükler
+*.log
+# Ekran görüntüsü ve test çıktıları
+ekran-goruntuleri/
+playwright-report/
+blob-report/

@@ -1,0 +1,637 @@
+{
+ "aciklama": "Ana sayfa fotoğrafları (temsilî; yapay zekâ ile üretildi, kişiler gerçek değildir). Üreten: scripts/gorsel-hazirla.mjs",
+ "fotograflar": [
+  {
+   "id": "hero-dikey-gunduz",
+   "kullanim": "Hero, 1024 px ve üstü, açık tema",
+   "kaynak": {
+    "genislik": 1024,
+    "yukseklik": 1536,
+    "sha256": "90f6b4627375f4ac4fdf2e99e2ad9b469c841e13bdb1992413a898c3a0f684b5"
+   },
+   "butce": 143360,
+   "dosyalar": [
+    {
+     "ad": "hero-dikey-gunduz-480.avif",
+     "genislik": 480,
+     "yukseklik": 720,
+     "bayt": 14822,
+     "kalite": 52,
+     "sha256": "61ed5178c83d2dd6e5af20f8ca7f6237bda645ad685cd72ffc24c96d81752cbd"
+    },
+    {
+     "ad": "hero-dikey-gunduz-480.webp",
+     "genislik": 480,
+     "yukseklik": 720,
+     "bayt": 22364,
+     "kalite": 74,
+     "sha256": "4d73be3ea12befb2123fc377920e323c2b340848703faa47b7d39588e3c75ae3"
+    },
+    {
+     "ad": "hero-dikey-gunduz-768.avif",
+     "genislik": 768,
+     "yukseklik": 1152,
+     "bayt": 27212,
+     "kalite": 52,
+     "sha256": "709e56e41e3a728d1c64bfaad35c8614eaf9c241f566c68a344725b32b276e05"
+    },
+    {
+     "ad": "hero-dikey-gunduz-768.webp",
+     "genislik": 768,
+     "yukseklik": 1152,
+     "bayt": 39894,
+     "kalite": 74,
+     "sha256": "b485e6fc493f11f6508d3d4e0d3e50ea17b8bd9fb05a6fb6b0e73b3ea2917260"
+    },
+    {
+     "ad": "hero-dikey-gunduz-1024.avif",
+     "genislik": 1024,
+     "yukseklik": 1536,
+     "bayt": 39590,
+     "kalite": 52,
+     "sha256": "a5c0ad17f58c593a3338b5931c4301a2b98ddee1394bae1d06225b2605c1de8a"
+    },
+    {
+     "ad": "hero-dikey-gunduz-1024.webp",
+     "genislik": 1024,
+     "yukseklik": 1536,
+     "bayt": 57790,
+     "kalite": 74,
+     "sha256": "31aeb89b24f5a75f91b6233949cef472db70b7d15c8297b60a34f7dbe9470233"
+    }
+   ]
+  },
+  {
+   "id": "hero-dikey-aksam",
+   "kullanim": "Hero, 1024 px ve üstü, koyu tema",
+   "kaynak": {
+    "genislik": 1024,
+    "yukseklik": 1536,
+    "sha256": "76f238e2e3fc770473f95420599007958a20de49f2224c8583016985e42b31cd"
+   },
+   "butce": 143360,
+   "dosyalar": [
+    {
+     "ad": "hero-dikey-aksam-480.avif",
+     "genislik": 480,
+     "yukseklik": 720,
+     "bayt": 14185,
+     "kalite": 52,
+     "sha256": "19d804e09a945cd1322b4d345250116eef1691379873842107e8f9681ef48ba4"
+    },
+    {
+     "ad": "hero-dikey-aksam-480.webp",
+     "genislik": 480,
+     "yukseklik": 720,
+     "bayt": 21446,
+     "kalite": 74,
+     "sha256": "e37ed3b2e8c8f1300b5a0c4f01913dfa5a841eb8b341d9e1fd511452069301af"
+    },
+    {
+     "ad": "hero-dikey-aksam-768.avif",
+     "genislik": 768,
+     "yukseklik": 1152,
+     "bayt": 25978,
+     "kalite": 52,
+     "sha256": "f2017493bde2df4bc3732f2b7697107975cb6bf5604336c199f85b4f2fceb5d8"
+    },
+    {
+     "ad": "hero-dikey-aksam-768.webp",
+     "genislik": 768,
+     "yukseklik": 1152,
+     "bayt": 38968,
+     "kalite": 74,
+     "sha256": "41fc4cd50c38d4c02daedc9f627085a1ad2460d21b522c401ae92fa4a603b93f"
+    },
+    {
+     "ad": "hero-dikey-aksam-1024.avif",
+     "genislik": 1024,
+     "yukseklik": 1536,
+     "bayt": 37437,
+     "kalite": 52,
+     "sha256": "2b0d934277633b3b9c720e96e6d04e76efba2f74664cc1823ea6d6bc2fe71fb0"
+    },
+    {
+     "ad": "hero-dikey-aksam-1024.webp",
+     "genislik": 1024,
+     "yukseklik": 1536,
+     "bayt": 55302,
+     "kalite": 74,
+     "sha256": "aada3755aea7c6d5b4602bc21bd168e4d3ee96d3f65339b9764fe153fa2158b1"
+    }
+   ]
+  },
+  {
+   "id": "hero-yatay-gunduz",
+   "kullanim": "Hero, telefon ve tablet, açık tema",
+   "kaynak": {
+    "genislik": 1536,
+    "yukseklik": 1024,
+    "sha256": "8117233fe4dccd78cdac6daa9d94003b853c929e8fdfca02438bf8fc99fa42d2"
+   },
+   "butce": 71680,
+   "dosyalar": [
+    {
+     "ad": "hero-yatay-gunduz-480.avif",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 10780,
+     "kalite": 52,
+     "sha256": "2ccd4e14b50edadcaecdfe83c3cc12aba4d1aa3ab976834e6f4ed7258556204b"
+    },
+    {
+     "ad": "hero-yatay-gunduz-480.webp",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 18018,
+     "kalite": 74,
+     "sha256": "cb52dd9322974bee9eb57c988616b183a2da31ae4f62acb3ca51d0ebe11b566e"
+    },
+    {
+     "ad": "hero-yatay-gunduz-768.avif",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 20111,
+     "kalite": 52,
+     "sha256": "30a15682376ba56c02b7a99ec15e93f6b914ff03d75954426cdbde7f7d4d77cc"
+    },
+    {
+     "ad": "hero-yatay-gunduz-768.webp",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 32538,
+     "kalite": 74,
+     "sha256": "643bb1646e7d27b3bbe09ce7151242fb441c36a1b60dcc4b50eac676a306d17c"
+    },
+    {
+     "ad": "hero-yatay-gunduz-1152.avif",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 34523,
+     "kalite": 52,
+     "sha256": "8ec88a7f78683c57673ce994d3487a726b29afcacacd2fe97657c72a77ce53e5"
+    },
+    {
+     "ad": "hero-yatay-gunduz-1152.webp",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 53256,
+     "kalite": 74,
+     "sha256": "8a3c2d65fbeb7c7cb695799310f54dde273e0309fe4a058d6b284aac776eccfa"
+    },
+    {
+     "ad": "hero-yatay-gunduz-1536.avif",
+     "genislik": 1536,
+     "yukseklik": 1024,
+     "bayt": 49698,
+     "kalite": 52,
+     "sha256": "fa495aac06b9406704c090f23902dcd683ad43a2441d16b3bcf38c76fb67d3a8"
+    },
+    {
+     "ad": "hero-yatay-gunduz-1536.webp",
+     "genislik": 1536,
+     "yukseklik": 1024,
+     "bayt": 68152,
+     "kalite": 66,
+     "sha256": "b09bca5f7c2dc5f51fe83ab0023deaaf9d1627f50823a0b0c998ec2222371eea"
+    }
+   ]
+  },
+  {
+   "id": "hero-yatay-aksam",
+   "kullanim": "Hero, telefon ve tablet, koyu tema",
+   "kaynak": {
+    "genislik": 1536,
+    "yukseklik": 1024,
+    "sha256": "6585f10a85369477b68f060ea34e0250392952de05fe6db3949fa2102a6a3700"
+   },
+   "butce": 71680,
+   "dosyalar": [
+    {
+     "ad": "hero-yatay-aksam-480.avif",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 9847,
+     "kalite": 52,
+     "sha256": "876475699d085539151b9f554dc8b9c96eb2a31256caa0c774f53c75c4c1a89d"
+    },
+    {
+     "ad": "hero-yatay-aksam-480.webp",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 16208,
+     "kalite": 74,
+     "sha256": "26443e854b1ed314a34d1a92e39949b59bac54fee2e19ae4193add8a3ffd6f63"
+    },
+    {
+     "ad": "hero-yatay-aksam-768.avif",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 18529,
+     "kalite": 52,
+     "sha256": "08ac9de960e251bf8dc72e94ef5e4b861c02c168ab04b86845c8883fd3620ceb"
+    },
+    {
+     "ad": "hero-yatay-aksam-768.webp",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 29260,
+     "kalite": 74,
+     "sha256": "624a833098ebcd890bea388a0fadb2c1e5936dad2b17f37bac3e2f322d13db8a"
+    },
+    {
+     "ad": "hero-yatay-aksam-1152.avif",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 31298,
+     "kalite": 52,
+     "sha256": "0812536597a9ff6febd2588f661fa9bed4a5c8d329d953094f0f6aebdc819eb2"
+    },
+    {
+     "ad": "hero-yatay-aksam-1152.webp",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 46812,
+     "kalite": 74,
+     "sha256": "cd0b32513973aa2fb068ad25a007e693a6ed6e2db435d5a3b89c88f70d8083da"
+    },
+    {
+     "ad": "hero-yatay-aksam-1536.avif",
+     "genislik": 1536,
+     "yukseklik": 1024,
+     "bayt": 45070,
+     "kalite": 52,
+     "sha256": "c2f0d7ceaa6eae1fcb3a9fa28f80ce82549e7ebaa9a27218d7ee031f091f4661"
+    },
+    {
+     "ad": "hero-yatay-aksam-1536.webp",
+     "genislik": 1536,
+     "yukseklik": 1024,
+     "bayt": 66562,
+     "kalite": 74,
+     "sha256": "dd578fff667c6a5293e1131aa5ad054d4051bcad922b50c85dad2a791552a27a"
+    }
+   ]
+  },
+  {
+   "id": "ogrenci",
+   "kullanim": "Rol kartı: öğrenci",
+   "kaynak": {
+    "genislik": 1536,
+    "yukseklik": 1024,
+    "sha256": "893d30d13767e644017ba3ed2c8f82336ec5107c9624d3ca489d2b8940ddd06d"
+   },
+   "butce": 61440,
+   "dosyalar": [
+    {
+     "ad": "ogrenci-480.avif",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 8065,
+     "kalite": 52,
+     "sha256": "0fbaf2f46683e4d7e5d8e48a3b3e1d9a680f5994dd4f770e04843d6a5af6c666"
+    },
+    {
+     "ad": "ogrenci-480.webp",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 12032,
+     "kalite": 74,
+     "sha256": "5efdf63dc6b240b97bbbe6e515032ff565a9c3e2c83c2b5491ac1da40122093b"
+    },
+    {
+     "ad": "ogrenci-768.avif",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 15345,
+     "kalite": 52,
+     "sha256": "6532ddcc288c5cba98c7fe85895b3bebcfe22eeb8e1e0837d7ec9a57096c37b1"
+    },
+    {
+     "ad": "ogrenci-768.webp",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 22686,
+     "kalite": 74,
+     "sha256": "f54bf450d6914ffbc9e8819921234a8ceb0d4074aa9abbd16696d92f2df0d7c5"
+    },
+    {
+     "ad": "ogrenci-1152.avif",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 27297,
+     "kalite": 52,
+     "sha256": "5473c1d966f97f31cf9e0e2061f4a8056eae305bcb832bd7d8a5d3083eaacb63"
+    },
+    {
+     "ad": "ogrenci-1152.webp",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 39358,
+     "kalite": 74,
+     "sha256": "258b23b4615eb3966abff1c21715f6ebacd6ed023e13bb268785104522bd0179"
+    }
+   ]
+  },
+  {
+   "id": "koc",
+   "kullanim": "Rol kartı: koç",
+   "kaynak": {
+    "genislik": 1536,
+    "yukseklik": 1024,
+    "sha256": "bd25d676eb2527898cd9070a7418958253acf6002363750e0589395468371342"
+   },
+   "butce": 61440,
+   "dosyalar": [
+    {
+     "ad": "koc-480.avif",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 7045,
+     "kalite": 52,
+     "sha256": "ead1a15a9466e48b809da3c12fbe727b099bcecb3a6df1308add9be330ea8987"
+    },
+    {
+     "ad": "koc-480.webp",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 10876,
+     "kalite": 74,
+     "sha256": "914ad28ab17e8f3939e06ad18059850865f1ebd1d96b2cb27c4f4e6ffe5ecd9d"
+    },
+    {
+     "ad": "koc-768.avif",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 13484,
+     "kalite": 52,
+     "sha256": "377567ccb40f492520f61c693a0e9fb59e2955118ee203f256422768e4ca46fd"
+    },
+    {
+     "ad": "koc-768.webp",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 19884,
+     "kalite": 74,
+     "sha256": "0baceccd9564e61ee9650313ea3bf3874b33bb73db36924cafdc3de803e30315"
+    },
+    {
+     "ad": "koc-1152.avif",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 24512,
+     "kalite": 52,
+     "sha256": "874c2ba5d2f147fdc54d34539fda23747b5451f727d1a60458b3919abfa7b902"
+    },
+    {
+     "ad": "koc-1152.webp",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 35754,
+     "kalite": 74,
+     "sha256": "5186b4baf67c17177cee35f4003c6ca54b235decbc5762991f66177ab4bfeb1b"
+    }
+   ]
+  },
+  {
+   "id": "kurum",
+   "kullanim": "Rol kartı: kurum",
+   "kaynak": {
+    "genislik": 1536,
+    "yukseklik": 1024,
+    "sha256": "607218072f71e306a9695a651e970dbba228bcecfce5a87cfed909521b49215d"
+   },
+   "butce": 61440,
+   "dosyalar": [
+    {
+     "ad": "kurum-480.avif",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 10088,
+     "kalite": 52,
+     "sha256": "66f22567b17d173b1bf37919f10a85ac8addb2a932a885da0b15d271a03e4faa"
+    },
+    {
+     "ad": "kurum-480.webp",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 15694,
+     "kalite": 74,
+     "sha256": "e1ff5bffd8469fd5146a28a65506849de6ef75766e3857bb06118c8b658b8572"
+    },
+    {
+     "ad": "kurum-768.avif",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 18880,
+     "kalite": 52,
+     "sha256": "a6c616146833e96747c2f45e9b171df473c5926fb22e7e9cd745d2699cce3601"
+    },
+    {
+     "ad": "kurum-768.webp",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 28614,
+     "kalite": 74,
+     "sha256": "77a76d9d0ff2557cbbff56046d4a31fb3627db17a1da8a79d679d42ac696ab04"
+    },
+    {
+     "ad": "kurum-1152.avif",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 33455,
+     "kalite": 52,
+     "sha256": "e67d1c686a45e4d21907be002608ddc25c6482d33ae39f325a12ac9d29079761"
+    },
+    {
+     "ad": "kurum-1152.webp",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 49242,
+     "kalite": 74,
+     "sha256": "2a07b1dfc206d3a747644b93e10d4f7685a75c7a66391df36a0e348dbf28753f"
+    }
+   ]
+  },
+  {
+   "id": "veli",
+   "kullanim": "Rol kartı: veli",
+   "kaynak": {
+    "genislik": 1536,
+    "yukseklik": 1024,
+    "sha256": "63ddc82f79c554c35da67fff1d945e6bb731955d781a911b458d68f0fa55a05e"
+   },
+   "butce": 61440,
+   "dosyalar": [
+    {
+     "ad": "veli-480.avif",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 7486,
+     "kalite": 52,
+     "sha256": "a182c6670b57a87f0a6e2bec72cf0ff5eb6e27370ca218074a9ba008263aa0d2"
+    },
+    {
+     "ad": "veli-480.webp",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 11586,
+     "kalite": 74,
+     "sha256": "5cc996f30d1e8daa2b4a1324f2e5b567a0ae5d529591089e8f825f2ebff5633d"
+    },
+    {
+     "ad": "veli-768.avif",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 14876,
+     "kalite": 52,
+     "sha256": "c1aa498127ca39a1fa912f80a352feb12d3f862c847456b9b7a6ddb91a77c8c3"
+    },
+    {
+     "ad": "veli-768.webp",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 22302,
+     "kalite": 74,
+     "sha256": "6e7e5fbad4967f87ff77c0b49fcc16cbd742b82cdf495894d0c5ea16642bcaef"
+    },
+    {
+     "ad": "veli-1152.avif",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 28161,
+     "kalite": 52,
+     "sha256": "2bcd9a510d815a03c0da361c60180001d55e06dbcfb748eb9f579ae0f514906b"
+    },
+    {
+     "ad": "veli-1152.webp",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 41218,
+     "kalite": 74,
+     "sha256": "70bfaa0d12dcaf1b9d94a305e76cc456aa444f52dc2be2eea66bf4cb32c16a0d"
+    }
+   ]
+  },
+  {
+   "id": "masa",
+   "kullanim": "Gelişim döngüsü",
+   "kaynak": {
+    "genislik": 1536,
+    "yukseklik": 1024,
+    "sha256": "5c31489606fa7ea729529d25a8168ebdd81f680d31b2ede6b9dc2e4f9644c892"
+   },
+   "butce": 61440,
+   "dosyalar": [
+    {
+     "ad": "masa-480.avif",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 7852,
+     "kalite": 52,
+     "sha256": "a459ac576d3f6ae842796f6d48b4290de106c9c7c16676892aec90a0d917b4fe"
+    },
+    {
+     "ad": "masa-480.webp",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 11692,
+     "kalite": 74,
+     "sha256": "9de15cb719ca5f96c920ce374dee62d27abd68fa916adffc8321e90f16925331"
+    },
+    {
+     "ad": "masa-768.avif",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 19247,
+     "kalite": 52,
+     "sha256": "5d15effc6b42fd378195cf54bd4f63f731e0707d81eba48846fb5309157f8834"
+    },
+    {
+     "ad": "masa-768.webp",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 28752,
+     "kalite": 74,
+     "sha256": "1a1b3f21bef032fa40f99c68784f39965ded6578003dddacada7173b1a6dc5d1"
+    },
+    {
+     "ad": "masa-1152.avif",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 43955,
+     "kalite": 52,
+     "sha256": "4bd3fdbbc582dfc1967851a58798d9e29b298e434da7baeaf5866f80b2dec455"
+    },
+    {
+     "ad": "masa-1152.webp",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 57898,
+     "kalite": 70,
+     "sha256": "d1711b052b7e9ba37ef9ea18497fe34bf16e04b5d3691a668c979d3f6d5c5c62"
+    }
+   ]
+  },
+  {
+   "id": "son-cagri",
+   "kullanim": "Son çağrı",
+   "kaynak": {
+    "genislik": 1536,
+    "yukseklik": 1024,
+    "sha256": "71b87c72ae9abe9ceb9076ebfe89e0de6b2a913684ad46dbf713d5f1d739d425"
+   },
+   "butce": 61440,
+   "dosyalar": [
+    {
+     "ad": "son-cagri-480.avif",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 9661,
+     "kalite": 52,
+     "sha256": "0872afe08526e5a06ad73a677196a405ecdced83bb0bf99b86599e25b076de07"
+    },
+    {
+     "ad": "son-cagri-480.webp",
+     "genislik": 480,
+     "yukseklik": 320,
+     "bayt": 16038,
+     "kalite": 74,
+     "sha256": "633d2bdd838077f3d4523f2e52204f3a9e5a8eb19232e675dc760a7c6c03c29b"
+    },
+    {
+     "ad": "son-cagri-768.avif",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 17810,
+     "kalite": 52,
+     "sha256": "e8a4ecbbab3ab991fd5a21b35a8a3fece1d9c56a3d66fa5b0052a0ef99d9f661"
+    },
+    {
+     "ad": "son-cagri-768.webp",
+     "genislik": 768,
+     "yukseklik": 512,
+     "bayt": 28326,
+     "kalite": 74,
+     "sha256": "0c064348be9501bdf77f4fc7c729ca29cadb7b2f04f07d1fc7474a2aa229bda8"
+    },
+    {
+     "ad": "son-cagri-1152.avif",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 30226,
+     "kalite": 52,
+     "sha256": "b44495edbdd1bc9aa1c3af8ce808a5ca30fc13a242e6d26926a3364740dc1a1d"
+    },
+    {
+     "ad": "son-cagri-1152.webp",
+     "genislik": 1152,
+     "yukseklik": 768,
+     "bayt": 46364,
+     "kalite": 74,
+     "sha256": "80d4ef780157c94b54861f01f276440d38515f52c8e0c946e824fd07faced803"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,329 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+@import "../styles/palette-archive.css";
+
+/*
+ * YKS Koçluk 2.0 — Tailwind eşlemesi ve temel stiller (Faz 1.2, tasarım sistemi donduruldu)
+ *
+ * Renk ve tema değerleri src/styles/tokens.css içindedir (A — Premium Indigo). Bu dosya yalnızca
+ * (1) token'ları Tailwind sınıflarına bağlar, (2) tipografi, boşluk, köşe, gölge, kontrol ve
+ * pencere boyutu ölçeklerini tanımlar, (3) temel stilleri ve hareketleri verir.
+ * Tailwind'in hazır renk paleti kapalıdır (--color-*: initial): token dışı renk sınıfı üretilemez.
+ * Ayrıntılı kullanım kuralları: TASARIM_SISTEMI.md.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------ */
+/* 1. Ölçekler                                                         */
+/* ------------------------------------------------------------------ */
+@theme {
+  --color-*: initial;
+  /* Inter: src/app/fonts.ts (next/font/local, iki alt küme, ön yüklemeli). Değişkenler <html> sınıfından gelir. */
+  --font-sans: var(--font-inter-latin), var(--font-inter-latin-ext), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Tipografi ölçeği. Tailwind'in xs (12) · sm (14) · base (16) · lg (18) · xl (20) · 2xl (24) ·
+     3xl (30) · 4xl (36) · 5xl (48) adımlarına ek olarak ara adımlar. Ara adımlar yalnızca boyut
+     verir; satır yüksekliği üst öğeden gelir ya da leading-* ile belirlenir. */
+  --text-micro: 0.625rem; /* 10 — avatar baş harfi, sayaç rozeti; yalnızca kısa etiket */
+  --text-caption: 0.6875rem; /* 11 — grafik ekseni, küçük rozet */
+  --text-meta: 0.8125rem; /* 13 — açıklama, ipucu, tablo hücresi, ikincil bilgi */
+  --text-body: 0.9375rem; /* 15 — okuma metni, kart başlığı */
+  --text-lead: 1.0625rem; /* 17 — açılış sayfası giriş paragrafı */
+  --text-title: 1.75rem; /* 28 — kimlik doğrulama ve karşılama başlığı (sm ve üstü) */
+  --text-hero: 2.1rem; /* 33,6 — açılış sayfası ana başlığı (telefon) */
+  /* Yalnızca ana sayfa (TASARIM_KARARLARI.md §17): akışkan görüntü boyutları; ekran genişliğiyle büyür.
+     Satır yüksekliği ve harf aralığı boyutla birlikte gelir. rem payı büyük tutuldu: tarayıcı yakınlaştırması
+     başlığı da büyütür. */
+  --text-display: clamp(2.25rem, 1.75rem + 2.5vw, 4.5rem); /* 36–72 — giriş başlığı */
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.032em;
+  --text-headline: clamp(1.875rem, 1.5rem + 1.25vw, 3rem); /* 30–48 — ana sayfa bölüm başlıkları */
+  --text-headline--line-height: 1.1;
+  --text-headline--letter-spacing: -0.024em;
+
+  /* Köşe yarıçapı */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-bar: var(--radius-xs); /* grafik çubuğu uçları */
+  --radius-checkbox: 5px; /* onay kutusu */
+  --radius-control: var(--radius-md); /* düğme, giriş alanı, menü öğesi, rozet */
+  --radius-popover: var(--radius-lg); /* menü, açılır pencere, seçim listesi */
+  --radius-card: var(--radius-xl); /* kart, modal, bildirim */
+  --radius-sheet: var(--radius-2xl); /* çekmece (sheet) */
+
+  /* Kontrol yükseklikleri: h-control-md, size-control-sm, min-h-control-lg … */
+  --spacing-control-xs: 1.75rem; /* 28 — sıkı bölümlü seçici */
+  --spacing-control-sm: 2rem; /* 32 — küçük düğme, tablo içi eylem */
+  --spacing-control-md: 2.25rem; /* 36 — varsayılan düğme */
+  --spacing-control-field: 2.5rem; /* 40 — giriş alanı, seçim kutusu, sekme */
+  --spacing-control-lg: 2.75rem; /* 44 — büyük düğme, telefonda birincil eylem (dokunma hedefi) */
+
+  /* Pencere genişlikleri: max-w-dialog-md, md:w-sheet, max-w-page */
+  --container-dialog-sm: 24rem; /* 384 — onay */
+  --container-dialog-md: 32rem; /* 512 — form */
+  --container-dialog-lg: 42rem; /* 672 — geniş içerik */
+  --container-sheet: 28.75rem; /* 460 — sağdan açılan çekmece */
+  --container-page: 77.5rem; /* 1240 — panel içerik alanı */
+  --container-site: 75rem; /* 1200 — herkese açık sayfalar */
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Token → Tailwind sınıfı eşlemesi                                */
+/* ------------------------------------------------------------------ */
+@theme inline {
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Nötrler */
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-raised: var(--bg-surface-raised);
+  --color-subtle: var(--bg-subtle);
+  --color-hover: var(--bg-hover);
+  --color-inverse: var(--bg-inverse);
+  --color-overlay: var(--bg-overlay);
+  --color-chrome: var(--bg-chrome);
+  --color-chrome-surface: var(--bg-chrome-surface);
+
+  --color-fg: var(--text-primary);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+  --color-fg-inverse: var(--text-inverse);
+  --color-link: var(--text-link);
+
+  --color-line-subtle: var(--border-subtle);
+  --color-line: var(--border-default);
+  --color-line-strong: var(--border-strong);
+
+  /* Marka ve eylemler */
+  --color-primary: var(--action-primary);
+  --color-primary-hover: var(--action-primary-hover);
+  --color-primary-active: var(--action-primary-active);
+  --color-on-primary: var(--action-primary-fg);
+  --color-primary-subtle: var(--action-primary-subtle);
+  --color-on-primary-subtle: var(--action-primary-subtle-fg);
+  --color-primary-subtle-line: var(--action-primary-subtle-line);
+  --color-secondary: var(--action-secondary);
+  --color-secondary-hover: var(--action-secondary-hover);
+  --color-secondary-active: var(--action-secondary-active);
+  --color-on-secondary: var(--action-secondary-fg);
+  --color-danger-action: var(--action-danger);
+  --color-danger-action-hover: var(--action-danger-hover);
+  --color-danger-action-active: var(--action-danger-active);
+  --color-on-danger: var(--action-danger-fg);
+  --color-on-solid: var(--feedback-solid-fg);
+  --color-focus: var(--focus-ring);
+
+  /* Durum */
+  --color-success: var(--feedback-success);
+  --color-success-bg: var(--feedback-success-bg);
+  --color-success-line: var(--feedback-success-line);
+  --color-success-solid: var(--feedback-success-solid);
+  --color-warning: var(--feedback-warning);
+  --color-warning-bg: var(--feedback-warning-bg);
+  --color-warning-line: var(--feedback-warning-line);
+  --color-warning-solid: var(--feedback-warning-solid);
+  --color-danger: var(--feedback-danger);
+  --color-danger-bg: var(--feedback-danger-bg);
+  --color-danger-line: var(--feedback-danger-line);
+  --color-danger-solid: var(--feedback-danger-solid);
+  --color-info: var(--feedback-info);
+  --color-info-bg: var(--feedback-info-bg);
+  --color-info-line: var(--feedback-info-line);
+  --color-info-solid: var(--feedback-info-solid);
+
+  /* Bağlam */
+  --color-ctx-student: var(--context-student);
+  --color-ctx-student-bg: var(--context-student-bg);
+  --color-ctx-coach: var(--context-coach);
+  --color-ctx-coach-bg: var(--context-coach-bg);
+  --color-ctx-org: var(--context-org);
+  --color-ctx-org-bg: var(--context-org-bg);
+  --color-ctx-guardian: var(--context-guardian);
+  --color-ctx-guardian-bg: var(--context-guardian-bg);
+
+  /* Ders */
+  --color-subj-mat: var(--subject-mat);
+  --color-subj-geo: var(--subject-geo);
+  --color-subj-fiz: var(--subject-fiz);
+  --color-subj-kim: var(--subject-kim);
+  --color-subj-bio: var(--subject-bio);
+  --color-subj-tur: var(--subject-tur);
+  --color-subj-tar: var(--subject-tar);
+  --color-subj-cog: var(--subject-cog);
+  --color-subj-other: var(--subject-other);
+  --color-subj-genel: var(--subject-other);
+
+  /* Veri görselleştirme (markadan bağımsız) */
+  --color-chart-1: var(--chart-series-1);
+  --color-chart-2: var(--chart-series-2);
+  --color-chart-3: var(--chart-series-3);
+  --color-chart-4: var(--chart-series-4);
+  --color-chart-5: var(--chart-series-5);
+  --color-chart-neutral: var(--chart-neutral);
+  --color-chart-muted: var(--chart-series-1-muted);
+  --color-chart-track: var(--chart-track);
+  --color-chart-track-edge: var(--chart-track-edge);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-axis: var(--chart-axis);
+
+  /* Duyarlı boşluklar (tokens.css'te kırılım noktasına göre değişir) */
+  --spacing-page-x: var(--space-page-x);
+  --spacing-card: var(--space-card);
+  --spacing-dialog: var(--space-dialog);
+
+  /* Gölge: ham ölçek + kullanım rolleri */
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-card: var(--shadow-xs); /* kart, dış çizgili düğme */
+  --shadow-selected: var(--shadow-sm); /* bölümlü seçicide seçili öğe */
+  --shadow-tooltip: var(--shadow-md);
+  --shadow-popover: var(--shadow-lg); /* menü, açılır pencere, bildirim */
+  --shadow-dialog: var(--shadow-lg); /* modal, çekmece */
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Temel stiller                                                   */
+/* ------------------------------------------------------------------ */
+
+/* Faz 1.3 (INP): kip penceresi açılırken tüm sayfanın stilinin yeniden hesaplanmasını önler.
+   Kaydırma kilidi (react-remove-scroll-bar) <body>'ye bu değişkeni koyar; uygulama değişkeni kullanmaz.
+   Kalıtılmayan olarak kaydedilince <body>'deki değişiklik alt ağaca yayılmaz. pointer-events tarafı:
+   src/components/ui/modal-open-mark.tsx. */
+@property --removed-body-scroll-bar-size {
+  syntax: "*";
+  inherits: false;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    /* Klavyeyle odaklanan öğe yapışkan üst başlığın altında kalmasın (WCAG 2.4.11) */
+    scroll-padding-top: 4.5rem;
+  }
+  @media (width < 48rem) {
+    /* Telefonda sabit alt gezinme çubuğu için aynı pay */
+    html {
+      scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    }
+  }
+  body {
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-feature-settings: "cv05" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--action-primary) 24%, transparent);
+  }
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring);
+    outline-offset: var(--focus-ring-offset);
+  }
+  /* Form alanları kendi halkasını çizer */
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline-offset: 0;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+    letter-spacing: -0.011em;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* Ders rengi türevleri: --sc (subjectStyle) üzerinden; ders kimliği dışında kullanılmaz */
+@utility subject-tint {
+  background-color: color-mix(in oklab, var(--sc) 12%, transparent);
+}
+@utility subject-ink {
+  color: color-mix(in oklab, var(--sc) 75%, var(--text-primary));
+}
+
+@layer utilities {
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1, "cv05" 1;
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Hareket — motion.fast 120 ms, base 200 ms, slow 320 ms          */
+/* ------------------------------------------------------------------ */
+@keyframes kf-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kf-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes kf-pop-in { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes kf-pop-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(4px) scale(0.98); } }
+@keyframes kf-slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes kf-slide-out-right { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes kf-slide-in-bottom { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes kf-slide-out-bottom { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes kf-toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes kf-shimmer { 0% { opacity: 0.55; } 50% { opacity: 1; } 100% { opacity: 0.55; } }
+@keyframes kf-check { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.anim-overlay[data-state="open"] { animation: kf-fade-in 200ms var(--ease-out); }
+.anim-overlay[data-state="closed"] { animation: kf-fade-out 120ms var(--ease-in); }
+.anim-pop[data-state="open"], .anim-pop[data-state="delayed-open"] { animation: kf-pop-in 200ms var(--ease-out); }
+.anim-pop[data-state="closed"] { animation: kf-pop-out 120ms var(--ease-in); }
+.anim-sheet-right[data-state="open"] { animation: kf-slide-in-right 320ms var(--ease-out); }
+.anim-sheet-right[data-state="closed"] { animation: kf-slide-out-right 200ms var(--ease-in); }
+.anim-sheet-bottom[data-state="open"] { animation: kf-slide-in-bottom 320ms var(--ease-out); }
+.anim-sheet-bottom[data-state="closed"] { animation: kf-slide-out-bottom 200ms var(--ease-in); }
+.anim-sheet[data-state="open"] { animation: kf-slide-in-bottom 320ms var(--ease-out); }
+.anim-sheet[data-state="closed"] { animation: kf-slide-out-bottom 200ms var(--ease-in); }
+@media (min-width: 768px) {
+  .anim-sheet[data-state="open"] { animation: kf-slide-in-right 320ms var(--ease-out); }
+  .anim-sheet[data-state="closed"] { animation: kf-slide-out-right 200ms var(--ease-in); }
+}
+.anim-toast[data-state="open"] { animation: kf-toast-in 200ms var(--ease-out); }
+.anim-toast[data-state="closed"] { animation: kf-fade-out 120ms var(--ease-in); }
+.anim-skeleton { animation: kf-shimmer 1.6s ease-in-out infinite; }
+.anim-check { animation: kf-check 200ms var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Açılış sayfası: hero yalnızca ilk yüklemede bir kez belirir */
+.anim-enter { animation: kf-pop-in 480ms var(--ease-out) both; }
+.anim-enter-late { animation: kf-pop-in 560ms var(--ease-out) 120ms both; }

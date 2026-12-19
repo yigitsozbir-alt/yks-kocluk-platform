@@ -1,0 +1,256 @@
+- link "İçeriğe geç":
+  - /url: "#icerik"
+- complementary "Ana menü":
+  - link "YKS Koçluk 2.0 (geçici ad) — ana sayfa":
+    - /url: /ogrenci
+    - text: YKS Koçluk 2.0
+  - paragraph: Öğrenci
+  - paragraph: 12. sınıf · Sayısal
+  - navigation "Öğrenci menüsü":
+    - list:
+      - listitem:
+        - link "Bugün":
+          - /url: /ogrenci
+      - listitem:
+        - link "Plan":
+          - /url: /ogrenci/plan
+      - listitem:
+        - link "Denemeler":
+          - /url: /ogrenci/denemeler
+      - listitem:
+        - link "Mesajlar 1 okunmamış mesaj":
+          - /url: /ogrenci/mesajlar
+    - paragraph: Hesap ve ilişkiler
+    - list:
+      - listitem:
+        - link "Koçlarım":
+          - /url: /ogrenci/koclarim
+      - listitem:
+        - link "Koç notları":
+          - /url: /ogrenci/koc-notlari
+      - listitem:
+        - link "Akademik profil":
+          - /url: /ogrenci/akademik-profil
+      - listitem:
+        - link "Gizlilik ve veri":
+          - /url: /ogrenci/gizlilik
+      - listitem:
+        - link "Veliler":
+          - /url: /ogrenci/veliler
+      - listitem:
+        - link "Hesap ayarları":
+          - /url: /ogrenci/hesap
+      - listitem:
+        - link "Asistan Önizleme":
+          - /url: /ogrenci/asistan
+  - paragraph:
+    - text: Prototip. Tüm veriler sentetiktir; gerçek hesap, yetkilendirme veya kayıt yoktur.
+    - link "Tasarım sistemi":
+      - /url: /tasarim
+- note "Önizleme uyarısı":
+  - paragraph:
+    - strong: Önizleme.
+    - text: Veriler örnektir, yazdıkların kaydedilmez. Gerçek parolanı yazma.
+- banner:
+  - 'button "Etkin bağlam: Öğrenci, Elif Aksoy. Bağlamı değiştir"': Öğrenci · Elif Aksoy
+  - text: "Prototip : tüm veriler sentetik"
+  - button "Tema seç"
+  - 'button "EA, profil menüsü: Elif Aksoy"'
+- main:
+  - paragraph: Salı, 8 Aralık 2026
+  - heading "İyi günler, Elif" [level=1]
+  - progressbar "Bugünün görevleri": 2/6 görev
+  - term: Çalışma
+  - definition: 1 sa 57 dk
+  - definition: plan 4 sa 10 dk
+  - term: Çözülen soru
+  - definition: "36"
+  - definition: hedef 85
+  - term: Bu hafta
+  - definition: 6/30
+  - definition: görev tamam
+  - paragraph: Burak Aydın
+  - text: Koçun · bugün 09:15 1 yeni
+  - paragraph: Günaydın Elif! Bugün fizikte elektrik akımı setine özellikle dikkat et; formülleri önce bir sayfaya çıkar, sonra soruya geç.
+  - link "Yanıtla":
+    - /url: /ogrenci/mesajlar/th-elif
+  - region "Bugünün görevleri":
+    - heading "Bugünün görevleri" [level=2]
+    - text: 2/6 tamamlandı
+    - radiogroup "Görev görünümü":
+      - radio "Sıra" [checked]
+      - radio "Derse göre"
+    - button "Ekle"
+    - list:
+      - listitem:
+        - 'button "Türev — uygulamalar: tamamlandı. Tamamlanmadı olarak işaretle" [pressed]'
+        - button "Türev — uygulamalar , Koçun atadı Matematik · 40 soru · 1 sa 10 dk 28,50 net , ayrıntıları aç"
+      - listitem:
+        - 'button "Üçgende benzerlik: tamamlandı. Tamamlanmadı olarak işaretle" [pressed]'
+        - button "Üçgende benzerlik , Koçun atadı Geometri · Konu · 45 dk , ayrıntıları aç"
+      - listitem:
+        - 'button "Elektrik akımı: tamamlandı olarak işaretle"'
+        - button "Elektrik akımı , Koçun atadı Fizik · 20 soru · 40 dk , ayrıntıları aç"
+      - listitem:
+        - 'button "Kimyasal tepkimeler: tamamlandı olarak işaretle"'
+        - button "Kimyasal tepkimeler , Koçun atadı Kimya · Konu · 40 dk , ayrıntıları aç"
+      - listitem:
+        - 'button "Dil bilgisi — fiilimsiler: tamamlandı olarak işaretle"'
+        - button "Dil bilgisi — fiilimsiler , Kendi görevin Türkçe · 25 soru · 30 dk , ayrıntıları aç"
+      - listitem:
+        - 'button "Osmanlı kuruluş dönemi: tamamlandı olarak işaretle"'
+        - button "Osmanlı kuruluş dönemi , Koçun atadı Tarih · Tekrar · 25 dk , ayrıntıları aç"
+  - heading "Net gelişimi" [level=2]
+  - paragraph: Son 5 TYT denemesi
+  - radiogroup "Sınav türü":
+    - radio "TYT" [checked]
+    - radio "AYT"
+  - paragraph: Son deneme · Sözbir Türkiye Geneli TYT 2 · 5 Aralık
+  - paragraph: 83,75 TYT toplam net
+  - paragraph: Önceki denemeye göre +3,75
+  - 'img "TYT bölüm netleri, son 5 deneme. Türkçe: 28,50, 27,00, 30,75, 31,75, 33,00. Sosyal Bilimler: 11,00, 10,75, 12,00, 12,25, 13,25. Temel Matematik: 21,50, 20,00, 23,50, 25,75, 26,75. Fen Bilimleri: 9,00, 8,75, 10,00, 10,25, 10,75. Değerler aşağıdaki tabloda da var."':
+    - img: 10 Eki 24 Eki 7 Kas 21 Kas 5 Ara 0 10 20 30 40
+  - 'table "TYT bölüm netleri: son deneme, önceki denemeye göre değişim ve son 5 denemedeki değişim"':
+    - caption: "TYT bölüm netleri: son deneme, önceki denemeye göre değişim ve son 5 denemedeki değişim"
+    - rowgroup:
+      - row "Bölüm Son net Öncekine göre 5 denemede":
+        - columnheader "Bölüm"
+        - columnheader "Son net"
+        - columnheader "Öncekine göre"
+        - columnheader "5 denemede"
+    - rowgroup:
+      - row "Türkçe 33,00 +1,25 +4,50":
+        - rowheader "Türkçe"
+        - cell "33,00"
+        - cell "+1,25"
+        - cell "+4,50"
+      - row "Sosyal Bilimler 13,25 +1,00 +2,25":
+        - rowheader "Sosyal Bilimler"
+        - cell "13,25"
+        - cell "+1,00"
+        - cell "+2,25"
+      - row "Temel Matematik 26,75 +1,00 +5,25":
+        - rowheader "Temel Matematik"
+        - cell "26,75"
+        - cell "+1,00"
+        - cell "+5,25"
+      - row "Fen Bilimleri 10,75 +0,50 +1,75":
+        - rowheader "Fen Bilimleri"
+        - cell "10,75"
+        - cell "+0,50"
+        - cell "+1,75"
+  - paragraph: "En çok gelişen bölüm: Temel Matematik — son 5 denemede +5,25 net."
+  - link "Tüm denemeler ve grafikler":
+    - /url: /ogrenci/denemeler
+  - heading "Gün sonu" [level=2]
+  - paragraph: İsteğe bağlı · iki dakikanı alır
+  - text: Bugün çalışma enerjin nasıldı?
+  - radiogroup "Bugün çalışma enerjin nasıldı?":
+    - radio "1 — Çok düşük": 1 Çok düşük
+    - radio "2 — Düşük": 2 Düşük
+    - radio "3 — Orta": 3 Orta
+    - radio "4 — İyi": 4 İyi
+    - radio "5 — Çok iyi": 5 Çok iyi
+  - text: Kısa not(isteğe bağlı)
+  - textbox "Kısa not(isteğe bağlı)":
+    - /placeholder: Bugün neler iyi gitti, ne zorladı?
+  - paragraph: Sağlıkla ilgili bilgi (hastalık, ilaç, uyku sorunu vb.) paylaşma. Böyle bir konu varsa güvendiğin bir yetişkinle konuş.
+  - text: Yalnızca sen görürsün
+  - button "Kaydet"
+  - complementary "Özet":
+    - heading "Hedefim" [level=2]
+    - paragraph: YKS 2027 · TYT + AYT
+    - button "Düzenle hedefimi"
+    - paragraph: Tıp
+    - paragraph: Örnek Üniversitesi
+    - paragraph: "Hedef başarı sıran: 9.000"
+    - list:
+      - listitem:
+        - text: TYT 80,00 / 100 net
+        - progressbar "TYT hedef netine ilerleme"
+        - paragraph: Hedefine 20,00 net kaldı · son 3 deneme ortalaması
+      - listitem:
+        - text: AYT 39,67 / 62 net
+        - progressbar "AYT hedef netine ilerleme"
+        - paragraph: Hedefine 22,33 net kaldı · son 3 deneme ortalaması
+    - paragraph: "Diğer hedeflerin: Diş Hekimliği"
+    - paragraph: Bu kart sıralama veya yerleşme tahmini yapmaz; yalnızca kendi hedef netini son denemelerinle karşılaştırır.
+    - heading "Yaklaşan deneme" [level=2]
+    - text: 4 gün sonra
+    - paragraph: Kavşak Eğitim TYT Genel Deneme 7
+    - paragraph: Cumartesi, 12 Aralık · 10:15 · Kurum binası · Salon 2
+    - paragraph: YKS 2027'e
+    - paragraph: 193 gün
+    - button "Örnek tarih"
+    - heading "Derslere göre bugün" [level=2]
+    - paragraph: Çalışılan / planlanan süre
+    - list:
+      - listitem:
+        - text: Matematik 1 sa 12 dk / 1 sa 10 dk
+        - progressbar "Matematik çalışma süresi"
+      - listitem:
+        - text: Geometri 45 dk / 45 dk
+        - progressbar "Geometri çalışma süresi"
+      - listitem:
+        - text: Fizik 0 dk / 40 dk
+        - progressbar "Fizik çalışma süresi"
+      - listitem:
+        - text: Kimya 0 dk / 40 dk
+        - progressbar "Kimya çalışma süresi"
+      - listitem:
+        - text: Türkçe 0 dk / 30 dk
+        - progressbar "Türkçe çalışma süresi"
+      - listitem:
+        - text: Tarih 0 dk / 25 dk
+        - progressbar "Tarih çalışma süresi"
+    - heading "Bu hafta" [level=2]
+    - paragraph: 7 Aralık – 13 Aralık
+    - link "Plan":
+      - /url: /ogrenci/plan
+    - figure "Bu haftanın günlük görev tamamlama durumu Gün Planlanan görev Tamamlanan görev Pazartesi, 7 Aralık 5 4 Salı, 8 Aralık 6 2 Çarşamba, 9 Aralık 5 0 Perşembe, 10 Aralık 5 0 Cuma, 11 Aralık 4 0 Cumartesi, 12 Aralık 2 0 Pazar, 13 Aralık 3 0":
+      - text: Bu haftanın günlük görev tamamlama durumu
+      - table:
+        - rowgroup:
+          - row "Gün Planlanan görev Tamamlanan görev":
+            - columnheader "Gün"
+            - columnheader "Planlanan görev"
+            - columnheader "Tamamlanan görev"
+        - rowgroup:
+          - row "Pazartesi, 7 Aralık 5 4":
+            - cell "Pazartesi, 7 Aralık"
+            - cell "5"
+            - cell "4"
+          - row "Salı, 8 Aralık 6 2":
+            - cell "Salı, 8 Aralık"
+            - cell "6"
+            - cell "2"
+          - row "Çarşamba, 9 Aralık 5 0":
+            - cell "Çarşamba, 9 Aralık"
+            - cell "5"
+            - cell "0"
+          - row "Perşembe, 10 Aralık 5 0":
+            - cell "Perşembe, 10 Aralık"
+            - cell "5"
+            - cell "0"
+          - row "Cuma, 11 Aralık 4 0":
+            - cell "Cuma, 11 Aralık"
+            - cell "4"
+            - cell "0"
+          - row "Cumartesi, 12 Aralık 2 0":
+            - cell "Cumartesi, 12 Aralık"
+            - cell "2"
+            - cell "0"
+          - row "Pazar, 13 Aralık 3 0":
+            - cell "Pazar, 13 Aralık"
+            - cell "3"
+            - cell "0"
+    - term: Tamamlama
+    - definition: "%93"
+    - term: Süre
+    - definition: 5 sa 32 dk
+    - term: Soru
+    - definition: "117"
+    - paragraph: "Tamamlama, bugüne kadar planlanan görevlere göre hesaplanır (kısmen = yarım). Geçen hafta: %86"
+- region "Notifications (F8)":
+  - list
+- alert

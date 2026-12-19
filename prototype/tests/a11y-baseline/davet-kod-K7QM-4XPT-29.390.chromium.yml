@@ -1,0 +1,132 @@
+- link "İçeriğe geç":
+  - /url: "#icerik"
+- note "Önizleme uyarısı":
+  - paragraph:
+    - strong: Önizleme.
+    - text: Veriler örnektir, yazdıkların kaydedilmez. Gerçek parolanı yazma. Ad ve logo geçicidir.
+- banner:
+  - link "YKS Koçluk 2.0 (geçici ad) — ana sayfa":
+    - /url: /
+    - text: YKS Koçluk 2.0
+  - button "Tema seç"
+- main:
+  - heading "Selin Demir seninle çalışmak istiyor" [level=1]
+  - text: Kabul edersen koçunun neleri görebileceğini ve yapabileceğini aşağıda sen seçersin. Hesabın ve verilerin sende kalır.
+  - article:
+    - paragraph: Selin Demir
+    - paragraph: Bağımsız fizik koçu
+    - paragraph: "Kod 9 Aralık 14:30’a kadar geçerli Ödeme: platform dışı"
+  - paragraph: Elif Aksoy olarak devam ediyorsun
+  - paragraph: elif.aksoy@example.com · E-postayla gelen davetlerde hesabının doğrulanmış adresi davetteki adresle aynı olmalı; değilse kabul engellenir ve koçundan doğru adrese yeni davet istemen gerekir.
+  - region "Paylaşımlar":
+    - heading "Paylaşımlar" [level=2]
+    - paragraph: Varsayılanlar koçluk için yeterli olanlardır. Kapalı olanları istersen açabilirsin.
+    - text: Temel profil
+    - paragraph: Görünen adın, sınıfın, alanın ve hedef yılın.
+    - text: Zorunlu
+    - switch "Temel profil" [checked] [disabled]
+    - text: Plan ve görevler
+    - paragraph: Koçun sana görev atayabilir ve planlarını görebilir.
+    - switch "Plan ve görevler" [checked]
+    - text: Görev ilerlemesi
+    - paragraph: Tamamladığın görevler, doğru/yanlış/boş sayıları ve çalışma süren.
+    - switch "Görev ilerlemesi" [checked]
+    - text: Deneme sonuçları
+    - paragraph: İlişki süresince girdiğin deneme netleri.
+    - switch "Deneme sonuçları" [checked]
+    - text: Mesajlaşma
+    - paragraph: Koçunla birebir yazışma. Velin bu mesajları göremez.
+    - switch "Mesajlaşma" [checked]
+    - text: Koçun deneme girmesi
+    - paragraph: Koçun senin adına deneme sonucu girebilir; girdiği kayıtlar “koç girdi” olarak işaretlenir.
+    - text: Varsayılan kapalı
+    - switch "Koçun deneme girmesi"
+    - text: Önceki denemeler
+    - paragraph: Bu koçla çalışmaya başlamadan önceki deneme sonuçların.
+    - text: Varsayılan kapalı
+    - switch "Önceki denemeler"
+    - text: Gün sonu notları
+    - paragraph: Gün sonunda girdiğin enerji puanı ve kısa notun.
+    - text: Varsayılan kapalı
+    - switch "Gün sonu notları"
+    - text: Yapay zekâ asistanı
+    - paragraph: Yapay zekâ özellikleri üretimde kapalı; hukuk, gizlilik ve güvenlik onayından önce açılmaz.
+    - text: Kullanılamaz
+    - switch "Yapay zekâ asistanı" [disabled]
+  - paragraph: Zaten bir koçun var
+  - text: Burak Aydın (Kavşak Eğitim) ile etkin ilişkin sürüyor. İki ilişki ayrı kapsamlarla yürür; biri diğerinin paylaşımlarını görmez.
+  - complementary:
+    - heading "Özet" [level=2]
+    - paragraph: "Selin Demir şunları görebilecek: temel profil, plan ve görevler, görev ilerlemesi, deneme sonuçları, mesajlaşma."
+    - paragraph: "Veli onayı gerekiyor: 18 yaşından küçüksün. Onaya kadar koçun hiçbir şey göremez."
+    - button "Kabul et ve veli onayına gönder"
+    - button "Reddet"
+- contentinfo:
+  - link "YKS Koçluk 2.0 (geçici ad) — ana sayfa":
+    - /url: /
+    - text: YKS Koçluk 2.0
+  - paragraph: YKS’ye hazırlanan öğrenciler, koçlar ve kurumlar için çalışma planı ve koçluk platformu. Ürün adı ve alan adı henüz belirlenmedi.
+  - navigation "Ürün":
+    - heading "Ürün" [level=2]
+    - list:
+      - listitem:
+        - link "Nasıl çalışır":
+          - /url: /#urun
+      - listitem:
+        - link "Paketler":
+          - /url: /#paketler
+      - listitem:
+        - link "Paketler ve karşılaştırma":
+          - /url: /fiyatlandirma
+      - listitem:
+        - link "Koçluk süreci":
+          - /url: /#kocluk
+      - listitem:
+        - link "Güven":
+          - /url: /#guven
+      - listitem:
+        - link "SSS":
+          - /url: /#sss
+  - navigation "Kayıt":
+    - heading "Kayıt" [level=2]
+    - list:
+      - listitem:
+        - link "Öğrenci":
+          - /url: /kayit/ogrenci
+      - listitem:
+        - link "Koç":
+          - /url: /kayit/koc
+      - listitem:
+        - link "Kurum":
+          - /url: /kayit/kurum
+      - listitem:
+        - link "Veli":
+          - /url: /kayit/veli
+  - navigation "Prototip":
+    - heading "Prototip" [level=2]
+    - list:
+      - listitem:
+        - link "Öğrenci paneli":
+          - /url: /ogrenci
+      - listitem:
+        - link "Koç paneli":
+          - /url: /koc
+      - listitem:
+        - link "Kurum paneli":
+          - /url: /kurum
+      - listitem:
+        - link "Veli paneli":
+          - /url: /veli
+      - listitem:
+        - link "Tasarım sistemi":
+          - /url: /tasarim
+  - navigation "Yasal":
+    - heading "Yasal" [level=2]
+    - list:
+      - listitem:
+        - link "Aydınlatma metni":
+          - /url: /aydinlatma
+  - paragraph: Faz 1.0 arayüz prototipi · Sentetik veri · Gerçek kimlik doğrulama, ödeme, e-posta veya yapay zekâ bağlantısı yoktur.
+- region "Notifications (F8)":
+  - list
+- alert

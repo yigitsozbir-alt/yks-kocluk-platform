@@ -1,0 +1,129 @@
+/*
+ * Faz 1.1 renk kimliği karşılaştırması — ARŞİV (Faz 1.2)
+ *
+ * Karar verildi: A — Premium Indigo varsayılan görünümdür (src/styles/tokens.css).
+ * B ve C yalnızca /tasarim/renkler karar kaydındaki çerçevelerde ve ?palet=b|c ile açılan
+ * tek sekmelik önizlemede uygulanır; hiçbir tercih kaydedilmez. A için ayrı blok yoktur:
+ * ?palet=a varsayılan token'ları gösterir.
+ *
+ * Bu bloklar yalnızca nötr ve marka token'larını değiştirir. Durum, bağlam, ders ve veri
+ * görselleştirme (chart-*) renkleri markadan bağımsızdır ve her palette aynıdır (Faz 1.2 kararı:
+ * grafik renkleri marka renginden bağımsız). Ürün sahibi onaylarsa bu dosya, karşılaştırma ekranı
+ * ve önizleme parametresi tamamen kaldırılabilir (TASARIM_SISTEMI.md "Açık konular").
+ */
+
+html[data-palette="b"] {
+  --bg-canvas: #f4f6fa;
+  --bg-surface: #ffffff;
+  --bg-surface-raised: #ffffff;
+  --bg-subtle: #edf1f7;
+  --bg-hover: #e4e9f2;
+  --bg-inverse: #0e1a33;
+  --text-primary: #0e1a33;
+  --text-secondary: #3e4c66;
+  --text-muted: #5b6880;
+  --text-inverse: #f7f9fc;
+  --text-link: #1c56d0;
+  --border-subtle: #e1e7f0;
+  --border-default: #d0d8e5;
+  --border-strong: #7a879d;
+  --action-primary: #1d5bd6;
+  --action-primary-hover: #174bb4;
+  --action-primary-active: #1444a4;
+  --action-primary-subtle: #e8effd;
+  --action-primary-subtle-fg: #1c56d0;
+  --action-primary-subtle-line: #bad0f7;
+  --action-primary-fg: #ffffff;
+  --action-secondary: #e9eef6;
+  --action-secondary-hover: #dde4ef;
+  --action-secondary-active: #d2dae7;
+  --action-secondary-fg: #0e1a33;
+  --focus-ring: #1d5bd6;
+}
+
+html[data-palette="b"].dark {
+  --bg-canvas: #0a1020;
+  --bg-surface: #0f172a;
+  --bg-surface-raised: #152038;
+  --bg-subtle: #141e33;
+  --bg-hover: #1c2842;
+  --bg-inverse: #eef2f9;
+  --text-primary: #e7edf7;
+  --text-secondary: #b2bdd0;
+  --text-muted: #8a97ae;
+  --text-inverse: #0f172a;
+  --text-link: #8fb5ff;
+  --border-subtle: #1a2439;
+  --border-default: #263350;
+  --border-strong: #5d6d8c;
+  --action-primary: #2f6bea;
+  --action-primary-hover: #245cd6;
+  --action-primary-active: #2556bf;
+  --action-primary-subtle: #152548;
+  --action-primary-subtle-fg: #8fb5ff;
+  --action-primary-subtle-line: #1e3b7a;
+  --action-primary-fg: #ffffff;
+  --action-secondary: #1c2740;
+  --action-secondary-hover: #25324f;
+  --action-secondary-active: #2e3b5a;
+  --action-secondary-fg: #e7edf7;
+  --focus-ring: #7eabff;
+}
+
+html[data-palette="c"] {
+  --bg-canvas: #f5f7f6;
+  --bg-surface: #ffffff;
+  --bg-surface-raised: #ffffff;
+  --bg-subtle: #eef2f0;
+  --bg-hover: #e5eae7;
+  --bg-inverse: #10201a;
+  --text-primary: #111b17;
+  --text-secondary: #42504a;
+  --text-muted: #5e6b65;
+  --text-inverse: #f6faf8;
+  --text-link: #03704f;
+  --border-subtle: #e2e8e5;
+  --border-default: #d1d9d5;
+  --border-strong: #7c8983;
+  --action-primary: #047857;
+  --action-primary-hover: #03654a;
+  --action-primary-active: #025b41;
+  --action-primary-subtle: #e9f1ed;
+  --action-primary-subtle-fg: #03704f;
+  --action-primary-subtle-line: #bcd5ca;
+  --action-primary-fg: #ffffff;
+  --action-secondary: #ebf0ed;
+  --action-secondary-hover: #dfe6e2;
+  --action-secondary-active: #d3dcd7;
+  --action-secondary-fg: #111b17;
+  --focus-ring: #047857;
+}
+
+html[data-palette="c"].dark {
+  --bg-canvas: #0a0f0d;
+  --bg-surface: #111815;
+  --bg-surface-raised: #17201c;
+  --bg-subtle: #18211d;
+  --bg-hover: #212c27;
+  --bg-inverse: #edf3f0;
+  --text-primary: #e6ede9;
+  --text-secondary: #b2bfb8;
+  --text-muted: #8b9992;
+  --text-inverse: #111815;
+  --text-link: #5cd3a6;
+  --border-subtle: #1d2622;
+  --border-default: #29352f;
+  --border-strong: #5f6e67;
+  --action-primary: #0b7d5c;
+  --action-primary-hover: #096b4f;
+  --action-primary-active: #07654a;
+  --action-primary-subtle: #152821;
+  --action-primary-subtle-fg: #5cd3a6;
+  --action-primary-subtle-line: #194233;
+  --action-primary-fg: #ffffff;
+  --action-secondary: #1f2924;
+  --action-secondary-hover: #29352f;
+  --action-secondary-active: #33413a;
+  --action-secondary-fg: #e6ede9;
+  --focus-ring: #4fd0a0;
+}

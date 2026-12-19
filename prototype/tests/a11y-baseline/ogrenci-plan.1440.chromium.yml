@@ -1,0 +1,214 @@
+- link "İçeriğe geç":
+  - /url: "#icerik"
+- complementary "Ana menü":
+  - link "YKS Koçluk 2.0 (geçici ad) — ana sayfa":
+    - /url: /ogrenci
+    - text: YKS Koçluk 2.0
+  - paragraph: Öğrenci
+  - paragraph: 12. sınıf · Sayısal
+  - navigation "Öğrenci menüsü":
+    - list:
+      - listitem:
+        - link "Bugün":
+          - /url: /ogrenci
+      - listitem:
+        - link "Plan":
+          - /url: /ogrenci/plan
+      - listitem:
+        - link "Denemeler":
+          - /url: /ogrenci/denemeler
+      - listitem:
+        - link "Mesajlar 1 okunmamış mesaj":
+          - /url: /ogrenci/mesajlar
+    - paragraph: Hesap ve ilişkiler
+    - list:
+      - listitem:
+        - link "Koçlarım":
+          - /url: /ogrenci/koclarim
+      - listitem:
+        - link "Koç notları":
+          - /url: /ogrenci/koc-notlari
+      - listitem:
+        - link "Akademik profil":
+          - /url: /ogrenci/akademik-profil
+      - listitem:
+        - link "Gizlilik ve veri":
+          - /url: /ogrenci/gizlilik
+      - listitem:
+        - link "Veliler":
+          - /url: /ogrenci/veliler
+      - listitem:
+        - link "Hesap ayarları":
+          - /url: /ogrenci/hesap
+      - listitem:
+        - link "Asistan Önizleme":
+          - /url: /ogrenci/asistan
+  - paragraph:
+    - text: Prototip. Tüm veriler sentetiktir; gerçek hesap, yetkilendirme veya kayıt yoktur.
+    - link "Tasarım sistemi":
+      - /url: /tasarim
+- note "Önizleme uyarısı":
+  - paragraph:
+    - strong: Önizleme.
+    - text: Veriler örnektir, yazdıkların kaydedilmez. Gerçek parolanı yazma.
+- banner:
+  - 'button "Etkin bağlam: Öğrenci, Elif Aksoy. Bağlamı değiştir"': Öğrenci · Elif Aksoy
+  - text: "Prototip : tüm veriler sentetik"
+  - button "Tema seç"
+  - 'button "EA, profil menüsü: Elif Aksoy"'
+- main:
+  - heading "Plan" [level=1]
+  - paragraph: Haftalık programın. Kilitli görevleri koçun atadı; kalemle gösterilenleri sen ekledin.
+  - button "Görev ekle"
+  - button "Önceki hafta"
+  - paragraph: 7 Aralık – 13 Aralık 2026
+  - button "Sonraki hafta"
+  - text: 6/30 görev 5 sa 32 dk / 23 sa 10 dk
+  - progressbar "Haftalık tamamlanma"
+  - text: "%22"
+  - group "Derse göre süz":
+    - button "Tüm dersler" [pressed]
+    - button "Matematik"
+    - button "Geometri"
+    - button "Fizik"
+    - button "Kimya"
+    - button "Biyoloji"
+    - button "Türkçe"
+    - button "Tarih"
+    - button "Coğrafya"
+  - radiogroup "Plan görünümü":
+    - radio "Hafta" [checked]
+    - radio "Gün"
+    - radio "Liste"
+  - list "Simgelerin anlamı":
+    - listitem: "Koçun atadı: içerik kilitli; durum, sonuç ve not girebilirsin"
+    - listitem: "Kendi görevin: düzenleyebilir, silebilirsin"
+    - listitem: Tamamlandı
+  - region "Pazartesi, 7 Aralık":
+    - heading "Pazartesi, 7 Aralık" [level=2]
+    - text: 5 görev, 4 tamamlandı 3 sa 35 dk
+    - list:
+      - listitem:
+        - button "Matematik , Koçun atadı Türev — temel kurallar 40 soru , tamamlandı, ayrıntıları aç"
+        - 'button "Türev — temel kurallar: tamamlandı. Tamamlanmadı olarak işaretle" [pressed]'
+      - listitem:
+        - button "Fizik , Koçun atadı Elektrik — Ohm yasası Konu · 45 dk , tamamlandı, ayrıntıları aç"
+        - 'button "Elektrik — Ohm yasası: tamamlandı. Tamamlanmadı olarak işaretle" [pressed]'
+      - listitem:
+        - button "Türkçe , Koçun atadı Paragraf 30 soru , tamamlandı, ayrıntıları aç"
+        - 'button "Paragraf: tamamlandı. Tamamlanmadı olarak işaretle" [pressed]'
+      - listitem:
+        - button "Biyoloji , Kendi görevin Hücre bölünmeleri Tekrar · 30 dk , tamamlandı, ayrıntıları aç"
+        - 'button "Hücre bölünmeleri: tamamlandı. Tamamlanmadı olarak işaretle" [pressed]'
+      - listitem:
+        - button "Kimya , Koçun atadı Mol kavramı 25 soru · Kısmen , ayrıntıları aç"
+        - 'button "Mol kavramı: tamamlandı olarak işaretle"'
+    - button "Pazartesi gününe görev ekle": Ekle
+  - region "Salı, 8 Aralık":
+    - heading "Salı, 8 Aralık" [level=2]
+    - text: Bugün 6 görev, 2 tamamlandı 4 sa 10 dk
+    - list:
+      - listitem:
+        - button "Matematik , Koçun atadı Türev — uygulamalar 40 soru , tamamlandı, ayrıntıları aç"
+        - 'button "Türev — uygulamalar: tamamlandı. Tamamlanmadı olarak işaretle" [pressed]'
+      - listitem:
+        - button "Geometri , Koçun atadı Üçgende benzerlik Konu · 45 dk , tamamlandı, ayrıntıları aç"
+        - 'button "Üçgende benzerlik: tamamlandı. Tamamlanmadı olarak işaretle" [pressed]'
+      - listitem:
+        - button "Fizik , Koçun atadı Elektrik akımı 20 soru , ayrıntıları aç"
+        - 'button "Elektrik akımı: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Kimya , Koçun atadı Kimyasal tepkimeler Konu · 40 dk , ayrıntıları aç"
+        - 'button "Kimyasal tepkimeler: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Türkçe , Kendi görevin Dil bilgisi — fiilimsiler 25 soru , ayrıntıları aç"
+        - 'button "Dil bilgisi — fiilimsiler: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Tarih , Koçun atadı Osmanlı kuruluş dönemi Tekrar · 25 dk , ayrıntıları aç"
+        - 'button "Osmanlı kuruluş dönemi: tamamlandı olarak işaretle"'
+    - button "Salı gününe görev ekle": Ekle
+  - region "Çarşamba, 9 Aralık":
+    - heading "Çarşamba, 9 Aralık" [level=2]
+    - text: 5 görev, 0 tamamlandı 3 sa 30 dk
+    - list:
+      - listitem:
+        - button "Matematik , Koçun atadı İntegral — giriş Konu · 1 sa , ayrıntıları aç"
+        - 'button "İntegral — giriş: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Fizik , Koçun atadı Manyetizma Konu · 45 dk , ayrıntıları aç"
+        - 'button "Manyetizma: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Biyoloji , Koçun atadı Kalıtım 25 soru , ayrıntıları aç"
+        - 'button "Kalıtım: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Coğrafya , Koçun atadı İklim tipleri Konu · 30 dk , ayrıntıları aç"
+        - 'button "İklim tipleri: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Türkçe , Koçun atadı Paragraf 30 soru , ayrıntıları aç"
+        - 'button "Paragraf: tamamlandı olarak işaretle"'
+    - button "Çarşamba gününe görev ekle": Ekle
+  - region "Perşembe, 10 Aralık":
+    - heading "Perşembe, 10 Aralık" [level=2]
+    - text: 5 görev, 0 tamamlandı 3 sa 20 dk
+    - list:
+      - listitem:
+        - button "Geometri , Koçun atadı Çember ve daire 25 soru , ayrıntıları aç"
+        - 'button "Çember ve daire: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Kimya , Koçun atadı Asitler ve bazlar 25 soru , ayrıntıları aç"
+        - 'button "Asitler ve bazlar: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Matematik , Koçun atadı İntegral — belirsiz integral 30 soru , ayrıntıları aç"
+        - 'button "İntegral — belirsiz integral: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Tarih , Koçun atadı Kurtuluş Savaşı 20 soru , ayrıntıları aç"
+        - 'button "Kurtuluş Savaşı: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Biyoloji , Kendi görevin Sinir sistemi Konu · 40 dk , ayrıntıları aç"
+        - 'button "Sinir sistemi: tamamlandı olarak işaretle"'
+    - button "Perşembe gününe görev ekle": Ekle
+  - region "Cuma, 11 Aralık":
+    - heading "Cuma, 11 Aralık" [level=2]
+    - text: 4 görev, 0 tamamlandı 2 sa 45 dk
+    - list:
+      - listitem:
+        - button "Matematik , Koçun atadı Karma tekrar testi 40 soru , ayrıntıları aç"
+        - 'button "Karma tekrar testi: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Fizik , Koçun atadı Manyetizma 20 soru , ayrıntıları aç"
+        - 'button "Manyetizma: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Türkçe , Koçun atadı Sözcükte anlam 30 soru , ayrıntıları aç"
+        - 'button "Sözcükte anlam: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Kimya , Kendi görevin Mol kavramı — eksikler Tekrar · 30 dk , ayrıntıları aç"
+        - 'button "Mol kavramı — eksikler: tamamlandı olarak işaretle"'
+    - button "Cuma gününe görev ekle": Ekle
+  - region "Cumartesi, 12 Aralık":
+    - heading "Cumartesi, 12 Aralık" [level=2]
+    - text: 2 görev, 0 tamamlandı 3 sa 30 dk
+    - list:
+      - listitem:
+        - button "Genel , Koçun atadı TYT genel denemesi Deneme · 120 soru , ayrıntıları aç"
+        - 'button "TYT genel denemesi: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Matematik , Koçun atadı Deneme analizi Tekrar · 45 dk , ayrıntıları aç"
+        - 'button "Deneme analizi: tamamlandı olarak işaretle"'
+    - button "Cumartesi gününe görev ekle": Ekle
+  - region "Pazar, 13 Aralık":
+    - heading "Pazar, 13 Aralık" [level=2]
+    - text: 3 görev, 0 tamamlandı 2 sa 20 dk
+    - list:
+      - listitem:
+        - button "Matematik , Koçun atadı Haftalık tekrar Tekrar · 1 sa , ayrıntıları aç"
+        - 'button "Haftalık tekrar: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Biyoloji , Kendi görevin Kalıtım — özet Tekrar · 40 dk , ayrıntıları aç"
+        - 'button "Kalıtım — özet: tamamlandı olarak işaretle"'
+      - listitem:
+        - button "Fizik , Koçun atadı Elektrik ve manyetizma Tekrar · 40 dk , ayrıntıları aç"
+        - 'button "Elektrik ve manyetizma: tamamlandı olarak işaretle"'
+    - button "Pazar gününe görev ekle": Ekle
+- region "Notifications (F8)":
+  - list
+- alert

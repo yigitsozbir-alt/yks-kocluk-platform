@@ -9,3 +9,53 @@ node_modules/
 *.pem
 .env.*
 .firebase/
+
+# ---------------------------------------------------------------
+# Herkese açık depo kuralları (17.12.2026)
+# Kökte her şey varsayılan olarak dışarıda; yalnızca izin listesi içeride.
+# Bu kurallar yalnızca izlenmeyen dosyaları etkiler. Git'in zaten
+# izlediği dosyalar (eski uygulama: public/, eski/ ve kökteki dosyalar)
+# olduğu gibi kalır; eski uygulamanın yeni dosyaları ayrı kararla eklenir.
+# ---------------------------------------------------------------
+/*
+
+# İzin listesi
+!/.gitignore
+!/prototype/
+
+# Claude yönergeleri: yalnızca proje kuralları ve frontend-design skill'i
+!/.claude/
+/.claude/*
+!/.claude/rules/
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/frontend-design/
+
+# Her klasörde dışarıda kalacaklar
+# Arşivler
+*.zip
+*.7z
+*.rar
+*.tar
+*.tgz
+*.tar.gz
+# Anahtar, sertifika ve kimlik bilgileri
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*credentials*.json
+.npmrc
+.vercel/
+# Günlükler
+*.log
+# Ekran görüntüsü ve test çıktıları
+ekran-goruntuleri/
+screenshots/
+test-results/
+test-sonuclari/
+playwright-report/
+blob-report/

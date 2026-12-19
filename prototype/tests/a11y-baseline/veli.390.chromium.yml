@@ -1,0 +1,113 @@
+- link "İçeriğe geç":
+  - /url: "#icerik"
+- note "Önizleme uyarısı":
+  - paragraph:
+    - strong: Önizleme.
+    - text: Veriler örnektir, yazdıkların kaydedilmez. Gerçek parolanı yazma.
+- banner:
+  - link "Veli ana sayfası":
+    - /url: /veli
+  - 'button "Etkin bağlam: Veli, Ayşe Aksoy. Bağlamı değiştir"': Veli
+  - text: ": tüm veriler sentetik"
+  - button "Tema seç"
+  - 'button "AA, profil menüsü: Ayşe Aksoy"'
+  - navigation "Veli menüsü":
+    - link "Özet":
+      - /url: /veli
+    - link "Onaylar 1 bekleyen onay":
+      - /url: /veli/onaylar
+    - link "Faturalama":
+      - /url: /veli/faturalama
+    - link "Hesap":
+      - /url: /veli/hesap
+- main:
+  - heading "Özet" [level=1]
+  - paragraph: Elif Aksoy ile ilgili görebildiğiniz bilgiler. Kapsamı, bağınızın seviyesi ve Elif'in paylaşım tercihleri birlikte belirler.
+  - paragraph: "Prototip: gerçek erişim denetimi yok"
+  - text: Neyi görüp neyi göremeyeceğiniz burada yalnızca arayüzde gösteriliyor. Prototipte hesap, kimlik doğrulama ve sunucu tarafı yetkilendirme yoktur; bütün veriler sentetiktir. Gerçek üründe bu sınırlar sunucuda ve veritabanında uygulanacak.
+  - region "Durum özeti":
+    - paragraph: Elif Aksoy
+    - paragraph: "Bağınız: Anne · 1 Eylül tarihinden beri"
+    - radiogroup "Görünüm seviyesi":
+      - radio "Şu anki" [checked]
+      - radio "Desteklenmiş (önizleme)"
+    - term: Bu hafta tamamlama
+    - definition: "%93 şu ana kadar"
+    - term: Geçen hafta
+    - definition: "%86"
+    - term: Bekleyen onay
+    - definition: 1 yanıtınızı bekliyor
+    - term: Etkin koçluk
+    - definition: 1 2 ilişkiden
+  - heading "Onayınızı bekleyenler" [level=2]
+  - paragraph: Her isteği ayrı ayrı onaylayabilir veya reddedebilirsiniz. Onay vermezseniz hiçbir şey değişmez.
+  - list:
+    - listitem:
+      - paragraph: Koçun deneme sonucu girebilmesi
+      - paragraph: Elif, koçu Burak Aydın'ın kendi adına deneme sonucu girebilmesini istiyor. Koç girdiği kayıtlarda kaynak olarak görünür.
+      - paragraph: "İstendi: Dün"
+      - 'link "İncele : Koçun deneme sonucu girebilmesi"':
+        - /url: /veli/onaylar
+  - heading "Haftalık özet" [level=2]
+  - paragraph: "Toplu durum: planlanan görevlerin tamamlanma oranı"
+  - paragraph:
+    - text: Bu hafta şu ana kadar
+    - strong: "%93"
+    - text: · geçen hafta %86
+  - figure "Son 5 haftanın görev tamamlanma oranı Dönem Tamamlanma oranı 9 Kasım haftası %81 16 Kasım haftası %75 23 Kasım haftası %83 30 Kasım haftası %86 7 Aralık haftası (şu ana kadar) %93":
+    - text: Son 5 haftanın görev tamamlanma oranı
+    - table:
+      - rowgroup:
+        - row "Dönem Tamamlanma oranı":
+          - columnheader "Dönem"
+          - columnheader "Tamamlanma oranı"
+      - rowgroup:
+        - row "9 Kasım haftası %81":
+          - cell "9 Kasım haftası"
+          - cell "%81"
+        - row "16 Kasım haftası %75":
+          - cell "16 Kasım haftası"
+          - cell "%75"
+        - row "23 Kasım haftası %83":
+          - cell "23 Kasım haftası"
+          - cell "%83"
+        - row "30 Kasım haftası %86":
+          - cell "30 Kasım haftası"
+          - cell "%86"
+        - row "7 Aralık haftası (şu ana kadar) %93":
+          - cell "7 Aralık haftası (şu ana kadar)"
+          - cell "%93"
+  - paragraph: Haftalık özetin tam içeriği henüz kesin değil.
+  - heading "Koçluk ilişkileri" [level=2]
+  - list:
+    - listitem: "Kavşak Eğitim Koç: Burak Aydın Etkin"
+    - listitem: "Mine Kara (bağımsız koç) Koç: Mine Kara Sona erdi"
+  - heading "Görebildikleriniz ve göremedikleriniz" [level=2]
+  - heading "Görebildikleriniz" [level=3]
+  - list:
+    - listitem: Haftalık toplam görev tamamlama oranı
+    - listitem: "Koçluk ilişkileri: kurum, koç ve durum"
+    - listitem: Sizden istenen onaylar
+    - listitem: Ödeyicisi olduğunuz abonelikler
+    - listitem: Günlük ilerleme (görev sayıları) · yalnızca desteklenmiş seviyede
+    - listitem: TYT toplam netleri (Elif paylaşırsa) · yalnızca desteklenmiş seviyede
+  - heading "Hiçbir seviyede göremedikleriniz" [level=3]
+  - list:
+    - listitem: Koç ile Elif arasındaki mesajlar
+    - listitem: Gün sonu notları ve yansıtmalar
+    - listitem: Koç notları
+    - listitem: Yapay zekâ konuşmaları
+    - listitem: Başka öğrencilerle kıyaslama veya sıralama
+  - paragraph: Bu sınırlar Elif’in mahremiyetini korur ve sizin onayınızla da değişmez.
+  - heading "Bağ seviyesi" [level=2]
+  - paragraph: Beyan edilmiş bağ
+  - paragraph: Bağınız siz ve Elif tarafından onaylandı. Bu seviyede ilişki onayları ve paylaşım genişletme onayları verebilir, rızanızı geri çekebilirsiniz.
+  - group: Desteklenmiş seviye nasıl olur?
+  - heading "Onay geçmişiniz" [level=2]
+  - list:
+    - listitem: Kavşak Eğitim ile koçluk ilişkisi Onaylandı
+  - link "Tüm onaylar":
+    - /url: /veli/onaylar
+- region "Notifications (F8)":
+  - list
+- alert

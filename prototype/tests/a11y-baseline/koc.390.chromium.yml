@@ -1,0 +1,408 @@
+- link "İçeriğe geç":
+  - /url: "#icerik"
+- note "Önizleme uyarısı":
+  - paragraph:
+    - strong: Önizleme.
+    - text: Veriler örnektir, yazdıkların kaydedilmez. Gerçek parolanı yazma.
+- banner:
+  - link "Koç ana sayfası":
+    - /url: /koc
+  - 'button "Etkin bağlam: Koç, Burak Aydın. Bağlamı değiştir"': Koç
+  - text: ": tüm veriler sentetik"
+  - button "Tema seç"
+  - 'button "BA, profil menüsü: Burak Aydın"'
+- main:
+  - heading "Öğrenciler" [level=1]
+  - paragraph: 25 öğrenci (24 Kavşak Eğitim, 1 bireysel)
+  - link "Öğrenci davet et":
+    - /url: /koc/davetler
+  - paragraph: Yeni öğrenci atandı
+  - text: Sude Ersoy (11. sınıf, Sayısal) koç istedi; “Öğrenci arıyorum” açık olduğu için sana atandı. Koçluk, velisi onay verince başlar.
+  - link "Öğrenciyi aç":
+    - /url: /koc/ogrenciler/sude
+  - 'button "Kapat: Sude Ersoy atama uyarısı"': Kapat
+  - text: "Örnek ölçek (yalnızca prototip):"
+  - radiogroup "Örnek ölçek":
+    - radio "25 öğrenci" [checked]
+    - radio "100 öğrenci"
+  - text: Ek 75 öğrenci sentetiktir; sayfa yenilenince varsayılana döner ve kurum ekranlarındaki sayıları değiştirmez. Bu hafta ort. tamamlama %71
+  - button "Dikkat gerektiren 5"
+  - button "Okunmamış sohbet 7"
+  - button "Veli onayı bekleyen 2"
+  - searchbox "Öğrenci ara"
+  - group "Duruma göre süz":
+    - button "Tümü 25" [pressed]
+    - button "Dikkat gerektiren 5"
+    - button "Okunmamış mesaj 7"
+    - button "Veli onayı bekleyen 2"
+  - combobox "Sınıf": Tüm sınıflar
+  - combobox "Alan": Tüm alanlar
+  - combobox "Sıralama": Önce dikkat gerektiren
+  - paragraph: 25 öğrenci
+  - list "Öğrenci listesi":
+    - listitem:
+      - 'link "Melis Erdem 1 okunmamış 12. sınıf · Eşit ağırlık · Uluslararası İlişkiler Bu hafta %13 Son TYT 62,00 Değişim −1,75 düşüş %13 Dikkat: 4 gündür etkinlik yok. Ayrıntı için aç Dikkat: Tamamlama %13. Ayrıntı için aç Son etkinlik: 4 gün önce"':
+        - /url: /koc/ogrenciler/melis
+        - paragraph: Melis Erdem
+        - text: 1 okunmamış
+        - paragraph: 12. sınıf · Eşit ağırlık · Uluslararası İlişkiler
+        - term: Bu hafta
+        - definition: "%13"
+        - term: Son TYT
+        - definition: 62,00
+        - term: Değişim
+        - definition: −1,75 düşüş
+        - progressbar "Melis Erdem haftalık tamamlama"
+        - 'button "Dikkat: 4 gündür etkinlik yok. Ayrıntı için aç"': 4 gündür etkinlik yok
+        - 'button "Dikkat: Tamamlama %13. Ayrıntı için aç"': Tamamlama %13
+        - text: "Son etkinlik: 4 gün önce"
+    - listitem:
+      - 'link "Ömer Bulut 1 okunmamış 12. sınıf · Sayısal · Veterinerlik Bu hafta %0 Son TYT 71,75 Değişim +0,50 artış %0 Dikkat: Tamamlama %0. Ayrıntı için aç Dikkat: Art arda 6 görev atlandı. Ayrıntı için aç Son etkinlik: 2 gün önce"':
+        - /url: /koc/ogrenciler/omer
+        - paragraph: Ömer Bulut
+        - text: 1 okunmamış
+        - paragraph: 12. sınıf · Sayısal · Veterinerlik
+        - term: Bu hafta
+        - definition: "%0"
+        - term: Son TYT
+        - definition: 71,75
+        - term: Değişim
+        - definition: +0,50 artış
+        - progressbar "Ömer Bulut haftalık tamamlama"
+        - 'button "Dikkat: Tamamlama %0. Ayrıntı için aç"': Tamamlama %0
+        - 'button "Dikkat: Art arda 6 görev atlandı. Ayrıntı için aç"': Art arda 6 görev atlandı
+        - text: "Son etkinlik: 2 gün önce"
+    - listitem:
+      - 'link "Arda Uçar Güncel 12. sınıf · Sayısal · Pilotaj Bu hafta %10 Son TYT 74,50 Değişim +3,00 artış %10 Dikkat: 3 gündür etkinlik yok. Ayrıntı için aç Dikkat: Tamamlama %10. Ayrıntı için aç Son etkinlik: 3 gün önce"':
+        - /url: /koc/ogrenciler/arda
+        - paragraph: Arda Uçar
+        - text: Güncel
+        - paragraph: 12. sınıf · Sayısal · Pilotaj
+        - term: Bu hafta
+        - definition: "%10"
+        - term: Son TYT
+        - definition: 74,50
+        - term: Değişim
+        - definition: +3,00 artış
+        - progressbar "Arda Uçar haftalık tamamlama"
+        - 'button "Dikkat: 3 gündür etkinlik yok. Ayrıntı için aç"': 3 gündür etkinlik yok
+        - 'button "Dikkat: Tamamlama %10. Ayrıntı için aç"': Tamamlama %10
+        - text: "Son etkinlik: 3 gün önce"
+    - listitem:
+      - 'link "Kerem Doğan Yanıt bekliyor 12. sınıf · Sayısal · Makine Mühendisliği Bu hafta %0 Son TYT 64,25 Değişim +1,00 artış %0 Dikkat: 5 gündür etkinlik yok. Ayrıntı için aç Dikkat: Tamamlama %0. Ayrıntı için aç Son etkinlik: 5 gün önce"':
+        - /url: /koc/ogrenciler/kerem
+        - paragraph: Kerem Doğan
+        - text: Yanıt bekliyor
+        - paragraph: 12. sınıf · Sayısal · Makine Mühendisliği
+        - term: Bu hafta
+        - definition: "%0"
+        - term: Son TYT
+        - definition: 64,25
+        - term: Değişim
+        - definition: +1,00 artış
+        - progressbar "Kerem Doğan haftalık tamamlama"
+        - 'button "Dikkat: 5 gündür etkinlik yok. Ayrıntı için aç"': 5 gündür etkinlik yok
+        - 'button "Dikkat: Tamamlama %0. Ayrıntı için aç"': Tamamlama %0
+        - text: "Son etkinlik: 5 gün önce"
+    - listitem:
+      - 'link "Baran Yavuz Güncel 12. sınıf · Sayısal · Endüstri Mühendisliği Bu hafta %92 Son TYT 76,25 Değişim −8,25 düşüş %92 Dikkat: Net düşüşü −8,25. Ayrıntı için aç Son etkinlik: Dün"':
+        - /url: /koc/ogrenciler/baran
+        - paragraph: Baran Yavuz
+        - text: Güncel
+        - paragraph: 12. sınıf · Sayısal · Endüstri Mühendisliği
+        - term: Bu hafta
+        - definition: "%92"
+        - term: Son TYT
+        - definition: 76,25
+        - term: Değişim
+        - definition: −8,25 düşüş
+        - progressbar "Baran Yavuz haftalık tamamlama"
+        - 'button "Dikkat: Net düşüşü −8,25. Ayrıntı için aç"': Net düşüşü −8,25
+        - text: "Son etkinlik: Dün"
+    - listitem:
+      - 'link "Beren Sezer 1 okunmamış 11. sınıf · Eşit ağırlık · Ekonomi Bu hafta %79 Son TYT 72,00 Değişim +5,75 artış %79 Son etkinlik: 1 sa önce"':
+        - /url: /koc/ogrenciler/beren
+        - paragraph: Beren Sezer
+        - text: 1 okunmamış
+        - paragraph: 11. sınıf · Eşit ağırlık · Ekonomi
+        - term: Bu hafta
+        - definition: "%79"
+        - term: Son TYT
+        - definition: 72,00
+        - term: Değişim
+        - definition: +5,75 artış
+        - progressbar "Beren Sezer haftalık tamamlama"
+        - text: "Son etkinlik: 1 sa önce"
+    - listitem:
+      - 'link "Duru Özdemir 1 okunmamış 12. sınıf · Dil · İngilizce Öğretmenliği Bu hafta %86 Son TYT 75,00 Değişim −1,50 düşüş %86 Son etkinlik: 57 dk önce"':
+        - /url: /koc/ogrenciler/duru
+        - paragraph: Duru Özdemir
+        - text: 1 okunmamış
+        - paragraph: 12. sınıf · Dil · İngilizce Öğretmenliği
+        - term: Bu hafta
+        - definition: "%86"
+        - term: Son TYT
+        - definition: 75,00
+        - term: Değişim
+        - definition: −1,50 düşüş
+        - progressbar "Duru Özdemir haftalık tamamlama"
+        - text: "Son etkinlik: 57 dk önce"
+    - listitem:
+      - 'link "Emir Şahin 1 okunmamış 12. sınıf · Sayısal · Elektrik-Elektronik Müh. Bu hafta %67 Son TYT 76,25 Değişim +4,00 artış %67 Son etkinlik: 2 gün önce"':
+        - /url: /koc/ogrenciler/emir
+        - paragraph: Emir Şahin
+        - text: 1 okunmamış
+        - paragraph: 12. sınıf · Sayısal · Elektrik-Elektronik Müh.
+        - term: Bu hafta
+        - definition: "%67"
+        - term: Son TYT
+        - definition: 76,25
+        - term: Değişim
+        - definition: +4,00 artış
+        - progressbar "Emir Şahin haftalık tamamlama"
+        - text: "Son etkinlik: 2 gün önce"
+    - listitem:
+      - 'link "İrem Kılıç 1 okunmamış Mezun · Sayısal · Eczacılık Bu hafta %100 Son TYT 100,00 Değişim +0,50 artış %100 Son etkinlik: 1 sa önce"':
+        - /url: /koc/ogrenciler/irem
+        - paragraph: İrem Kılıç
+        - text: 1 okunmamış
+        - paragraph: Mezun · Sayısal · Eczacılık
+        - term: Bu hafta
+        - definition: "%100"
+        - term: Son TYT
+        - definition: 100,00
+        - term: Değişim
+        - definition: +0,50 artış
+        - progressbar "İrem Kılıç haftalık tamamlama"
+        - text: "Son etkinlik: 1 sa önce"
+    - listitem:
+      - 'link "Zeynep Demir 1 okunmamış 12. sınıf · Eşit ağırlık · Hukuk Bu hafta %83 Son TYT 84,75 Değişim +2,75 artış %83 Son etkinlik: 1 sa önce"':
+        - /url: /koc/ogrenciler/zeynep
+        - paragraph: Zeynep Demir
+        - text: 1 okunmamış
+        - paragraph: 12. sınıf · Eşit ağırlık · Hukuk
+        - term: Bu hafta
+        - definition: "%83"
+        - term: Son TYT
+        - definition: 84,75
+        - term: Değişim
+        - definition: +2,75 artış
+        - progressbar "Zeynep Demir haftalık tamamlama"
+        - text: "Son etkinlik: 1 sa önce"
+    - listitem:
+      - link "Asya Aksu — 12. sınıf · Sözel · Hukuk Veli onayı bekleniyor. Onaylanana kadar öğrencinin verisini göremezsin.":
+        - /url: /koc/ogrenciler/asya
+        - paragraph: Asya Aksu
+        - text: —
+        - paragraph: 12. sınıf · Sözel · Hukuk
+        - text: Veli onayı bekleniyor. Onaylanana kadar öğrencinin verisini göremezsin.
+    - listitem:
+      - link "Sude Ersoy — 11. sınıf · Sayısal · Moleküler Biyoloji Veli onayı bekleniyor. Onaylanana kadar öğrencinin verisini göremezsin.":
+        - /url: /koc/ogrenciler/sude
+        - paragraph: Sude Ersoy
+        - text: —
+        - paragraph: 11. sınıf · Sayısal · Moleküler Biyoloji
+        - text: Veli onayı bekleniyor. Onaylanana kadar öğrencinin verisini göremezsin.
+    - listitem:
+      - 'link "Ali Kurt Güncel 12. sınıf · Sayısal · Diş Hekimliği Bu hafta %83 Son TYT 85,50 Değişim +1,00 artış %83 Son etkinlik: 4 sa önce"':
+        - /url: /koc/ogrenciler/ali
+        - paragraph: Ali Kurt
+        - text: Güncel
+        - paragraph: 12. sınıf · Sayısal · Diş Hekimliği
+        - term: Bu hafta
+        - definition: "%83"
+        - term: Son TYT
+        - definition: 85,50
+        - term: Değişim
+        - definition: +1,00 artış
+        - progressbar "Ali Kurt haftalık tamamlama"
+        - text: "Son etkinlik: 4 sa önce"
+    - listitem:
+      - 'link "Can Öztürk Güncel Mezun · Sayısal · Tıp Bu hafta %92 Son TYT 93,00 Değişim ±0,00 değişim yok %92 Son etkinlik: Dün"':
+        - /url: /koc/ogrenciler/can
+        - paragraph: Can Öztürk
+        - text: Güncel
+        - paragraph: Mezun · Sayısal · Tıp
+        - term: Bu hafta
+        - definition: "%92"
+        - term: Son TYT
+        - definition: 93,00
+        - term: Değişim
+        - definition: ±0,00 değişim yok
+        - progressbar "Can Öztürk haftalık tamamlama"
+        - text: "Son etkinlik: Dün"
+    - listitem:
+      - 'link "Defne Arslan Yanıt bekliyor 11. sınıf · Eşit ağırlık · Psikoloji Bu hafta %92 Son TYT 77,25 Değişim +6,25 artış %92 Son etkinlik: 4 sa önce"':
+        - /url: /koc/ogrenciler/defne
+        - paragraph: Defne Arslan
+        - text: Yanıt bekliyor
+        - paragraph: 11. sınıf · Eşit ağırlık · Psikoloji
+        - term: Bu hafta
+        - definition: "%92"
+        - term: Son TYT
+        - definition: 77,25
+        - term: Değişim
+        - definition: +6,25 artış
+        - progressbar "Defne Arslan haftalık tamamlama"
+        - text: "Son etkinlik: 4 sa önce"
+    - listitem:
+      - 'link "Ece Çelik Güncel 12. sınıf · Sözel · Tarih Öğretmenliği Bu hafta %92 Son TYT 76,75 Değişim +4,50 artış %92 Son etkinlik: 5 sa önce"':
+        - /url: /koc/ogrenciler/ece
+        - paragraph: Ece Çelik
+        - text: Güncel
+        - paragraph: 12. sınıf · Sözel · Tarih Öğretmenliği
+        - term: Bu hafta
+        - definition: "%92"
+        - term: Son TYT
+        - definition: 76,75
+        - term: Değişim
+        - definition: +4,50 artış
+        - progressbar "Ece Çelik haftalık tamamlama"
+        - text: "Son etkinlik: 5 sa önce"
+    - listitem:
+      - 'link "Elif Aksoy Güncel 12. sınıf · Sayısal · Tıp Fakültesi Bu hafta %93 Son TYT 83,75 Değişim +3,75 artış %93 Son etkinlik: 48 dk önce"':
+        - /url: /koc/ogrenciler/elif
+        - paragraph: Elif Aksoy
+        - text: Güncel
+        - paragraph: 12. sınıf · Sayısal · Tıp Fakültesi
+        - term: Bu hafta
+        - definition: "%93"
+        - term: Son TYT
+        - definition: 83,75
+        - term: Değişim
+        - definition: +3,75 artış
+        - progressbar "Elif Aksoy haftalık tamamlama"
+        - text: "Son etkinlik: 48 dk önce"
+    - listitem:
+      - 'link "Eren Güneş Yanıt bekliyor 11. sınıf · Sayısal · Yazılım Mühendisliği Bu hafta %79 Son TYT 73,25 Değişim +2,50 artış %79 Son etkinlik: 5 sa önce"':
+        - /url: /koc/ogrenciler/eren
+        - paragraph: Eren Güneş
+        - text: Yanıt bekliyor
+        - paragraph: 11. sınıf · Sayısal · Yazılım Mühendisliği
+        - term: Bu hafta
+        - definition: "%79"
+        - term: Son TYT
+        - definition: 73,25
+        - term: Değişim
+        - definition: +2,50 artış
+        - progressbar "Eren Güneş haftalık tamamlama"
+        - text: "Son etkinlik: 5 sa önce"
+    - listitem:
+      - 'link "Kaan Tekin Güncel 12. sınıf · Sayısal · Fizik Bu hafta %80 Son TYT 83,50 Değişim +3,50 artış %80 Son etkinlik: Dün"':
+        - /url: /koc/ogrenciler/kaan
+        - paragraph: Kaan Tekin
+        - text: Güncel
+        - paragraph: 12. sınıf · Sayısal · Fizik
+        - term: Bu hafta
+        - definition: "%80"
+        - term: Son TYT
+        - definition: 83,50
+        - term: Değişim
+        - definition: +3,50 artış
+        - progressbar "Kaan Tekin haftalık tamamlama"
+        - text: "Son etkinlik: Dün"
+    - listitem:
+      - 'link "Lina Ateş Güncel 12. sınıf · Dil · Mütercim-Tercümanlık Bu hafta %93 Son TYT 79,25 Değişim +1,25 artış %93 Son etkinlik: 1 sa önce"':
+        - /url: /koc/ogrenciler/lina
+        - paragraph: Lina Ateş
+        - text: Güncel
+        - paragraph: 12. sınıf · Dil · Mütercim-Tercümanlık
+        - term: Bu hafta
+        - definition: "%93"
+        - term: Son TYT
+        - definition: 79,25
+        - term: Değişim
+        - definition: +1,25 artış
+        - progressbar "Lina Ateş haftalık tamamlama"
+        - text: "Son etkinlik: 1 sa önce"
+    - listitem:
+      - 'link "Mert Kaya Güncel 12. sınıf · Sayısal · Bilgisayar Mühendisliği Bu hafta %86 Son TYT 89,50 Değişim +4,50 artış %86 Son etkinlik: 46 dk önce"':
+        - /url: /koc/ogrenciler/mert
+        - paragraph: Mert Kaya
+        - text: Güncel
+        - paragraph: 12. sınıf · Sayısal · Bilgisayar Mühendisliği
+        - term: Bu hafta
+        - definition: "%86"
+        - term: Son TYT
+        - definition: 89,50
+        - term: Değişim
+        - definition: +4,50 artış
+        - progressbar "Mert Kaya haftalık tamamlama"
+        - text: "Son etkinlik: 46 dk önce"
+    - listitem:
+      - 'link "Nehir Polat Güncel 12. sınıf · Eşit ağırlık · İşletme Bu hafta %58 Son TYT 60,00 Değişim +1,25 artış %58 Son etkinlik: Dün"':
+        - /url: /koc/ogrenciler/nehir
+        - paragraph: Nehir Polat
+        - text: Güncel
+        - paragraph: 12. sınıf · Eşit ağırlık · İşletme
+        - term: Bu hafta
+        - definition: "%58"
+        - term: Son TYT
+        - definition: 60,00
+        - term: Değişim
+        - definition: +1,25 artış
+        - progressbar "Nehir Polat haftalık tamamlama"
+        - text: "Son etkinlik: Dün"
+    - listitem:
+      - 'link "Nil Karaca Güncel Mezun · Eşit ağırlık · Psikolojik Danışmanlık Bu hafta %100 Son TYT 83,25 Değişim −2,50 düşüş %100 Son etkinlik: 1 sa önce"':
+        - /url: /koc/ogrenciler/nil
+        - paragraph: Nil Karaca
+        - text: Güncel
+        - paragraph: Mezun · Eşit ağırlık · Psikolojik Danışmanlık
+        - term: Bu hafta
+        - definition: "%100"
+        - term: Son TYT
+        - definition: 83,25
+        - term: Değişim
+        - definition: −2,50 düşüş
+        - progressbar "Nil Karaca haftalık tamamlama"
+        - text: "Son etkinlik: 1 sa önce"
+    - listitem:
+      - 'link "Umut Korkmaz Yanıt bekliyor Mezun · Sayısal · Bilgisayar Mühendisliği Bu hafta %86 Son TYT 89,75 Değişim +4,25 artış %86 Son etkinlik: Dün"':
+        - /url: /koc/ogrenciler/umut
+        - paragraph: Umut Korkmaz
+        - text: Yanıt bekliyor
+        - paragraph: Mezun · Sayısal · Bilgisayar Mühendisliği
+        - term: Bu hafta
+        - definition: "%86"
+        - term: Son TYT
+        - definition: 89,75
+        - term: Değişim
+        - definition: +4,25 artış
+        - progressbar "Umut Korkmaz haftalık tamamlama"
+        - text: "Son etkinlik: Dün"
+    - listitem:
+      - 'link "Yusuf Aydemir Yanıt bekliyor 11. sınıf · Sayısal · Mimarlık Bu hafta %67 Son TYT Kapalı (öğrenci paylaşmıyor) Değişim — %67 Son etkinlik: Dün"':
+        - /url: /koc/ogrenciler/yusuf
+        - paragraph: Yusuf Aydemir
+        - text: Yanıt bekliyor
+        - paragraph: 11. sınıf · Sayısal · Mimarlık
+        - term: Bu hafta
+        - definition: "%67"
+        - term: Son TYT
+        - definition: Kapalı (öğrenci paylaşmıyor)
+        - term: Değişim
+        - definition: —
+        - progressbar "Yusuf Aydemir haftalık tamamlama"
+        - text: "Son etkinlik: Dün"
+  - navigation "Sayfalama":
+    - text: 1–25 / 25 Sayfa başına
+    - combobox "Sayfa başına": "25"
+  - paragraph: "Dikkat işaretleri yapay zekâ değil, sabit kurallarla hesaplanır: 3+ gün etkinlik yok, haftalık tamamlama %50 altı, son iki denemede 5+ net düşüş, art arda 3+ atlanan görev. Açık karar · Eşikler : Eşik değerleri örnektir; üretimde koç veya kurum tarafından ayarlanabilir olması önerilir."
+- navigation "Koç sekmeleri":
+  - list:
+    - listitem:
+      - link "Öğrenciler":
+        - /url: /koc
+    - listitem:
+      - link "Mesajlar , 7 sohbette okunmamış mesaj":
+        - /url: /koc/mesajlar
+    - listitem:
+      - link "Şablonlar":
+        - /url: /koc/sablonlar
+    - listitem:
+      - link "Daha fazla":
+        - /url: /koc/daha-fazla
+- region "Notifications (F8)":
+  - list
+- alert

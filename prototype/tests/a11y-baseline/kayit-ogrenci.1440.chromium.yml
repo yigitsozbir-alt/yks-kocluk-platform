@@ -1,0 +1,94 @@
+- link "İçeriğe geç":
+  - /url: "#icerik"
+- note "Önizleme uyarısı":
+  - paragraph:
+    - strong: Önizleme.
+    - text: Veriler örnektir, yazdıkların kaydedilmez. Gerçek parolanı yazma. Ad ve logo geçicidir.
+- banner:
+  - link "YKS Koçluk 2.0 (geçici ad) — ana sayfa":
+    - /url: /
+    - text: YKS Koçluk 2.0
+  - button "Tema seç"
+  - link "Giriş yap":
+    - /url: /giris
+- main:
+  - heading "Öğrenci hesabı oluştur" [level=1]
+  - text: Önce doğum ayını ve yılını soruyoruz; yalnızca yaş grubunu belirlemek için. Kimlik belgesi istenmez.
+  - group "Doğum tarihi":
+    - text: Doğum tarihi
+    - combobox "Doğum ayı": Ay
+    - combobox "Doğum yılı": Yıl
+    - paragraph: Gün sorulmaz; tam tarihin mi yalnızca ay-yılın mı saklanacağı açık karar.
+  - button "Devam et"
+  - text: Hesabın var mı?
+  - link "Giriş yap":
+    - /url: /giris
+- contentinfo:
+  - link "YKS Koçluk 2.0 (geçici ad) — ana sayfa":
+    - /url: /
+    - text: YKS Koçluk 2.0
+  - paragraph: YKS’ye hazırlanan öğrenciler, koçlar ve kurumlar için çalışma planı ve koçluk platformu. Ürün adı ve alan adı henüz belirlenmedi.
+  - navigation "Ürün":
+    - heading "Ürün" [level=2]
+    - list:
+      - listitem:
+        - link "Nasıl çalışır":
+          - /url: /#urun
+      - listitem:
+        - link "Paketler":
+          - /url: /#paketler
+      - listitem:
+        - link "Paketler ve karşılaştırma":
+          - /url: /fiyatlandirma
+      - listitem:
+        - link "Koçluk süreci":
+          - /url: /#kocluk
+      - listitem:
+        - link "Güven":
+          - /url: /#guven
+      - listitem:
+        - link "SSS":
+          - /url: /#sss
+  - navigation "Kayıt":
+    - heading "Kayıt" [level=2]
+    - list:
+      - listitem:
+        - link "Öğrenci":
+          - /url: /kayit/ogrenci
+      - listitem:
+        - link "Koç":
+          - /url: /kayit/koc
+      - listitem:
+        - link "Kurum":
+          - /url: /kayit/kurum
+      - listitem:
+        - link "Veli":
+          - /url: /kayit/veli
+  - navigation "Prototip":
+    - heading "Prototip" [level=2]
+    - list:
+      - listitem:
+        - link "Öğrenci paneli":
+          - /url: /ogrenci
+      - listitem:
+        - link "Koç paneli":
+          - /url: /koc
+      - listitem:
+        - link "Kurum paneli":
+          - /url: /kurum
+      - listitem:
+        - link "Veli paneli":
+          - /url: /veli
+      - listitem:
+        - link "Tasarım sistemi":
+          - /url: /tasarim
+  - navigation "Yasal":
+    - heading "Yasal" [level=2]
+    - list:
+      - listitem:
+        - link "Aydınlatma metni":
+          - /url: /aydinlatma
+  - paragraph: Faz 1.0 arayüz prototipi · Sentetik veri · Gerçek kimlik doğrulama, ödeme, e-posta veya yapay zekâ bağlantısı yoktur.
+- region "Notifications (F8)":
+  - list
+- alert

@@ -1,0 +1,89 @@
+- link "İçeriğe geç":
+  - /url: "#icerik"
+- note "Önizleme uyarısı":
+  - paragraph:
+    - strong: Önizleme.
+    - text: Veriler örnektir, yazdıkların kaydedilmez. Gerçek parolanı yazma.
+- banner:
+  - link "Öğrenci ana sayfası":
+    - /url: /ogrenci
+  - 'button "Etkin bağlam: Öğrenci, Elif Aksoy. Bağlamı değiştir"': Öğrenci
+  - text: ": tüm veriler sentetik"
+  - button "Tema seç"
+  - 'button "EA, profil menüsü: Elif Aksoy"'
+- main:
+  - heading "Plan" [level=1]
+  - paragraph: Haftalık programın. Kilitli görevleri koçun atadı; kalemle gösterilenleri sen ekledin.
+  - button "Önceki hafta"
+  - paragraph: 7 Aralık – 13 Aralık 2026
+  - button "Sonraki hafta"
+  - text: 6/30 görev 5 sa 32 dk / 23 sa 10 dk
+  - progressbar "Haftalık tamamlanma"
+  - text: "%22"
+  - group "Derse göre süz":
+    - button "Tüm dersler" [pressed]
+    - button "Matematik"
+    - button "Geometri"
+    - button "Fizik"
+    - button "Kimya"
+    - button "Biyoloji"
+    - button "Türkçe"
+    - button "Tarih"
+    - button "Coğrafya"
+  - radiogroup "Plan görünümü":
+    - radio "Gün" [checked]
+    - radio "Liste"
+  - list "Simgelerin anlamı":
+    - listitem: "Koçun atadı: içerik kilitli; durum, sonuç ve not girebilirsin"
+    - listitem: "Kendi görevin: düzenleyebilir, silebilirsin"
+    - listitem: Tamamlandı
+  - group "Gün seç":
+    - button "Pazartesi, 7 Aralık, 5 görev, 4 tamamlandı"
+    - button "Bugün, Salı, 8 Aralık, 6 görev, 2 tamamlandı" [pressed]
+    - button "Çarşamba, 9 Aralık, 5 görev, 0 tamamlandı"
+    - button "Perşembe, 10 Aralık, 5 görev, 0 tamamlandı"
+    - button "Cuma, 11 Aralık, 4 görev, 0 tamamlandı"
+    - button "Cumartesi, 12 Aralık, 2 görev, 0 tamamlandı"
+    - button "Pazar, 13 Aralık, 3 görev, 0 tamamlandı"
+  - heading "Salı, 8 Aralık" [level=2]
+  - text: Bugün 2/6 görev · 4 sa 10 dk
+  - list:
+    - listitem:
+      - 'button "Türev — uygulamalar: tamamlandı. Tamamlanmadı olarak işaretle" [pressed]'
+      - button "Türev — uygulamalar , Koçun atadı Matematik · 40 soru · 1 sa 10 dk , ayrıntıları aç"
+    - listitem:
+      - 'button "Üçgende benzerlik: tamamlandı. Tamamlanmadı olarak işaretle" [pressed]'
+      - button "Üçgende benzerlik , Koçun atadı Geometri · Konu · 45 dk , ayrıntıları aç"
+    - listitem:
+      - 'button "Elektrik akımı: tamamlandı olarak işaretle"'
+      - button "Elektrik akımı , Koçun atadı Fizik · 20 soru · 40 dk , ayrıntıları aç"
+    - listitem:
+      - 'button "Kimyasal tepkimeler: tamamlandı olarak işaretle"'
+      - button "Kimyasal tepkimeler , Koçun atadı Kimya · Konu · 40 dk , ayrıntıları aç"
+    - listitem:
+      - 'button "Dil bilgisi — fiilimsiler: tamamlandı olarak işaretle"'
+      - button "Dil bilgisi — fiilimsiler , Kendi görevin Türkçe · 25 soru · 30 dk , ayrıntıları aç"
+    - listitem:
+      - 'button "Osmanlı kuruluş dönemi: tamamlandı olarak işaretle"'
+      - button "Osmanlı kuruluş dönemi , Koçun atadı Tarih · Tekrar · 25 dk , ayrıntıları aç"
+  - button "Görev ekle"
+- navigation "Öğrenci sekmeleri":
+  - list:
+    - listitem:
+      - link "Bugün":
+        - /url: /ogrenci
+    - listitem:
+      - link "Plan":
+        - /url: /ogrenci/plan
+    - listitem:
+      - link "Denemeler":
+        - /url: /ogrenci/denemeler
+    - listitem:
+      - link "Mesajlar , 1 okunmamış mesaj":
+        - /url: /ogrenci/mesajlar
+    - listitem:
+      - link "Daha fazla":
+        - /url: /ogrenci/daha-fazla
+- region "Notifications (F8)":
+  - list
+- alert
