@@ -19,7 +19,7 @@ import { Select } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { OpenDecision } from "@/components/domain/open-decision";
-import { relativeTime } from "@/lib/dates";
+import { newestFirst, relativeTime } from "@/lib/dates";
 import { formatDayMonth, maskEmail } from "@/lib/format";
 import { InviteMemberDialog } from "./members-view";
 import { BILLING_LABEL, coachCapacity, coachLoad, coachOptions, memberName, seatUsage } from "./shared";
@@ -42,8 +42,8 @@ export function InvitationsView() {
   const [studentOpen, setStudentOpen] = useState(false);
   const [memberOpen, setMemberOpen] = useState(false);
   const seats = seatUsage(state);
-  const studentInv = [...state.orgInvitations, ...state.coachInvitations.map((i) => ({ ...i, coachId: i.coachId ?? "burak" }))].sort((a, b) => b.sentAt.localeCompare(a.sentAt));
-  const memberInv = [...state.memberInvitations].sort((a, b) => b.sentAt.localeCompare(a.sentAt));
+  const studentInv = [...state.orgInvitations, ...state.coachInvitations].sort((a, b) => newestFirst(a.sentAt, b.sentAt));
+  const memberInv = [...state.memberInvitations].sort((a, b) => newestFirst(a.sentAt, b.sentAt));
   const pendingStudents = studentInv.filter((i) => i.status === "pending").length;
   const pendingMembers = memberInv.filter((i) => i.status === "pending").length;
 
@@ -361,7 +361,7 @@ export function StudentInviteDialog({ open, onOpenChange, presetCoach }: { open:
           </Field>
           {overCap ? (
             <Banner tone="warning" title="Koçun öğrenci sınırı aşılacak">
-              Prototip daveti engellemez. Sınırın uyarı mı engel mi olacağı açık karar.
+              Daveti yine de gönderebilirsiniz.
             </Banner>
           ) : null}
           <div className="space-y-2">

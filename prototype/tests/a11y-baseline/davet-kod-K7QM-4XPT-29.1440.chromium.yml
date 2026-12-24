@@ -22,14 +22,14 @@
     - heading "Paylaşımlar" [level=2]
     - paragraph: Varsayılanlar koçluk için yeterli olanlardır. Kapalı olanları istersen açabilirsin.
     - text: Temel profil
-    - paragraph: Görünen adın, sınıfın, alanın ve hedef yılın.
+    - paragraph: Görünen adın, sınıfın, alanın, hedeflerin, hedef yılın ve 18 yaşından küçük olup olmadığın.
     - text: Zorunlu
     - switch "Temel profil" [checked] [disabled]
     - text: Plan ve görevler
     - paragraph: Koçun sana görev atayabilir ve planlarını görebilir.
     - switch "Plan ve görevler" [checked]
     - text: Görev ilerlemesi
-    - paragraph: Tamamladığın görevler, doğru/yanlış/boş sayıları ve çalışma süren.
+    - paragraph: Tamamladığın görevler, doğru/yanlış/boş sayıları, çalışma süren, görev notların ve son etkinlik zamanın.
     - switch "Görev ilerlemesi" [checked]
     - text: Deneme sonuçları
     - paragraph: İlişki süresince girdiğin deneme netleri.
@@ -58,7 +58,7 @@
   - complementary:
     - heading "Özet" [level=2]
     - paragraph: "Selin Demir şunları görebilecek: temel profil, plan ve görevler, görev ilerlemesi, deneme sonuçları, mesajlaşma."
-    - paragraph: "Veli onayı gerekiyor: 18 yaşından küçüksün. Onaya kadar koçun hiçbir şey göremez."
+    - paragraph: "Veli onayı gerekiyor: 18 yaşından küçüksün. Onaya kadar koçun yalnızca adını ve onay beklediğini görür."
     - button "Kabul et ve veli onayına gönder"
     - button "Reddet"
 - contentinfo:
@@ -126,7 +126,10 @@
       - listitem:
         - link "Aydınlatma metni":
           - /url: /aydinlatma
-  - paragraph: Faz 1.0 arayüz prototipi · Sentetik veri · Gerçek kimlik doğrulama, ödeme, e-posta veya yapay zekâ bağlantısı yoktur.
+      - listitem:
+        - link "Kullanım koşulları":
+          - /url: /kullanim-kosullari
+  - paragraph: Arayüz prototipi · Sentetik veri · Gerçek kimlik doğrulama, ödeme, e-posta veya yapay zekâ bağlantısı yoktur.
 - region "Notifications (F8)":
   - list
 - alert

@@ -6,9 +6,12 @@ import { useTheme } from "next-themes";
 import { memo, useEffect, useState, type ReactNode } from "react";
 import { ChevronsUpDown, FlaskConical, LogOut, Monitor, Moon, Palette, Settings, Sun, House, UserRound } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { EKIP } from "@/lib/ekip";
 import { initials } from "@/lib/format";
 import { useStore } from "@/state/store";
-import { pendingApprovals, unreadCount } from "@/state/selectors";
+import { DEMO_COACH, DEMO_STUDENT } from "@/state/access";
+import { coachInvites, pendingApprovals } from "@/state/selectors";
+import { threadViews, unreadThreads } from "@/state/threads";
 import { Avatar } from "@/components/ui/avatar";
 import { CountBadge } from "@/components/ui/badge";
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
@@ -27,12 +30,11 @@ const CTX_TONE: Record<Ctx, { text: string; bg: string; dot: string; icon: strin
 
 export function useBadgeCounts(): Record<BadgeKey, number> {
   const { state } = useStore();
-  const elifThreads = state.threads.filter((t) => t.studentId === "elif");
   return {
-    unreadStudent: elifThreads.reduce((s, t) => s + unreadCount(t, "student"), 0),
-    unreadCoach: state.threads.filter((t) => t.coachId === "burak").reduce((s, t) => s + (unreadCount(t, "coach") > 0 ? 1 : 0), 0),
+    unreadStudent: threadViews(state, DEMO_STUDENT).reduce((s, v) => s + v.unread, 0),
+    unreadCoach: unreadThreads(state, DEMO_COACH),
     approvals: pendingApprovals(state).length,
-    pendingInvites: state.coachInvitations.filter((i) => i.status === "pending").length,
+    pendingInvites: coachInvites(state, DEMO_COACH.id).filter((i) => i.status === "pending").length,
     orgInvites: [...state.orgInvitations, ...state.coachInvitations, ...state.memberInvitations].filter((i) => i.status === "pending").length,
     unassigned: state.orgStudents.filter((s) => s.coachId === null && s.status !== "ended").length,
   };
@@ -160,9 +162,11 @@ function SideNav({ ctx }: { ctx: Ctx }) {
             <FlaskConical className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden />
             <p className="text-xs leading-snug text-fg-secondary">
               <span className="font-medium text-fg">Prototip.</span> Tüm veriler sentetiktir; gerçek hesap, yetkilendirme veya kayıt yoktur.{" "}
-              <Link href="/tasarim" className="text-link underline underline-offset-2 hover:decoration-2">
-                Tasarım sistemi
-              </Link>
+              {EKIP ? (
+                <Link href="/tasarim" className="text-link underline underline-offset-2 hover:decoration-2">
+                  Tasarım sistemi
+                </Link>
+              ) : null}
             </p>
           </div>
         </div>
@@ -267,9 +271,11 @@ function ProfileMenu({ ctx }: { ctx: Ctx }) {
         <MenuItem onSelect={() => router.push("/")}>
           <House aria-hidden /> Tanıtım sayfası
         </MenuItem>
-        <MenuItem onSelect={() => router.push("/tasarim")}>
-          <Palette aria-hidden /> Tasarım sistemi
-        </MenuItem>
+        {EKIP ? (
+          <MenuItem onSelect={() => router.push("/tasarim")}>
+            <Palette aria-hidden /> Tasarım sistemi
+          </MenuItem>
+        ) : null}
         <MenuSeparator />
         <MenuItem onSelect={() => router.push("/giris")}>
           <LogOut aria-hidden /> Çıkış yap

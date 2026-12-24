@@ -91,7 +91,7 @@ export function RelationshipsView() {
             <CardBody>
               <PendingList rows={pendingSeat} empty="Koltuk bekleyen ilişki yok." />
               <p className="mt-3 text-meta text-fg-muted">
-                Bekleme süresinin bir sınırı olup olmayacağı belirlenmedi. <OpenDecision code="Q-07" note="pending_seat bekleme süresi ve etkin ilişki sınırları açık karar." />
+                Koltuk açılana kadar öğrenci beklemede kalır. <OpenDecision code="Q-07" note="pending_seat bekleme süresi ve etkin ilişki sınırları açık karar." />
               </p>
             </CardBody>
           </Card>
@@ -100,7 +100,7 @@ export function RelationshipsView() {
             <CardBody>
               <PendingList rows={pendingGuardian} empty="Veli onayı bekleyen ilişki yok." />
               <p className="mt-3 text-meta text-fg-muted">
-                Kurum veliyle doğrudan iletişim kurmaz; onay isteği öğrencinin bağlı velisine gider. Etkin veli bağı yoksa ne olacağı açık karar. <OpenDecision code="Q-19" note="Veli güvence modeli ve bağı olmayan reşit olmayan öğrencinin akışı açık karar." />
+                Kurum veliyle doğrudan iletişim kurmaz; onay isteği öğrencinin bağlı velisine gider. <OpenDecision code="Q-19" note="Veli güvence modeli ve bağı olmayan reşit olmayan öğrencinin akışı açık karar." />
               </p>
             </CardBody>
           </Card>

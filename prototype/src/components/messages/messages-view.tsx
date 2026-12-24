@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, Ellipsis, Flag, Inbox, Info, Lock, MessageCircle, Search, SendHorizontal, ShieldCheck } from "lucide-react";
 import { useStore } from "@/state/store";
+import { can, DEMO_COACH, DEMO_STUDENT, type Denial } from "@/state/access";
 import { unreadCount } from "@/state/selectors";
-import type { Message, Thread } from "@/data/types";
+import { threadViews, type ThreadView } from "@/state/threads";
+import type { Message } from "@/data/types";
 import { COACHES } from "@/data/elif";
 import { findStudent } from "@/data/roster";
 import { Avatar } from "@/components/ui/avatar";
@@ -20,25 +22,34 @@ import { Field, Input, Textarea } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { ALT_EYLEM, useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
-import { DEMO_TODAY, diffDays, isoDay } from "@/lib/dates";
+import { DEMO_TODAY, diffDays, isoDay, newestFirst } from "@/lib/dates";
 import { formatDateLong, formatDayMonthShort, formatTime, formatWeekday, matchesSearch, trCollator } from "@/lib/format";
 
 export type MessagesRole = "student" | "coach";
 
 const MAX_LEN = 2000;
-const STUDENT_ID = "elif";
-const COACH_ID = "burak";
 
-interface ThreadInfo {
-  thread: Thread;
+interface ThreadInfo extends ThreadView {
   /** Karşı tarafın adı */
   name: string;
   sub: string;
-  /** İlişki etkin mi ve mesaj kapsamı açık mı */
-  writable: boolean;
   ended: boolean;
-  unread: number;
-  last?: Message;
+}
+
+/** Yazışmanın neden kapalı olduğu, kısa. Listede önizlemenin yerinde, açılan sohbette başlık olarak durur. */
+function closedLabel(reason: Denial | null): string {
+  if (reason === "pending") return "Koçluk henüz başlamadı";
+  if (reason === "scope_pending") return "Veli onayı bekleniyor";
+  if (reason === "scope_off") return "Mesajlaşma kapalı";
+  return "Yazışma kapandı";
+}
+
+/** Aynı nedenin açıklaması: ne oldu ve yazışma ne zaman açılır. */
+function closedText(role: MessagesRole, reason: Denial | null): string {
+  if (reason === "pending") return "Koçluk başlayınca yazışabilirsiniz.";
+  if (reason === "scope_pending") return "Mesajlaşma için veli onayı bekleniyor. Onaylanınca yazışabilirsiniz.";
+  if (reason === "scope_off") return role === "student" ? "Mesajlaşmayı kapattın. Yeniden yazışmak için “Mesajlaşma” paylaşımını aç." : "Öğrenci mesajlaşmayı kapattı. Yeniden açtığında yazışma kaldığı yerden sürer.";
+  return role === "student" ? "Bu koçluk ilişkisi sona erdi. Geçmiş mesajlar salt okunurdur; yeni mesaj gönderilemez." : "Bu koçluk sona erdi; yazışmayı artık göremezsin.";
 }
 
 function basePath(role: MessagesRole) {
@@ -46,23 +57,21 @@ function basePath(role: MessagesRole) {
 }
 
 function useThreads(role: MessagesRole): ThreadInfo[] {
-  const { state } = useStore();
+  const { threads, relationships } = useStore().state;
   return useMemo(() => {
-    const own = state.threads.filter((t) => (role === "student" ? t.studentId === STUDENT_ID : t.coachId === COACH_ID));
-    const infos = own.map((thread): ThreadInfo => {
-      const rel = state.relationships.find((r) => r.studentId === thread.studentId && r.coachId === thread.coachId);
-      const ended = !rel || rel.status === "ended";
-      const writable = !ended && rel?.scopes.messages === "on";
+    const infos = threadViews({ threads, relationships }, role === "student" ? DEMO_STUDENT : DEMO_COACH).map((v): ThreadInfo => {
+      const ended = v.write.reason === "ended" || v.write.reason === "none";
       if (role === "student") {
-        const c = COACHES[thread.coachId];
-        return { thread, name: c?.name ?? "Koç", sub: c?.orgName ?? "", writable, ended, unread: unreadCount(thread, "student"), last: thread.messages.at(-1) };
+        const c = COACHES[v.thread.coachId];
+        return { ...v, name: c?.name ?? "Koç", sub: c?.orgName ?? "", ended };
       }
-      const s = findStudent(thread.studentId);
-      return { thread, name: s?.name ?? "Öğrenci", sub: s ? `${s.grade}. sınıf · ${s.field}` : "", writable, ended, unread: unreadCount(thread, "coach"), last: thread.messages.at(-1) };
+      const s = findStudent(v.thread.studentId);
+      const profile = can({ relationships }, DEMO_COACH, "profile.read", v.thread.studentId) ? s : undefined;
+      return { ...v, name: s?.name ?? "Öğrenci", sub: profile ? `${profile.grade === "Mezun" ? "Mezun" : `${profile.grade}. sınıf`} · ${profile.field}` : "", ended };
     });
     // Etkin sohbetler önce, sonra son mesaj zamanına göre yeniden eskiye
-    return infos.sort((a, b) => Number(a.ended) - Number(b.ended) || (b.last?.at ?? "").localeCompare(a.last?.at ?? ""));
-  }, [state.threads, state.relationships, role]);
+    return infos.sort((a, b) => Number(a.ended) - Number(b.ended) || newestFirst(a.last?.at, b.last?.at));
+  }, [threads, relationships, role]);
 }
 
 /** Paylaşılan mesajlaşma ekranı: mobilde liste → sohbet, md ve üstünde iki bölme. */
@@ -79,7 +88,7 @@ export function MessagesView({ role, selectedId }: { role: MessagesRole; selecte
     >
       <ThreadList role={role} threads={threads} selectedId={selectedId} className={selected ? "max-md:hidden" : undefined} />
       {selected ? (
-        <Conversation key={selected.thread.id} role={role} info={selected} />
+        <Conversation key={`${selected.thread.id}-${selected.read.ok}`} role={role} info={selected} />
       ) : selectedId ? (
         <section className="flex min-h-[50vh] items-center justify-center md:min-h-0" aria-label="Sohbet">
           <EmptyState
@@ -171,7 +180,7 @@ function ThreadList({ role, threads, selectedId, className }: { role: MessagesRo
 
 function ThreadRow({ role, info, active }: { role: MessagesRole; info: ThreadInfo; active: boolean }) {
   const me = role;
-  const preview = info.last ? `${info.last.from === me ? "Sen: " : ""}${info.last.text}` : "Henüz mesaj yok";
+  const preview = !info.read.ok ? closedLabel(info.read.reason) : info.last ? `${info.last.from === me ? "Sen: " : ""}${info.last.text}` : "Henüz mesaj yok";
   return (
     <li>
       <Link
@@ -282,7 +291,7 @@ function Conversation({ role, info }: { role: MessagesRole; info: ThreadInfo }) 
           <h2 id="sohbet-baslik" className="truncate text-body font-semibold text-fg">
             {info.name}
           </h2>
-          <p className="truncate text-xs text-fg-muted">{info.ended ? "İlişki sona erdi · salt okunur" : info.sub}</p>
+          {info.ended || info.sub ? <p className="truncate text-xs text-fg-muted">{!info.ended ? info.sub : info.read.ok ? "İlişki sona erdi · salt okunur" : "İlişki sona erdi"}</p> : null}
         </div>
         {role === "coach" && !info.ended ? (
           <Button asChild variant="ghost" size="sm" className="max-sm:hidden">
@@ -295,11 +304,13 @@ function Conversation({ role, info }: { role: MessagesRole; info: ThreadInfo }) 
           </MenuTrigger>
           <MenuContent>
             {role === "coach" ? (
-              <MenuItem asChild className="sm:hidden">
-                <Link href={`/koc/ogrenciler/${thread.studentId}`}>
-                  <Info /> Öğrenci özeti
-                </Link>
-              </MenuItem>
+              info.ended ? null : (
+                <MenuItem asChild className="sm:hidden">
+                  <Link href={`/koc/ogrenciler/${thread.studentId}`}>
+                    <Info /> Öğrenci özeti
+                  </Link>
+                </MenuItem>
+              )
             ) : (
               <MenuItem asChild>
                 <Link href="/ogrenci/koclarim">
@@ -314,58 +325,64 @@ function Conversation({ role, info }: { role: MessagesRole; info: ThreadInfo }) 
         </Menu>
       </header>
 
-      <div className="min-h-0 flex-1 md:overflow-y-auto" tabIndex={0} role="region" aria-label="Mesaj geçmişi">
-        <div role="log" aria-label={`${info.name} ile mesajlar`} aria-live="polite" aria-relevant="additions" className="space-y-1 py-4 md:px-5">
-          {groups.map((g) => (
-            <div key={g.day} className="space-y-1">
-              <div className="flex items-center gap-3 py-3" role="separator" aria-label={dayLabel(g.day)}>
-                <span className="h-px flex-1 bg-line-subtle" aria-hidden />
-                <span className="text-xs font-medium text-fg-muted">{dayLabel(g.day)}</span>
-                <span className="h-px flex-1 bg-line-subtle" aria-hidden />
-              </div>
-              {g.items.map((m, i) => {
-                const mine = m.from === role;
-                const prev = g.items[i - 1];
-                const grouped = prev?.from === m.from;
-                return (
-                  <div key={m.id}>
-                    {m.id === firstUnreadId ? (
-                      <div className="flex items-center gap-3 py-2" role="separator" aria-label="Okunmamış mesajlar">
-                        <span className="h-px flex-1 bg-primary/40" aria-hidden />
-                        <span className="text-xs font-semibold text-link">Okunmamış</span>
-                        <span className="h-px flex-1 bg-primary/40" aria-hidden />
-                      </div>
-                    ) : null}
-                    <div className={cn("flex", mine ? "justify-end" : "justify-start", !grouped && "pt-2")}>
-                      <div className={cn("max-w-[85%] sm:max-w-[70%]")}>
-                        <p
-                          className={cn(
-                            "whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-body leading-relaxed",
-                            mine ? "rounded-br-md bg-primary text-on-primary" : "rounded-bl-md border border-line-subtle bg-subtle text-fg",
-                          )}
-                        >
-                          <span className="sr-only">{mine ? "Sen: " : `${info.name}: `}</span>
-                          {m.text}
-                        </p>
-                        <p className={cn("num mt-1 px-1 text-caption text-fg-muted", mine && "text-right")}>
-                          <time dateTime={m.at}>{formatTime(m.at)}</time>
-                          {mine && m.id === lastOwn?.id ? <span> · {seen ? "Görüldü" : "Gönderildi"}</span> : null}
-                        </p>
+      {!info.read.ok ? (
+        <div className="flex min-h-[50vh] flex-1 items-center justify-center md:min-h-0">
+          <EmptyState icon={<Lock />} title={closedLabel(info.read.reason)} description={closedText(role, info.read.reason)} />
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1 md:overflow-y-auto" tabIndex={0} role="region" aria-label="Mesaj geçmişi">
+          <div role="log" aria-label={`${info.name} ile mesajlar`} aria-live="polite" aria-relevant="additions" className="space-y-1 py-4 md:px-5">
+            {groups.map((g) => (
+              <div key={g.day} className="space-y-1">
+                <div className="flex items-center gap-3 py-3" role="separator" aria-label={dayLabel(g.day)}>
+                  <span className="h-px flex-1 bg-line-subtle" aria-hidden />
+                  <span className="text-xs font-medium text-fg-muted">{dayLabel(g.day)}</span>
+                  <span className="h-px flex-1 bg-line-subtle" aria-hidden />
+                </div>
+                {g.items.map((m, i) => {
+                  const mine = m.from === role;
+                  const prev = g.items[i - 1];
+                  const grouped = prev?.from === m.from;
+                  return (
+                    <div key={m.id}>
+                      {m.id === firstUnreadId ? (
+                        <div className="flex items-center gap-3 py-2" role="separator" aria-label="Okunmamış mesajlar">
+                          <span className="h-px flex-1 bg-primary/40" aria-hidden />
+                          <span className="text-xs font-semibold text-link">Okunmamış</span>
+                          <span className="h-px flex-1 bg-primary/40" aria-hidden />
+                        </div>
+                      ) : null}
+                      <div className={cn("flex", mine ? "justify-end" : "justify-start", !grouped && "pt-2")}>
+                        <div className={cn("max-w-[85%] sm:max-w-[70%]")}>
+                          <p
+                            className={cn(
+                              "whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-body leading-relaxed",
+                              mine ? "rounded-br-md bg-primary text-on-primary" : "rounded-bl-md border border-line-subtle bg-subtle text-fg",
+                            )}
+                          >
+                            <span className="sr-only">{mine ? "Sen: " : `${info.name}: `}</span>
+                            {m.text}
+                          </p>
+                          <p className={cn("num mt-1 px-1 text-caption text-fg-muted", mine && "text-right")}>
+                            <time dateTime={m.at}>{formatTime(m.at)}</time>
+                            {mine && m.id === lastOwn?.id ? <span> · {seen ? "Görüldü" : "Gönderildi"}</span> : null}
+                          </p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-          {thread.messages.length === 0 ? (
-            <EmptyState compact icon={<MessageCircle />} title="Henüz mesaj yok" description={role === "student" ? "Koçuna ilk mesajını yaz." : "Öğrenciye ilk mesajını yaz."} />
-          ) : null}
+                  );
+                })}
+              </div>
+            ))}
+            {thread.messages.length === 0 ? (
+              <EmptyState compact icon={<MessageCircle />} title="Henüz mesaj yok" description={!info.write.ok ? undefined : role === "student" ? "Koçuna ilk mesajını yaz." : "Öğrenciye ilk mesajını yaz."} />
+            ) : null}
+          </div>
+          <div ref={endRef} aria-hidden />
         </div>
-        <div ref={endRef} aria-hidden />
-      </div>
+      )}
 
-      {info.writable ? (
+      {!info.read.ok ? null : info.write.ok ? (
         <form
           {...ALT_EYLEM}
           className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] -mx-4 border-t border-line-subtle bg-chrome px-4 pb-3 pt-3 backdrop-blur-md sm:-mx-6 sm:px-6 md:static md:mx-0 md:bg-surface md:px-5 md:pb-4"
@@ -401,9 +418,17 @@ function Conversation({ role, info }: { role: MessagesRole; info: ThreadInfo }) 
         <div className="border-t border-line-subtle py-4 md:px-5">
           <p className="flex items-start gap-2 text-sm text-fg-secondary">
             <Lock className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden />
-            {info.ended
-              ? "Bu koçluk ilişkisi sona erdi. Geçmiş mesajlar salt okunurdur; yeni mesaj gönderilemez."
-              : "Mesajlaşma izni kapalı. Öğrenci bu izni açtığında yazışma yeniden başlar."}
+            <span>
+              {closedText(role, info.write.reason)}
+              {role === "student" && info.write.reason === "scope_off" ? (
+                <>
+                  {" "}
+                  <Link href="/ogrenci/gizlilik#paylasim" className="font-medium text-link underline underline-offset-2 hover:decoration-2">
+                    Paylaşımı düzenle
+                  </Link>
+                </>
+              ) : null}
+            </span>
           </p>
         </div>
       )}

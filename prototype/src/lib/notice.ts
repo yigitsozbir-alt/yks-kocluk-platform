@@ -8,3 +8,5 @@
 export const NOTICE_PATH = "/aydinlatma";
 export const NOTICE_TITLE = "Aydınlatma metni (özet, örnek)";
 export const NOTICE_LEAD = "Gerçek metin hukuk incelemesinden sonra yazılacak.";
+/** Metin değişince değişir; kayıtta hangi sürümün gösterildiği yazılır. */
+export const NOTICE_VERSION = "örnek 1";

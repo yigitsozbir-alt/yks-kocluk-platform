@@ -23,11 +23,27 @@ const rm = (p) => fs.rmSync(p, { recursive: true, force: true });
 
 // Bütün yanıtlara eklenecek başlıklar (Netlify `_headers` biçimi).
 // X-Robots-Tag: sayfalardaki `noindex` etiketine ek olarak arama motorlarına kapalı tutar.
+// Content-Security-Policy-Report-Only: site yalnızca kendi dosyalarını yükler. Raporlama kipinde hiçbir şeyi engellemez;
+//   aykırılık tarayıcı konsoluna yazılır. tests/preview.cjs hiç aykırılık olmadığını denetler. Satır içi betiğe izin
+//   verilir, çünkü Next her sayfaya farklı satır içi betik yazar; sunucuya geçince yerini nonce alır.
+//   frame-ancestors 'self': /tasarim/renkler örnek sayfayı çerçevede gösterir.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
 const HEADERS = `/*
   X-Robots-Tag: noindex, nofollow
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy-Report-Only: ${CSP}
 `;
 
 function walk(dir, out = []) {

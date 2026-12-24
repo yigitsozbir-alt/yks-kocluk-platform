@@ -115,7 +115,7 @@ export function AssistantPreview({ role }: { role: "student" | "coach" }) {
           <div className="flex justify-end">
             <p className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3.5 py-2 text-body text-on-primary sm:max-w-[70%]">
               <span className="sr-only">Örnek soru: </span>
-              {student ? "Bu hafta fizikte geride kaldım, planı nasıl toparlarım?" : "Elif için bu haftanın kısa bir özetini çıkar ve fen için plan taslağı öner."}
+              {student ? "Bu hafta fizikte geride kaldım, planı nasıl toparlarım?" : "Bu öğrencinin haftasını kısaca özetle ve fen için plan taslağı öner."}
             </p>
           </div>
 
@@ -130,10 +130,10 @@ export function AssistantPreview({ role }: { role: "student" | "coach" }) {
                 <ul className="list-disc space-y-1.5 pl-5 text-body leading-relaxed text-fg">
                   <li>Haftalık tamamlama şu ana kadar %62; matematikte istikrarlı.</li>
                   <li>Son TYT’de fen neti 10,75 (+0,50); süre yetmediğini belirtmiş.</li>
-                  <li>Deterministik dikkat işareti yok.</li>
+                  <li>Dikkat gerektiren bir durum yok.</li>
                 </ul>
               )}
-              <p className="text-meta text-fg-muted">Sayılar sistemin kendi hesaplamasından gelir; yapay zekâ yalnızca açıklar ve öneri yapar.</p>
+              <p className="text-meta text-fg-muted">Buradaki sayılar örnektir. Gerçek üründe sayıları sistem hesaplar; yapay zekâ yalnızca açıklar ve öneri yapar.</p>
               <Diff rows={student ? STUDENT_DIFF : COACH_DIFF} />
             </CardBody>
             <DisabledActions />
@@ -144,7 +144,7 @@ export function AssistantPreview({ role }: { role: "student" | "coach" }) {
               <CardHeader title="Mesaj taslağı" action={<AIBadge />} />
               <CardBody>
                 <p className="rounded-lg bg-subtle px-3.5 py-3 text-body leading-relaxed text-fg">
-                  Elif, bu hafta matematikteki düzenin çok iyi. Fen bölümünde süreyi rahatlatmak için perşembeye kısa bir set ekledim; denemeden sonra birlikte bakalım.
+                  Merhaba, bu hafta matematikteki düzenin çok iyi. Fen bölümünde süreyi rahatlatmak için perşembeye kısa bir set ekledim; denemeden sonra birlikte bakalım.
                 </p>
                 <p className="mt-2 text-meta text-fg-muted">Taslak hiçbir zaman otomatik gönderilmez; kopyalayıp düzenler ve kendin gönderirsin. Mesaj geçmişi yapay zekâya gönderilmez.</p>
               </CardBody>
@@ -191,7 +191,7 @@ export function AssistantPreview({ role }: { role: "student" | "coach" }) {
             </p>
           ) : (
             <p className="px-1 text-meta leading-relaxed text-fg-muted">
-              Elif 18 yaşından küçük ve “Yapay zekâ asistanı” paylaşımı kapalı; üretimde bu öğrenci için asistan kullanılamazdı.
+              “Yapay zekâ asistanı” paylaşımını açmayan öğrenci için asistan kullanılamaz; 18 yaşından küçükler için en geç açılır.
             </p>
           )}
         </aside>

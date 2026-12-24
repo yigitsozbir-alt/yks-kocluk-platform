@@ -45,11 +45,12 @@ const NOTIFY: Record<Ctx, NotifyPref[]> = {
   ],
 };
 
-const MFA_TEXT: Record<Ctx, { label: string; note: string }> = {
-  student: { label: "İki adımlı doğrulama", note: "Önerilir. Hesabına başka biri girmeye çalışırsa ek bir koruma katmanı ekler." },
-  coach: { label: "İki adımlı doğrulama", note: "Kurumunuz koçlar için zorunlu tutabilir." },
-  org: { label: "İki adımlı doğrulama", note: "Yönetici rolleri için zorunludur." },
-  guardian: { label: "İki adımlı doğrulama", note: "Önerilir; desteklenmiş veli bağlarında zorunlu olması değerlendiriliyor." },
+/** Zorunluluk kayıt ekranıyla aynıdır (register.tsx, PRD FR-AUTH-04): koç ve kurum hesaplarında zorunlu. */
+const MFA: Record<Ctx, { note: string; required: boolean }> = {
+  student: { note: "Önerilir. Hesabına başka biri girmeye çalışırsa ek bir koruma katmanı ekler.", required: false },
+  coach: { note: "Koç hesapları için zorunludur; öğrencilerinin verisini korur.", required: true },
+  org: { note: "Yönetici rolleri için zorunludur.", required: true },
+  guardian: { note: "Önerilir; desteklenmiş veli bağlarında zorunlu olması değerlendiriliyor.", required: false },
 };
 
 /** Tüm bağlamlarda ortak hesap ayarları. Güvenlik bölümleri yalnızca arayüz örneğidir; hiçbir koruma sağlamaz. */
@@ -152,12 +153,12 @@ export function AccountSettings({ ctx, backHref }: { ctx: Ctx; backHref?: string
             </div>
             <div className="border-t border-line-subtle pt-5">
               <SwitchField
-                label={MFA_TEXT[ctx].label}
-                description={MFA_TEXT[ctx].note}
-                checked={ctx === "org"}
-                disabled={ctx === "org"}
-                onCheckedChange={() => toast({ title: "Prototip", description: "İki adımlı doğrulama kurulumu bu prototipte yoktur.", tone: "info" })}
-                meta={ctx === "org" ? <Badge tone="success" size="sm">Açık (zorunlu)</Badge> : <Badge tone="neutral" size="sm">Kapalı</Badge>}
+                label="İki aşamalı doğrulama"
+                description={MFA[ctx].note}
+                checked={MFA[ctx].required}
+                disabled={MFA[ctx].required}
+                onCheckedChange={() => toast({ title: "Prototip", description: "İki aşamalı doğrulama kurulumu bu prototipte yoktur.", tone: "info" })}
+                meta={MFA[ctx].required ? <Badge tone="success" size="sm">Açık (zorunlu)</Badge> : <Badge tone="neutral" size="sm">Kapalı</Badge>}
               />
             </div>
           </CardBody>
@@ -201,7 +202,7 @@ export function AccountSettings({ ctx, backHref }: { ctx: Ctx; backHref?: string
         <Card id="gizlilik">
           <CardHeader
             title="Gizlilik ve veri"
-            description={formal ? "Aydınlatma metni, verilerinizi indirme ve hesabınızı silme." : "Aydınlatma metni, verilerini indirme ve hesabını silme."}
+            description={formal ? "Aydınlatma metni, kullanım koşulları, verilerinizi indirme ve hesabınızı silme." : "Aydınlatma metni, kullanım koşulları, verilerini indirme ve hesabını silme."}
           />
           <DataRightsList
             ctx={ctx}

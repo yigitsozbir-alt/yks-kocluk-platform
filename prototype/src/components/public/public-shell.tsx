@@ -9,7 +9,9 @@ import { ThemeToggle } from "@/components/shell/app-shell";
 import { PublicPreviewStrip, SITE_WRAP } from "@/components/shell/preview-strip";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import { EKIP } from "@/lib/ekip";
 import { NOTICE_PATH } from "@/lib/notice";
+import { TERMS_PATH } from "@/lib/terms";
 
 /** Üst menü ana sayfanın bölümlerine gider. "Paketler" ve girişteki "Paketleri incele"
  *  düğmesi aynı yere (#paketler) gider. Bütün paket ayrıntıları /fiyatlandirma sayfasındadır (altbilgiden ve
@@ -170,16 +172,21 @@ const FOOTER: readonly { label: string; links: readonly { href: string; label: s
       { href: "/kayit/veli", label: "Veli" },
     ],
   },
-  {
-    label: "Prototip",
-    links: [
-      { href: "/ogrenci", label: "Öğrenci paneli" },
-      { href: "/koc", label: "Koç paneli" },
-      { href: "/kurum", label: "Kurum paneli" },
-      { href: "/veli", label: "Veli paneli" },
-      { href: "/tasarim", label: "Tasarım sistemi" },
-    ],
-  },
+  // Panellere girişsiz kısa yol; yalnızca ekip için. Yayın derlemesinde yoktur.
+  ...(EKIP
+    ? [
+        {
+          label: "Prototip",
+          links: [
+            { href: "/ogrenci", label: "Öğrenci paneli" },
+            { href: "/koc", label: "Koç paneli" },
+            { href: "/kurum", label: "Kurum paneli" },
+            { href: "/veli", label: "Veli paneli" },
+            { href: "/tasarim", label: "Tasarım sistemi" },
+          ],
+        },
+      ]
+    : []),
 ];
 
 const FOOTER_LINK = "inline-block min-w-6 py-1 text-fg-secondary hover:text-fg hover:underline";
@@ -187,7 +194,7 @@ const FOOTER_LINK = "inline-block min-w-6 py-1 text-fg-secondary hover:text-fg h
 function PublicFooter({ note }: { note?: string }) {
   return (
     <footer className="border-t border-line-subtle bg-surface">
-      <div className={cn(WRAP, "grid grid-cols-2 gap-8 py-10 sm:grid-cols-[1.6fr_repeat(4,minmax(0,1fr))]")}>
+      <div className={cn(WRAP, "grid grid-cols-2 gap-8 py-10", EKIP ? "sm:grid-cols-[1.6fr_repeat(4,minmax(0,1fr))]" : "sm:grid-cols-[1.6fr_repeat(3,minmax(0,1fr))]")}>
         <div className="col-span-2 space-y-3 sm:col-span-1">
           <Logo />
           <p className="max-w-sm text-sm text-fg-secondary">YKS’ye hazırlanan öğrenciler, koçlar ve kurumlar için çalışma planı ve koçluk platformu. Ürün adı ve alan adı henüz belirlenmedi.</p>
@@ -215,12 +222,17 @@ function PublicFooter({ note }: { note?: string }) {
                 Aydınlatma metni
               </Link>
             </li>
+            <li>
+              <Link href={TERMS_PATH} data-terms-link="" className={FOOTER_LINK}>
+                Kullanım koşulları
+              </Link>
+            </li>
           </ul>
         </nav>
       </div>
       <div className="border-t border-line-subtle">
         <div className={cn(WRAP, "flex flex-col gap-x-6 gap-y-1 py-4 text-xs text-fg-muted")}>
-          <p>Faz 1.0 arayüz prototipi · Sentetik veri · Gerçek kimlik doğrulama, ödeme, e-posta veya yapay zekâ bağlantısı yoktur.</p>
+          <p>Arayüz prototipi · Sentetik veri · Gerçek kimlik doğrulama, ödeme, e-posta veya yapay zekâ bağlantısı yoktur.</p>
           {note ? <p data-footer-note="">{note}</p> : null}
         </div>
       </div>

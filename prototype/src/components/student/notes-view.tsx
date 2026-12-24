@@ -9,12 +9,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { OpenDecision } from "@/components/domain/open-decision";
 import { addDays } from "@/lib/dates";
 import { formatDayMonth, formatDayMonthShort, formatTime } from "@/lib/format";
-import { CURRENT_WEEK } from "@/state/selectors";
+import { CURRENT_WEEK, sharedNotes } from "@/state/selectors";
 
 /** Öğrenci yalnızca paylaşılan notları görür. Koçun özel notlarının öğrenciye görünürlüğü Q-09 ile açık karardır. */
 export function CoachNotesView() {
   const { state } = useStore();
-  const notes = state.notes.filter((n) => n.studentId === "elif" && n.visibility === "shared").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const notes = sharedNotes(state, "elif");
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -33,10 +33,11 @@ export function CoachNotesView() {
                     {formatDayMonthShort(n.weekStart)} – {formatDayMonth(addDays(n.weekStart, 6))} haftası
                   </h2>
                   <div className="mt-2 rounded-card border border-line-subtle bg-surface p-4 shadow-card">
-                    <p className="text-body leading-relaxed text-fg">{n.text}</p>
+                    <p className="whitespace-pre-line text-body leading-relaxed text-fg">{n.text}</p>
                     <p className="mt-3 flex items-center gap-2 text-xs text-fg-muted">
                       <Avatar name={COACH_BURAK.name} size="xs" tone="coach" />
                       {COACH_BURAK.name} · <time dateTime={n.createdAt}>{formatDayMonth(n.createdAt)} {formatTime(n.createdAt)}</time>
+                      {n.editedAt ? <span>(düzeltildi: {formatDayMonth(n.editedAt)} {formatTime(n.editedAt)})</span> : null}
                     </p>
                   </div>
                 </article>

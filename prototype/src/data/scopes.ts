@@ -33,8 +33,8 @@ export const SCOPE_ORDER: ScopeKey[] = [
 export const SCOPE_META: Record<ScopeKey, ScopeMeta> = {
   "profile.basic": {
     label: "Temel profil",
-    student: "Görünen adın, sınıfın, alanın ve hedef yılın.",
-    coach: "Ad, sınıf, alan, hedef yıl",
+    student: "Görünen adın, sınıfın, alanın, hedeflerin, hedef yılın ve 18 yaşından küçük olup olmadığın.",
+    coach: "Ad, sınıf, alan, hedefler, hedef yıl, 18 yaş altı bilgisi",
     required: true,
     defaultText: "Zorunlu",
   },
@@ -46,8 +46,8 @@ export const SCOPE_META: Record<ScopeKey, ScopeMeta> = {
   },
   "progress.read": {
     label: "Görev ilerlemesi",
-    student: "Tamamladığın görevler, doğru/yanlış/boş sayıları ve çalışma süren.",
-    coach: "Görev ilerlemesi, D/Y/B, çalışma süresi",
+    student: "Tamamladığın görevler, doğru/yanlış/boş sayıları, çalışma süren, görev notların ve son etkinlik zamanın.",
+    coach: "Görev ilerlemesi, D/Y/B, çalışma süresi, görev notları, son etkinlik",
     defaultText: "Açık",
   },
   "exams.read": {

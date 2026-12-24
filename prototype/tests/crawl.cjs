@@ -9,7 +9,7 @@ const out = process.argv[2];
 const shotDir = process.argv[3];
 
 const ROUTES = [
-  "/", "/fiyatlandirma", "/aydinlatma", "/tasarim", "/tasarim/renkler", "/tasarim/renkler/ornek", "/giris", "/kayit", "/kayit/ogrenci", "/kayit/koc", "/kayit/kurum", "/kayit/veli",
+  "/", "/fiyatlandirma", "/aydinlatma", "/kullanim-kosullari", "/tasarim", "/tasarim/renkler", "/tasarim/renkler/ornek", "/giris", "/kayit", "/kayit/ogrenci", "/kayit/koc", "/kayit/kurum", "/kayit/veli",
   "/dogrulama?sonraki=/baslangic", "/iki-asamali?rol=koc", "/davet", "/davet?kod=K7QM-4XPT-29", "/baslangic",
   "/ogrenci", "/ogrenci/plan", "/ogrenci/denemeler", "/ogrenci/mesajlar", "/ogrenci/mesajlar/th-elif", "/ogrenci/mesajlar/th-elif-mine",
   "/ogrenci/daha-fazla", "/ogrenci/akademik-profil", "/ogrenci/koclarim", "/ogrenci/gizlilik", "/ogrenci/veliler", "/ogrenci/koc-notlari", "/ogrenci/hesap", "/ogrenci/asistan",

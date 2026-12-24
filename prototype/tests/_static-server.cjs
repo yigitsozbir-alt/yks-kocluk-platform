@@ -5,6 +5,7 @@
 //   - /yol  (dosya değilse) → yol.html varsa onu verir
 //   - bulunamazsa     → 404 durum koduyla 404.html
 //   - `_headers` dosyasındaki "/*" bloğu bütün yanıtlara eklenir (Netlify biçimi)
+//   - CSP_ZORLA=1: raporlama kipindeki CSP zorlanarak gönderilir; testler bu kipte de geçiyorsa CSP açılabilir demektir
 //   - metin dosyaları (html, js, css, json, txt, svg) istemci kabul ediyorsa gzip ile sıkıştırılır. Statik barındırmalar
 //     ve `next start` de sıkıştırır; sıkıştırmasız sunucuda yavaş ağ ölçümleri (network.cjs) gerçeği yansıtmaz.
 //     Yalnızca gzip (varsayılan düzey) kullanılır; gerçek barındırmada tür ve oran farklı olabilir.
@@ -47,7 +48,8 @@ try {
     if (/^\S/.test(line)) on = line.trim() === "/*";
     else if (on && line.includes(":")) {
       const i = line.indexOf(":");
-      extra[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+      const name = line.slice(0, i).trim();
+      extra[process.env.CSP_ZORLA === "1" ? name.replace(/-Report-Only$/, "") : name] = line.slice(i + 1).trim();
     }
   }
 } catch {}

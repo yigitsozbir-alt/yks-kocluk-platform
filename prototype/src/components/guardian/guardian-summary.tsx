@@ -247,7 +247,7 @@ export function GuardianSummary() {
                     <li key={a.id} className="flex items-start justify-between gap-3">
                       <span className="text-fg">{a.title}</span>
                       <Badge tone={a.status === "approved" ? "success" : "neutral"} size="sm">
-                        {a.status === "approved" ? "Onaylandı" : "Reddedildi"}
+                        {a.status === "approved" ? "Onaylandı" : a.status === "withdrawn" ? "Öğrenci geri çekti" : "Reddedildi"}
                       </Badge>
                     </li>
                   ))}

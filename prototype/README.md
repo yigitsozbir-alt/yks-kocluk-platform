@@ -110,6 +110,16 @@ Gereksinimler Faz 0.3 tasarım belgelerinden alınmıştır; bu belgeler depoda 
   - Yeni `odev-kabul` testi (1440 ve dört iPhone boyutu; iPhone profilleri Chromium öykünmesidir, Safari değildir); `odev-birim` U14 grubu; takım 25 → 26 test.
 
   Ayrıntılar: [`TASARIM_KARARLARI.md`](./TASARIM_KARARLARI.md) §21.
+- **Yetki, gizlilik ve kurum düzeltmeleri (24 Aralık) — yayın yapılmadı:**
+  - Kim neyi görebilir, tek tabloda (`src/state/access.ts`). Koç yalnızca koçluk sürerken ve öğrencinin açtığı kadarını görür; koçluk bitince hepsi hemen kapanır. Prototipte sunucu olmadığı için bu kurallar gerçek koruma değildir.
+  - Koç: izni olmayan sohbetin önizlemesini, kapatılan görev ilerlemesini ve koçluktan önceki denemeleri artık hiçbir ekranda göremez. Veli onayı bekleyen öğrencinin yalnızca adını ve neden beklediğini görür. Notlarını düzeltebilir.
+  - Koçun yanıtından sonra bazı örnek sohbetlerde sayfanın kilitlenmesi giderildi.
+  - Veli: koçluğu reddederken sonucunu okur; öğrencinin geri çektiği istek geçmişte “Reddettiniz” görünmez.
+  - Kurum: denetim kaydında yalnızca kendi olayları görünür; öğrencisi olan koçun rolü ancak öğrenciler başka koça devredilerek değişir; rapor, küçük grubu ele verecek grubu da gizler.
+  - Kayıt: "Kullanım koşulları" okunabilir (örnek metin, `/kullanim-kosullari`); onaylanan metnin sürümü ve zamanı kayda geçer.
+  - `YAYIN=1` derlemesinde ekip sayfaları (`/tasarim`) yer almaz. Yeni testler: `birim` ve `yetki`.
+
+  Ayrıntılar: [`TASARIM_KARARLARI.md`](./TASARIM_KARARLARI.md) §22.
 
 ## Kurulum ve çalıştırma
 
@@ -133,7 +143,9 @@ Diğer komutlar:
 | Komut | Ne yapar |
 |---|---|
 | `npm run typecheck` | TypeScript denetimi (`tsc --noEmit`, strict) |
-| `npm run lint` | ESLint (next/core-web-vitals + TypeScript) |
+| `npm run lint` | ESLint (next/core-web-vitals + TypeScript). Paylaşım iznini `src/state/access.ts` dışında okuyan kod hata verir |
+| `npm run test:birim` | `tests/birim/` altındaki birim testleri (Node, tarayıcısız): yetki tablosu, ilerleme gizliliği, mesaj izni, koç işlemleri, kurum kaydı, koç devri, rapor gizleme, onay kaydı, koç notu, zamana göre sıralama, CSV, ekran metinlerinde belge ya da karar kodu bulunmaması |
+| `npm run yayin:denetim` | `YAYIN=1` derlemesini geçici bir kopyada yapar; ekip sayfalarının, onlara giden bağlantıların ve "Açık karar" rozetlerinin yapıda olmadığını denetler. **Yayın yapmaz** |
 | `node tests/flows.cjs` | Kayıt, doğrulama, kurulum, giriş, MFA ve davet akışlarını tarayıcıda uçtan uca çalıştırır (Faz 1.0) |
 | `node tests/flows-1.1.cjs` | Faz 1.1 akışları: palet önizlemesi, görev ayrıntısı ve ekleme, 100 öğrencilik koç tablosu (sıralama, sayfalama, seçim, toplu mesaj), kurum davet/sınır/atama/rapor, veli erişim uyarısı |
 | `node tests/dialogs.cjs` | Açılır pencereleri (görev ayrıntısı, görev ekleme, hedef, toplu mesaj, davet, koç sınırı, atama; ayrıca aydınlatma metni, veri indirme, hesap silme, tek sahip engeli, koç notu silme) hata durumları dahil açar; 390/1440 px ve iki temada axe ile tarar, pencere adını denetler |
@@ -157,14 +169,17 @@ Diğer komutlar:
 | `node tests/preview.cjs [sonuc.json]` | Önizleme hazırlığı. Her adreste üç genişlikte (320/390/1440): önizleme şeridi tek, en üstte, örtülmemiş, taşmıyor, odaklanabilir öğe içermiyor; `noindex` etiketi var; hiçbir istek 400+ dönmüyor. Ayrıca `?sekme=` ile doğru sekmenin açılması ve mobil menünün konumu. `STATIK=1` ile yanıt başlığı (`X-Robots-Tag`) ve 404 durumu da denetlenir |
 | `node tests/typed.cjs [sonuc.json]` | Önizleme ek denetimi. "Yazdıkların kaydedilmez" sözünü sınar: dört kayıt akışını, girişi ve davet kodunu işaretli değerlerle yürütür, bütün adreslerde görünür alanları doldurur; tarayıcıdan çıkan her isteğin adresini, gövdesini ve başlıklarını, adres çubuğunu, çerezleri ve tarayıcı depolamasını işaret için tarar. Site dışı istek, GET dışı istek ve çerez de hata sayılır. `STATIK=1` ile statik çıktıda |
 | `node tests/privacy.cjs [sonuc.json]` | Denetim düzeltmeleri. 390 mobil ve 1440 masaüstü: giriş ekranındaki aydınlatma bağlantısı, herkese açık sayfalarda altbilgi bağlantısı, dört hesap sayfasında role uygun özet, veri indirme, hesap silme (listeler, süre yazılmaması, taslak notu, hata ve odak, talep ve iptal), kurumun tek sahibi engeli, kişisel talebin kurum denetim kaydına yazılmaması, saklama ekranı (süre değişikliği, tekil/erken/toplu silme, denetim kaydı), davet ekranlarında parola alanı olmaması. Konsol hatası, dosya indirme ve GET dışı istek de hata sayılır. `STATIK=1` ile statik çıktıda |
+| `node tests/yetki.cjs [sonuc.json]` | Yetki ve gizlilik akışları, 390 ve 1440 px: koçun mesaj ve ilerleme izinleri, menüdeki okunmamış sayısı, veli onayı bekleyen öğrenci, biten koçluk, kurum denetim kaydı, rol değişikliğinde devir, rapor gizleme, kullanım koşulları, 14 yaş altı ekranı, koç notu, hata ekranı, denemeyi silip geri alma, izin isteğini geri çekme, koçluğu reddeden veli, denemeyi kimin girdiği. `YALNIZ=A,C` ile yalnızca seçilen bölümler |
 | `node tests/landing.cjs [sonuc.json]` | Ana sayfa ve paketler sayfası (ana sayfa 2). 14 ekran boyutu (320 × 568 – 2560 × 1440) × iki tema + 390 × 844 @3x: taşma, bölüm sırası, tek `h1`, doğru fotoğraf ve tema, ana düğmenin ilk ekranda olması, tanıtımın yedi bölümü (her birinde tek panel, çerçeve sahneye sığar, "Örnek veri" görünür), indirilen görselin ekrana uygunluğu, yanlış tema dosyası ve çift istek. Giriş fotoğrafının önyüklemesi (HTML'de dört bağlantı; dört tema durumu). Tanıtımda tıklama, ok tuşları, Home/End, önceki/sonraki ve odak. Video: boşken oynatıcı yok; sentetik dosyalarla (`tests/fixtures/tanitim-video/`) kapak, oynatma, altyazı, bölüme atlama; dokuz hatalı bilgi durumu. JavaScript kapalı düzen; derin bağlantılar; paket seçici (adres, geçmiş); karşılaştırma (telefonda iki sütun, yapışkan başlıkta odak); yasaklı ifade taraması (sahte sayı, yorum, fiyat, indirim, garanti); paketler sayfası 390/1440 × iki tema; görsel dosyalarının listesi ve bütçesi. Statik çıktıda da yalnızca adres değişir |
 | `node tests/odev.cjs [sonuc.json]` | Dosyadan program (koç → öğrenci ayrıntısı → Plan). 1440 masaüstü ve 390 mobil: araç çubuğu, boş şablonun indirilmesi ve geçerli .xlsx olması, okunamayan dosyaların hata metinleri (eski .xls, taranmış PDF, boş şablon), altı örnek dosyanın okunan satır sayıları (CSV UTF-8 ve Windows-1254, iki XLSX, üç PDF), dosya seçmenin tek başına atama yapmaması, tek onayla atama, seçim gereken satırların atanamaması, "Dosyadakilerle değiştir" ve "Yanına ekle", Tablo görünümünde düzeltme ve satır ekleme, Excel'e aktarılan dosyanın geri okunması, atanan görevlerin öğrencinin planında görünmesi. Dış istek, GET dışı istek ve sayfa hatası da hata sayılır. Örnek dosyalar `tests/fixtures/odev/` (sentetik). `STATIK=1` ile statik çıktıda (16 Aralık) Ayrıca: süre birimi, sayfa ve sütun seçimi, satırı önizlemede düzeltme, satırı dışarıda bırakma, yinelenenler, çift tık, okunurken kapatma, başka öğrenci, "Tümü / Seçim gereken" süzgeci, onay düğmesinin üstündeki sonuç cümlesi, telefonda ilk görev satırının ilk ekranda olması, açık ve koyu temada axe, büyük dosyalarda ana iş parçacığında 500 ms'den uzun görev olmaması (4× CPU) |
 | `node tests/odev-birim.mjs [sonuc.json]` | (16 Aralık) Dosyadan programın okuma kütüphanesi, tarayıcısız (Node): XLSX, CSV ve PDF okuyucuları, başlık eşleme, değer çözme ve doğrulama kuralları, arka plan yolu; `tests/fixtures/odev/` dosyalarıyla. `tests/_ts-kanca.mjs` TypeScript kaynağını yükler |
 | `node tests/odev-kabul.cjs [sonuc.json]` | (16 Aralık) Ödev yüklemenin yayın öncesi kabulü. 1440 masaüstü ve iPhone SE (320), SE 3. nesil (375), 13 (390), 15 Pro Max (430) cihaz tanımları; `KABUL_PROFIL=1440,iphone-13` ile süzülür. Gerçekçi sentetik dosyaların özetleri ve tablo altı notların atlanması; dosya seçimi, sayfa ve sütun seçimi, satır düzeltme, satırı dışarıda bırakma, süzgeç, değiştir/ekle seçimi, "Başka dosya seç", Escape ve "Kapat" öğrencinin iki haftalık planını ve öğrenci ekranını değiştirmez; aynı dosya iki kez; çift tıklama; bu haftayı değiştirirken tamamlanan, kısmen yapılan, geçmiş ve öğrencinin kendi görevleri kalır; öğrencinin tamamladığı görev yeniden yüklemede korunur; sayı ile birimi aynı satırda; dış istek ve sayfa hatası yok. Varsayılan motor Chromium: iPhone profilleri **cihaz öykünmesidir (simülasyon)**; `BROWSER=webkit` WebKit kurulu bir makinede aynı akışı koşar |
+| `node tests/kayit-koruma.mjs` | Öğrenci kaydının korunması (Node): koç görevi düzenler, siler ya da kaldırırken öğrencinin sonucu, süresi ve notu kaybolmaz |
+| `node tests/plan-mobil.cjs`, `node tests/pencere-mobil.cjs` | Telefonda koç planı ve ortak pencereler: başlık, gövde ve alt bölüm üst üste binmez, bütün denetimlere ulaşılır |
 | `npm run onizleme` | Önizleme için statik dışa aktarma → `onizleme-cikti/`. Normal derlemeyi (`.next`) korur. Çıktıyı denetler: her HTML'de `noindex` ve önizleme şeridi; `_headers` dosyası; gizli dosya yok. Son adımda ana sayfadaki panel ekran görüntülerini bu derlemeden yeniden çeker (Playwright + Chromium gerekir; başarısız olursa çıktı silinir). **Yayın yapmaz** |
 | `npm run ekran` | Ana sayfa için gerçek panel ekranlarını `onizleme-cikti/`'dan çeker → `public/tanitim/ekran/` (telefon 390 × 844 @2x, dizüstü 1280 × 800; açık ve koyu; AVIF ≤ 50 KB, WebP ≤ 80 KB). `npm run onizleme` bunu kendisi çalıştırır |
 | `npm run gorsel` | Ana sayfa fotoğraflarını `tanitim-kaynak/foto/*.png`'den AVIF + WebP'ye çevirir → `public/tanitim/foto/` (büyütme yok, boyut bütçeli). Kaynak PNG'ler depoda değildir; fotoğraf değişmedikçe çalıştırmak gerekmez |
-| `npm run onizleme:sun` | `onizleme-cikti/` klasörünü `http://localhost:3400` adresinde sunar (bağımlılıksız statik sunucu; `_headers` dosyasındaki başlıkları uygular, metin dosyalarını gzip ile sıkıştırır, bulunmayan adreste 404 döner) |
+| `npm run onizleme:sun` | `onizleme-cikti/` klasörünü `http://localhost:3400` adresinde sunar (bağımlılıksız statik sunucu; `_headers` dosyasındaki başlıkları uygular, metin dosyalarını gzip ile sıkıştırır, bulunmayan adreste 404 döner). `CSP_ZORLA=1` ile içerik güvenliği politikası raporlama yerine zorlanır |
 | `npm run test:onizleme` | Bütün test takımını statik çıktıda koşar (`run-all.mjs --motor chromium --statik`). Önce `npm run onizleme` ve ayrı terminalde `npm run onizleme:sun` |
 
 Test betikleri çalışan bir sunucu ister (varsayılan `http://localhost:3000`, değiştirmek için `BASE_URL`; `npm run start:test` derlemeyi 3100'de açar). (Faz 1.3) Tarayıcı betikleri `playwright` paketini kullanır; paket artık geliştirme bağımlılığıdır (`1.63.0`). Tarayıcıları bir kez kurmak için `npx playwright install chromium webkit firefox`. Mevcut betikler `BROWSER=webkit` veya `BROWSER=firefox` ile başka motorda koşar (varsayılan Chromium). `axe-core`, ESLint eklentisinin bağımlılığı olarak `node_modules` içinde gelir.
@@ -177,7 +192,7 @@ Ana sayfadaki "Prototip" alt bilgisinden ya da uygulama içindeki bağlam seçic
 
 | Alan | Rotalar |
 |---|---|
-| Herkese açık | `/` (tanıtım), `/fiyatlandirma` (paketler ve karşılaştırma), `/aydinlatma` (aydınlatma metni özeti, örnek), `/tasarim` (tasarım sistemi), `/tasarim/renkler` (renk kimliği karşılaştırması), `/tasarim/renkler/ornek` |
+| Herkese açık | `/` (tanıtım), `/fiyatlandirma` (paketler ve karşılaştırma), `/aydinlatma` (aydınlatma metni özeti, örnek), `/kullanim-kosullari` (kullanım koşulları, örnek), `/tasarim` (tasarım sistemi; `/tasarim` sayfaları `YAYIN=1` derlemesinde yer almaz), `/tasarim/renkler` (renk kimliği karşılaştırması), `/tasarim/renkler/ornek` |
 | Hesap | `/giris`, `/kayit` (rol seçimi), `/kayit/ogrenci`, `/kayit/koc`, `/kayit/kurum`, `/kayit/veli`, `/dogrulama`, `/iki-asamali`, `/davet`, `/baslangic` |
 | Öğrenci (Elif, 12. sınıf, 17 yaş) | `/ogrenci` (Bugün), `/ogrenci/plan`, `/ogrenci/denemeler`, `/ogrenci/mesajlar`, `/ogrenci/daha-fazla` → koçlarım, koç notları, akademik profil, gizlilik ve veri, veliler, hesap, asistan (önizleme) |
 | Koç (Burak, 24 öğrenci; listede "100 öğrenci" örneği seçilebilir) | `/koc` (öğrenci listesi: kart ve tablo), `/koc/ogrenciler/[id]`, `/koc/mesajlar`, `/koc/sablonlar`, `/koc/davetler`, `/koc/daha-fazla`, `/koc/hesap`, `/koc/asistan` (önizleme) |
@@ -207,7 +222,7 @@ prototype/
   src/components/charts/   Net eğilimi, haftalık çubuklar, sütun grafiği, satır içi eğilim (her biri tablo karşılığıyla)
   src/components/{student,coach,org,guardian,public,auth,messages,account,assistant,palette}/  Ekranlar
   src/data/                Sentetik veri (öğrenci, 24 + 76 öğrencilik koç listesi, çok koçlu örnek kurum)
-  src/state/               Bellek içi durum deposu (useReducer) ve seçiciler
+  src/state/               Bellek içi durum deposu (useReducer), seçiciler ve yetki kuralları (access.ts: kim neyi görür)
   src/lib/                 Tarih, sayı ve TL biçimlendirme (tr-TR, Europe/Istanbul); typography.ts (yazı rolleri), chart-tokens.ts (grafik renkleri)
   src/styles/tokens.css    Renk token'ları (açık/koyu) — renklerin tek kaynağı
   src/styles/palette-archive.css  Faz 1.1 B/C paletleri (yalnızca ?palet= önizlemesi)
@@ -230,7 +245,7 @@ prototype/
   tanitim-kaynak/          (Ana sayfa) Fotoğraf kaynakları (PNG); depoya girmez (.gitignore)
   scripts/onizleme.mjs     (Önizleme) Statik dışa aktarma ve çıktı denetimi; yayın yapmaz
   onizleme-cikti/          (Önizleme) `npm run onizleme` çıktısı; depoya girmez (.gitignore)
-  tests/                   Tarayıcı ve kontrast denetim betikleri; tests/a11y-baseline/ erişilebilirlik ağacı tabanları
+  tests/                   Tarayıcı ve kontrast denetim betikleri; tests/birim/ birim testleri; tests/a11y-baseline/ erişilebilirlik ağacı tabanları
 ```
 
 Teknoloji: Next.js 15 (App Router), React 19, TypeScript (strict), Tailwind CSS v4, Radix UI, Recharts, next-themes, lucide-react, pdfjs-dist (yalnızca PDF'ten program okurken yüklenir), Inter (yerel paket, `next/font/local` ile kendi sunucusundan ve ön yüklemeli; harici yazı tipi veya CDN isteği yoktur).
@@ -242,7 +257,7 @@ Teknoloji: Next.js 15 (App Router), React 19, TypeScript (strict), Tailwind CSS 
 - Gerçek yetkilendirme: rol ve paylaşım anahtarları yalnızca arayüzü değiştirir
 - Gerçek ödeme, fatura, e-posta, bildirim veya yapay zekâ çağrısı
 - Gerçek kullanıcı verisi; kalıcı kayıt (yenileyince sıfırlanır)
-- Üretim güvenlik altyapısı (CSP, hız sınırı, denetim kaydı mühürleme vb.)
+- Üretim güvenlik altyapısı (zorlanan CSP, hız sınırı, denetim kaydı mühürleme vb.)
 
 Belgeler:
 

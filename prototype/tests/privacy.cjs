@@ -21,7 +21,7 @@ const VIEWPORTS = [
   { name: "1440 masaüstü", width: 1440, height: 900, mobile: false },
 ];
 const NOTICE_TITLE = "Aydınlatma metni (özet, örnek)";
-const PUBLIC_ROUTES = ["/", "/fiyatlandirma", "/aydinlatma", "/giris", "/kayit", "/kayit/ogrenci", "/kayit/koc", "/kayit/kurum", "/kayit/veli", "/dogrulama?sonraki=/baslangic", "/iki-asamali?rol=koc", "/davet", "/baslangic", "/tasarim", "/olmayan-sayfa"];
+const PUBLIC_ROUTES = ["/", "/fiyatlandirma", "/aydinlatma", "/kullanim-kosullari", "/giris", "/kayit", "/kayit/ogrenci", "/kayit/koc", "/kayit/kurum", "/kayit/veli", "/dogrulama?sonraki=/baslangic", "/iki-asamali?rol=koc", "/davet", "/baslangic", "/tasarim", "/olmayan-sayfa"];
 // [hesap sayfası, bağlam, işlemlerin durduğu sayfa, role özgü özet cümlesi, bu rolde görünmemesi gereken cümle]
 const ACCOUNTS = [
   ["/ogrenci/hesap", "student", "/ogrenci/gizlilik", "doğum ayı/yılını", "kurum hesabında kurum adını"],

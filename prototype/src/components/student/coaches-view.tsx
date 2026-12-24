@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ArrowLeftRight, CalendarClock, Check, Clock, KeyRound, MessageCircle, ShieldCheck, Unlink, UserRoundCheck, UserRoundPlus, X } from "lucide-react";
+import { scopeState } from "@/state/access";
 import { useStore } from "@/state/store";
 import { COACHES, COACH_BURAK, COACH_SELIN, ELIF } from "@/data/elif";
 import { pickNextCoach, type AcceptingCoach } from "@/data/matching";
@@ -239,8 +240,8 @@ function ActiveCoachCard({ rel, pendingChange, onChange, onEnd, onWithdraw }: { 
   const c = COACHES[rel.coachId] ?? { name: COACH_BURAK.name, orgName: "", title: "" };
   // Bağımsız koçta kurum adı koçun kendi adıdır; tekrar yazılmaz.
   const sub = [c.title, c.orgName.startsWith(c.name) ? "" : c.orgName].filter(Boolean).join(" · ");
-  const on = SCOPE_ORDER.filter((k) => rel.scopes[k] === "on");
-  const pending = SCOPE_ORDER.filter((k) => rel.scopes[k] === "pending_guardian");
+  const on = SCOPE_ORDER.filter((k) => scopeState(rel, k) === "on");
+  const pending = SCOPE_ORDER.filter((k) => scopeState(rel, k) === "pending_guardian");
   const thread = state.threads.find((t) => t.studentId === rel.studentId && t.coachId === rel.coachId);
   return (
     <Card as="article">
@@ -263,7 +264,7 @@ function ActiveCoachCard({ rel, pendingChange, onChange, onEnd, onWithdraw }: { 
             <p className="text-meta text-fg-muted">{sub}</p>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-fg-muted">
               <span className="inline-flex items-center gap-1">
-                <CalendarClock className="size-3.5" aria-hidden /> {formatDateLong(rel.since)} tarihinden beri
+                <CalendarClock className="size-3.5" aria-hidden /> {formatDateLong(rel.since)} {rel.status === "active" ? "tarihinden beri" : "tarihinde istendi"}
               </span>
               <span>{BILLING_TEXT[rel.billing]}</span>
               {rel.origin === "auto" ? <span>Koç isteğinle sistem atadı</span> : null}
@@ -286,7 +287,7 @@ function ActiveCoachCard({ rel, pendingChange, onChange, onEnd, onWithdraw }: { 
         ) : null}
 
         <div>
-          <p className="mb-2 text-meta font-medium text-fg-secondary">Koçun görebildikleri</p>
+          <p className="mb-2 text-meta font-medium text-fg-secondary">{rel.status === "active" ? "Koçun görebildikleri" : "Koçluk başlayınca görebilecekleri"}</p>
           <ul className="flex flex-wrap gap-1.5" aria-label="Açık paylaşımlar">
             {on.map((k) => (
               <li key={k}>

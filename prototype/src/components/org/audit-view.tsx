@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { Download, Lock, Search } from "lucide-react";
 import { useStore } from "@/state/store";
+import { auditOf } from "@/state/selectors";
+import { ORG_KAVSAK } from "@/data/elif";
 import { AUDIT_CATEGORY_LABEL } from "@/data/org";
 import type { AuditEvent } from "@/data/types";
 import { PageHeader } from "@/components/shell/page-header";
@@ -15,6 +17,7 @@ import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { daysSince } from "@/lib/dates";
 import { formatDayMonth, formatTime, matchesSearch } from "@/lib/format";
+import { writeCsv } from "@/lib/tablo/csv";
 
 type Range = "7" | "30" | "all";
 
@@ -28,18 +31,17 @@ export function AuditView() {
 
   const rows = useMemo(
     () =>
-      state.audit
+      auditOf(state, ORG_KAVSAK.id)
         .filter((e) => (cat === "all" ? true : e.category === cat))
         .filter((e) => (result === "all" ? true : e.result === result))
         .filter((e) => (range === "all" ? true : daysSince(e.at) <= Number(range)))
         .filter((e) => !q || matchesSearch(`${e.actor} ${e.action} ${e.target}`, q)),
-    [state.audit, cat, result, range, q],
+    [state, cat, result, range, q],
   );
 
   const exportCsv = () => {
-    const esc = (v: string) => `"${v.replaceAll('"', '""')}"`;
-    const lines = [["Zaman", "Kişi", "İşlem", "Hedef", "Kategori", "Sonuç"].join(";"), ...rows.map((e) => [e.at, e.actor, e.action, e.target, AUDIT_CATEGORY_LABEL[e.category], e.result === "basarili" ? "Başarılı" : "Reddedildi"].map(esc).join(";"))];
-    const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+    const lines = rows.map((e) => [e.at, e.actor, e.action, e.target, AUDIT_CATEGORY_LABEL[e.category], e.result === "basarili" ? "Başarılı" : "Reddedildi"]);
+    const blob = new Blob([writeCsv([["Zaman", "Kişi", "İşlem", "Hedef", "Kategori", "Sonuç"], ...lines])], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

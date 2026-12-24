@@ -5,10 +5,12 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowRight, CalendarPlus, Check, ChevronLeft, ClipboardCopy, Copy, Download, Eye, EyeOff, FileUp, Lock, MessageCircle, NotebookPen, Pencil, Plus, Send, ShieldQuestion, Trash2, TriangleAlert } from "lucide-react";
 import { useStore } from "@/state/store";
-import { CURRENT_WEEK, completionRatio, doneCount, dueSoFar, examSummary, examsOf, removedTasks, solvedQuestions, studyMinutes, tasksInWeek } from "@/state/selectors";
+import { NOTE_MIN } from "@/state/reducer";
+import { DEMO_COACH, access, can, examsFrom, relationshipOf, scopeState, type Access } from "@/state/access";
+import { CURRENT_WEEK, doneCount, dueSoFar, examSummary, removedTasks, solvedQuestions, studyMinutes, tasksInWeek, visibleExams } from "@/state/selectors";
 import { EXTRA_IDS, findStudent } from "@/data/roster";
 import { SCOPE_META, SCOPE_ORDER } from "@/data/scopes";
-import type { ExamResult, ExamType, ScopeKey, ScopeState, Task, Template } from "@/data/types";
+import type { CoachNote, ExamResult, ExamType, Relationship, ScopeKey, Task, Template, Thread } from "@/data/types";
 import { totalNet } from "@/data/exam-defs";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +33,7 @@ import { ExamForm } from "@/components/domain/exam-form";
 import { OpenDecision } from "@/components/domain/open-decision";
 import { ExamDetailSheet, ExamTypePanel } from "@/components/student/exams-view";
 import { cn } from "@/lib/cn";
-import { DEMO_TODAY, addDays, relativeTime, weekDays } from "@/lib/dates";
+import { DEMO_TODAY, addDays, newestFirst, relativeTime, weekDays } from "@/lib/dates";
 import { formatDayMonth, formatDayMonthShort, formatDuration, formatInt, formatNet, formatPercent, formatTime, formatWeekday } from "@/lib/format";
 import { NetProgressCard } from "@/components/domain/net-progress";
 import { COACH_ID, buildRow } from "./rows";
@@ -98,7 +100,8 @@ export function StudentDetail({ id, initialTab = "ozet" }: { id: string; initial
       />
     );
   }
-  const scopes = row.rel.scopes;
+  const messages = access(state, DEMO_COACH, "messages.read", id);
+  const examEntry = access(state, DEMO_COACH, "exams.write", id);
 
   return (
     <div>
@@ -113,27 +116,40 @@ export function StudentDetail({ id, initialTab = "ozet" }: { id: string; initial
           <Avatar name={s.name} size="lg" tone="student" />
           <div className="min-w-0">
             <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">{s.name}</h1>
-            <p className="text-sm text-fg-secondary">
-              {subLine(row)} · {s.targets.join(", ")} · {s.targetYear} YKS
-            </p>
+            {row.profile ? (
+              <p className="text-sm text-fg-secondary">
+                {subLine(row.profile)} · {row.profile.targets.join(", ")} · {row.profile.targetYear} YKS
+              </p>
+            ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {s.minor ? <Badge tone="neutral" size="sm">18 yaş altı</Badge> : null}
+              {row.profile?.minor ? <Badge tone="neutral" size="sm">18 yaş altı</Badge> : null}
               {row.active ? <Badge tone="success" size="sm">Etkin ilişki</Badge> : <Badge tone="warning" size="sm" icon={<ShieldQuestion />}>Veli onayı bekleniyor</Badge>}
               {row.rel?.origin === "auto" ? <Badge tone="neutral" size="sm">Sistem atadı</Badge> : null}
-              <span className="text-xs text-fg-muted">Son etkinlik: {relativeTime(s.lastActivity)}</span>
+              {row.active ? (
+                <span className="text-xs text-fg-muted">
+                  Son etkinlik:{" "}
+                  {row.activityAt ? (
+                    relativeTime(row.activityAt)
+                  ) : (
+                    <>
+                      kapalı<span className="sr-only"> (paylaşım açık değil)</span>
+                    </>
+                  )}
+                </span>
+              ) : null}
             </div>
           </div>
         </div>
         {row.active ? (
           <div className="flex gap-2">
-            {row.thread && scopes.messages === "on" ? (
+            {row.thread && row.canMessage ? (
               <Button asChild variant="secondary">
                 <Link href={`/koc/mesajlar/${row.thread.id}`}>
                   <MessageCircle aria-hidden /> Mesaj
                 </Link>
               </Button>
             ) : null}
-            {scopes["plans.manage"] === "on" ? (
+            {row.canPlan ? (
               <Button onClick={() => setTab("plan")}>
                 <CalendarPlus aria-hidden /> Planla
               </Button>
@@ -164,12 +180,12 @@ export function StudentDetail({ id, initialTab = "ozet" }: { id: string; initial
           <TabsContent value="ozet">
             <SummaryTab id={id} onTab={setTab} />
           </TabsContent>
-          <TabsContent value="plan">{scopes["plans.manage"] === "on" ? <PlanEditor id={id} name={s.name} progress={scopes["progress.read"] === "on"} /> : <Locked scope="plans.manage" />}</TabsContent>
-          <TabsContent value="denemeler">{scopes["exams.read"] === "on" ? <ExamsTab id={id} canWrite={scopes["exams.write"] === "on"} pendingWrite={scopes["exams.write"] === "pending_guardian"} /> : <Locked scope="exams.read" />}</TabsContent>
+          <TabsContent value="plan">{row.canPlan ? <PlanEditor id={id} name={s.name} progress={row.canProgress} /> : <Locked scope="plans.manage" reason={access(state, DEMO_COACH, "plans.manage", id).reason} canAsk={row.canMessage} />}</TabsContent>
+          <TabsContent value="denemeler">{row.canExams ? <ExamsTab id={id} canWrite={examEntry.ok} pendingWrite={examEntry.reason === "scope_pending"} /> : <Locked scope="exams.read" reason={access(state, DEMO_COACH, "exams.read", id).reason} canAsk={row.canMessage} />}</TabsContent>
           <TabsContent value="notlar">
             <NotesTab id={id} />
           </TabsContent>
-          <TabsContent value="mesajlar">{scopes.messages === "on" ? <MessagesTab id={id} /> : <Locked scope="messages" />}</TabsContent>
+          <TabsContent value="mesajlar">{messages.ok ? <MessagesTab thread={row.thread} /> : <Locked scope="messages" reason={messages.reason} canAsk={false} />}</TabsContent>
           <TabsContent value="kapsam">
             <ScopeTab id={id} />
           </TabsContent>
@@ -179,10 +195,17 @@ export function StudentDetail({ id, initialTab = "ozet" }: { id: string; initial
   );
 }
 
-function Locked({ scope }: { scope: keyof typeof SCOPE_META }) {
+/** Kapalı sekme. Metin nedeni söyler: öğrenci paylaşmıyor ya da paylaşımı açtı ama velisi henüz onaylamadı. */
+function Locked({ scope, reason, canAsk }: { scope: ScopeKey; reason: Access["reason"]; canAsk: boolean }) {
+  const waiting = reason === "scope_pending";
+  const text = waiting
+    ? "Öğrenci bu paylaşımı açtı; velisi onaylayınca burada görünür."
+    : scope === "messages"
+      ? "Öğrenci mesajlaşmayı kapattı. Yeniden açtığında yazışma kaldığı yerden sürer."
+      : `Öğrenci bu bilgiyi seninle paylaşmayı seçmedi. Paylaşımı yalnızca öğrenci açabilir${canAsk ? "; istersen mesajla nedenini anlatabilirsin" : ""}.`;
   return (
     <div className="rounded-card border border-dashed border-line">
-      <EmptyState icon={<Lock />} title={`${SCOPE_META[scope].label} paylaşılmıyor`} description="Öğrenci bu bilgiyi seninle paylaşmayı seçmedi. Paylaşımı yalnızca öğrenci açabilir; istersen mesajla nedenini anlatabilirsin." />
+      <EmptyState icon={<Lock />} title={waiting ? "Veli onayı bekleniyor" : scope === "messages" ? "Mesajlaşma kapalı" : `${SCOPE_META[scope].label} paylaşılmıyor`} description={text} />
     </div>
   );
 }
@@ -193,17 +216,18 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
   const { state } = useStore();
   const s = findStudent(id)!;
   const row = buildRow(state, s);
-  const scopes = row.rel!.scopes;
   if (!row.active) return null;
-  const week = tasksInWeek(state, id, CURRENT_WEEK);
+  const week = row.canProgress ? tasksInWeek(state, id, CURRENT_WEEK) : [];
   const soFar = dueSoFar(week);
-  const history = [...s.weekHistory.map((w) => w.completion), completionRatio(soFar)];
-  const reflections = scopes["reflections.read"] === "on" ? state.reflections.filter(() => id === "elif") : [];
-  const note = state.notes.filter((n) => n.studentId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-  const tyt = examSummary(state, id, "TYT");
-  const ayt = examSummary(state, id, "AYT");
-  const recentExams = row.canExams ? [...examsOf(state, id)].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5) : [];
-  const msgs = scopes.messages === "on" ? (row.thread?.messages.slice(-2) ?? []) : [];
+  const history = row.completion === null ? [] : [...row.history, row.completion];
+  const canReflections = can(state, DEMO_COACH, "reflections.read", id);
+  const reflections = canReflections ? state.reflections.filter(() => id === "elif") : [];
+  const canRead = can(state, DEMO_COACH, "messages.read", id);
+  const note = state.notes.filter((n) => n.studentId === id).sort((a, b) => newestFirst(a.createdAt, b.createdAt))[0];
+  const tyt = examSummary(visibleExams(state, DEMO_COACH, id, "TYT"));
+  const ayt = examSummary(visibleExams(state, DEMO_COACH, id, "AYT"));
+  const recentExams = [...visibleExams(state, DEMO_COACH, id)].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  const msgs = row.thread?.messages.slice(-2) ?? [];
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -219,7 +243,7 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
 
         {/* Akademik özet: dört sayı; paylaşılmayan değer "Kapalı" olarak görünür, boş bırakılmaz */}
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line-subtle bg-line-subtle sm:grid-cols-4" aria-label="Akademik özet">
-          <Kpi label="Bu hafta tamamlama" value={row.canProgress ? formatPercent(completionRatio(soFar)) : null} sub={row.canProgress ? `${doneCount(soFar)}/${soFar.length} görev` : undefined} />
+          <Kpi label="Bu hafta tamamlama" value={row.completion !== null ? formatPercent(row.completion) : null} sub={row.canProgress ? `${doneCount(soFar)}/${soFar.length} görev` : undefined} />
           <Kpi label="Son TYT neti" value={row.canExams ? (tyt.lastNet !== null ? formatNet(tyt.lastNet) : "—") : null} sub={row.canExams ? <DeltaText delta={row.delta} /> : undefined} />
           <Kpi label="Son AYT neti" value={row.canExams ? (ayt.lastNet !== null ? formatNet(ayt.lastNet) : "—") : null} sub={row.canExams && ayt.last ? formatDayMonthShort(ayt.last.date) : undefined} />
           <Kpi label="Bu hafta çalışma" value={row.canProgress ? formatDuration(studyMinutes(week)) : null} sub={row.canProgress ? `${formatInt(solvedQuestions(week))} soru` : undefined} />
@@ -230,7 +254,7 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
             title="Bu hafta"
             description={`${formatDayMonth(CURRENT_WEEK)} – ${formatDayMonth(addDays(CURRENT_WEEK, 6))}`}
             action={
-              scopes["plans.manage"] === "on" ? (
+              row.canPlan ? (
                 <Button size="sm" variant="ghost" onClick={() => onTab("plan")}>
                   Planı aç <ArrowRight aria-hidden />
                 </Button>
@@ -249,12 +273,12 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
         </Card>
 
         {row.canExams ? (
-          <NetProgressCard studentId={id} allLink={null} headingLevel={2} emptyDescription="Öğrenci ilk denemesini girdiğinde (ya da sen girdiğinde) net gelişimi burada görünür." />
+          <NetProgressCard studentId={id} viewer={DEMO_COACH} allLink={null} headingLevel={2} emptyDescription="Koçluk süresince ilk deneme girildiğinde net gelişimi burada görünür." />
         ) : (
           <Card>
             <CardHeader title="Net gelişimi" icon={<Lock />} />
             <CardBody>
-              <p className="text-sm text-fg-muted">Öğrenci deneme sonuçlarını seninle paylaşmıyor. Paylaşımı yalnızca öğrenci açabilir.</p>
+              <p className="text-sm text-fg-muted">Deneme sonuçları paylaşıma açık değil. Paylaşımı yalnızca öğrenci açabilir.</p>
             </CardBody>
           </Card>
         )}
@@ -310,10 +334,10 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
         </Card>
 
         <Card>
-          <CardHeader title="Gün sonu notları" icon={scopes["reflections.read"] === "on" ? <Eye /> : <EyeOff />} />
+          <CardHeader title="Gün sonu notları" icon={canReflections ? <Eye /> : <EyeOff />} />
           <CardBody>
-            {scopes["reflections.read"] !== "on" ? (
-              <p className="text-sm text-fg-muted">Öğrenci gün sonu notlarını paylaşmıyor. Bu varsayılan ayardır.</p>
+            {!canReflections ? (
+              <p className="text-sm text-fg-muted">Gün sonu notları paylaşıma açık değil. Bu varsayılan ayardır.</p>
             ) : reflections.length === 0 ? (
               <p className="text-sm text-fg-muted">Bu hafta not yok.</p>
             ) : (
@@ -330,12 +354,12 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
       </div>
 
       <aside className="space-y-5" aria-label="Paylaşım, mesajlar ve notlar">
-        <VisibilityCard scopes={scopes} onTab={onTab} />
+        <VisibilityCard rel={row.rel!} onTab={onTab} />
 
         <Card>
           <CardHeader title="Son mesajlar" level={3} icon={<MessageCircle />} />
           <CardBody>
-            {scopes.messages !== "on" ? (
+            {!canRead ? (
               <p className="flex items-center gap-1.5 text-sm text-fg-muted">
                 <Lock className="size-4" aria-hidden /> Mesajlaşma kapalı.
               </p>
@@ -353,7 +377,7 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
                 ))}
               </ul>
             )}
-            {scopes.messages === "on" && row.thread ? (
+            {row.thread ? (
               <Link href={`/koc/mesajlar/${row.thread.id}`} className="mt-3 inline-flex items-center gap-1 text-meta font-medium text-link hover:underline">
                 Sohbeti aç{row.unread ? ` (${row.unread} okunmamış)` : ""} <ArrowRight className="size-3.5" aria-hidden />
               </Link>
@@ -368,7 +392,7 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
               <>
                 <p className="text-sm leading-relaxed text-fg">{note.text}</p>
                 <p className="mt-2 text-xs text-fg-muted">
-                  {note.visibility === "shared" ? "Öğrenciyle paylaşıldı" : "Yalnızca koç"} · {formatDayMonth(note.createdAt)}
+                  {note.visibility === "shared" ? "Öğrenciyle paylaşıldı" : "Özel"} · {formatDayMonth(note.createdAt)}
                 </p>
               </>
             ) : (
@@ -391,7 +415,7 @@ function Kpi({ label, value, sub }: { label: string; value: string | null; sub?:
       <dd className="mt-1">
         {value === null ? (
           <span className="inline-flex items-center gap-1 text-sm text-fg-muted">
-            <Lock className="size-3.5" aria-hidden /> Kapalı<span className="sr-only"> (öğrenci paylaşmıyor)</span>
+            <Lock className="size-3.5" aria-hidden /> Kapalı<span className="sr-only"> (paylaşım açık değil)</span>
           </span>
         ) : (
           <span className="num block text-xl font-semibold text-fg">{value}</span>
@@ -406,9 +430,9 @@ function Kpi({ label, value, sub }: { label: string; value: string | null; sub?:
  * Görebildiklerin / görmediklerin: kapsamlardan türetilir. Ayrıca kapsamdan bağımsız olarak koça hiç
  * gösterilmeyen veriler listelenir. Prototipte bu yalnızca görünüm; gerçek erişim denetimi yoktur.
  */
-function VisibilityCard({ scopes, onTab }: { scopes: Record<ScopeKey, ScopeState>; onTab: (t: DetailTab) => void }) {
-  const on = SCOPE_ORDER.filter((k) => scopes[k] === "on");
-  const off = SCOPE_ORDER.filter((k) => scopes[k] !== "on");
+function VisibilityCard({ rel, onTab }: { rel: Relationship; onTab: (t: DetailTab) => void }) {
+  const on = SCOPE_ORDER.filter((k) => scopeState(rel, k) === "on");
+  const off = SCOPE_ORDER.filter((k) => scopeState(rel, k) !== "on");
   return (
     <Card>
       <CardHeader title="Paylaşım kapsamı" level={3} icon={<Eye />} description="Öğrenci belirler; sen yalnızca isteyebilirsin." />
@@ -432,7 +456,7 @@ function VisibilityCard({ scopes, onTab }: { scopes: Record<ScopeKey, ScopeState
                 <EyeOff className="mt-0.5 size-3.5 shrink-0 text-fg-muted" aria-hidden />
                 <span>
                   {SCOPE_META[k].label}
-                  <span className="text-fg-muted"> · {scopes[k] === "pending_guardian" ? "veli onayı bekliyor" : SCOPE_META[k].unavailable ? "kullanılamıyor" : "kapalı"}</span>
+                  <span className="text-fg-muted"> · {scopeState(rel, k) === "pending_guardian" ? "veli onayı bekliyor" : SCOPE_META[k].unavailable ? "kullanılamıyor" : "kapalı"}</span>
                 </span>
               </li>
             ))}
@@ -469,7 +493,7 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
   // Plandan kaldırılan görevler planda yer almaz; öğrencinin kaydı korunur ve haftanın altındaki listede görünür.
   const tasks = state.tasks.filter((t) => t.studentId === id && !t.removedAt && t.date >= start && t.date <= days[6]!).sort((a, b) => a.date.localeCompare(b.date));
   const removed = removedTasks(state, id, start);
-  const removal = useCoachTaskRemoval(name);
+  const removal = useCoachTaskRemoval(name, progress);
   const drafts = tasks.filter((t) => t.draft);
   const needsReview = drafts.filter((t) => t.review?.length).length;
   const assignable = drafts.length - needsReview;
@@ -518,8 +542,8 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
   };
 
   const exportWeek = async () => {
-    const n = await downloadWeekXlsx(tasks, name, start);
-    if (n) toast({ title: "Excel dosyası indirildi", description: `${n} görev aktarıldı. Dosyayı düzenleyip “Dosyadan yükle” ile geri yükleyebilirsin.`, tone: "success" });
+    const n = await downloadWeekXlsx(tasks, name, start, { progress });
+    if (n) toast({ title: "Excel dosyası indirildi", description: `${n} görev aktarıldı. Dosyayı düzenleyip “Dosyadan yükle” ile geri yükleyebilirsin.${progress ? "" : " Görev ilerlemesi paylaşımı açık olmadığı için Durum sütunu boş."}`, tone: "success" });
     else toast({ title: "Bu haftada aktarılacak koç görevi yok", tone: "warning" });
   };
 
@@ -601,7 +625,13 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
         </Banner>
       ) : null}
 
-      {view === "tablo" ? <WeekTable tasks={tasks} start={start} studentId={id} onOpenTask={(t) => setDetailId(t.id)} onRemoveTask={(t) => removal.ask(t)} /> : null}
+      {progress ? null : (
+        <p className="flex items-start gap-1.5 text-sm text-fg-muted">
+          <Lock className="mt-0.5 size-4 shrink-0" aria-hidden /> İlerleme paylaşımı kapalı: görevlerin durumunu göremezsin, öğrencinin kayıt girdiği görevler kilitlidir.
+        </p>
+      )}
+
+      {view === "tablo" ? <WeekTable progress={progress} tasks={tasks} start={start} studentId={id} onOpenTask={(t) => setDetailId(t.id)} onRemoveTask={(t) => removal.ask(t)} /> : null}
 
       <div className={cn("grid gap-3 md:grid-cols-2 xl:grid-cols-4", view === "tablo" && "hidden")}>
         {days.map((d) => {
@@ -661,7 +691,13 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
                       </p>
                       {t.title ? <p className="text-xs text-fg-secondary">{t.topic}</p> : null}
                       <p className="text-xs text-fg-muted">
-                        {taskMeta(t)} · <span className={cn(t.status === "tamamlandi" && "text-success", t.status === "atlandi" && "text-danger")}>{STATUS_LABEL[t.status]}</span>
+                        {taskMeta(t)}
+                        {progress ? (
+                          <>
+                            {" "}
+                            · <span className={cn(t.status === "tamamlandi" && "text-success", t.status === "atlandi" && "text-danger")}>{STATUS_LABEL[t.status]}</span>
+                          </>
+                        ) : null}
                       </p>
                       {t.review?.map((r) => (
                         <p key={r} className="mt-0.5 flex items-start gap-1 text-xs text-fg-secondary">
@@ -693,9 +729,9 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
       {removed.length ? (
         <section aria-labelledby="plandan-kaldirilanlar" className="rounded-card border border-line-subtle bg-surface">
           <div className="px-4 pt-3">
-            <h3 id="plandan-kaldirilanlar" className="text-sm font-semibold text-fg">
+            <h2 id="plandan-kaldirilanlar" className="text-sm font-semibold text-fg">
               Plandan kaldırılanlar
-            </h3>
+            </h2>
             <p className="text-meta text-fg-muted">Öğrencinin girdiği kayıtlar korunur; bu görevler haftalık sayılara katılmaz. Açıp plana geri alabilirsin.</p>
           </div>
           <ul className="mt-2 divide-y divide-line-subtle border-t border-line-subtle">
@@ -708,19 +744,19 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
                 <span className="text-xs text-fg-muted">
                   {formatWeekday(t.date)} {formatDayMonthShort(t.date)}
                 </span>
-                <span className="text-xs text-fg-secondary">{STATUS_LABEL[t.status]}</span>
+                {progress ? <span className="text-xs text-fg-secondary">{STATUS_LABEL[t.status]}</span> : null}
               </li>
             ))}
           </ul>
         </section>
       ) : null}
 
-      <TaskForm open={formOpen} onOpenChange={setFormOpen} initial={editing} studentId={id} days={formDays} defaultDay={formDay} mode="coach" />
+      <TaskForm open={formOpen} onOpenChange={setFormOpen} initial={editing} studentId={id} days={formDays} defaultDay={formDay} mode="coach" progress={progress} />
       {removal.dialog}
 
       <CoachTaskSheet task={detail} open={!!detail} onOpenChange={(v) => !v && setDetailId(null)} onEdit={openEdit} studentName={name} progress={progress} />
 
-      <ProgramUploadDialog key={id} open={uploadOpen} onOpenChange={setUploadOpen} studentId={id} name={name} start={start} onImported={onImported} />
+      <ProgramUploadDialog key={id} progress={progress} open={uploadOpen} onOpenChange={setUploadOpen} studentId={id} name={name} start={start} onImported={onImported} />
 
       <Dialog open={tplOpen} onOpenChange={setTplOpen}>
         <DialogContent title="Şablondan uygula" description="Şablondaki görevler seçili haftaya taslak olarak eklenir. Geçmiş günler atlanır." size="lg">
@@ -777,6 +813,7 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
 /* ---------------- Denemeler ---------------- */
 
 function ExamsTab({ id, canWrite, pendingWrite }: { id: string; canWrite: boolean; pendingWrite: boolean }) {
+  const { state } = useStore();
   const [type, setType] = useState<ExamType>("TYT");
   const [open, setOpen] = useState<ExamResult | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -800,22 +837,56 @@ function ExamsTab({ id, canWrite, pendingWrite }: { id: string; canWrite: boolea
           </Button>
         </div>
       </div>
-      <ExamTypePanel type={type} studentId={id} onOpen={setOpen} />
-      <ExamDetailSheet exam={open} onOpenChange={(v) => !v && setOpen(null)} canDelete={false} readOnlyNote="Deneme kayıtları öğrenciye aittir; koç silemez." />
-      {canWrite ? <ExamForm open={formOpen} onOpenChange={setFormOpen} defaultType={type} studentId={id} enteredBy="coach" onSaved={(e) => setType(e.type)} /> : null}
+      <ExamTypePanel type={type} studentId={id} viewer={DEMO_COACH} onOpen={setOpen} />
+      <ExamDetailSheet exam={open} onOpenChange={(v) => !v && setOpen(null)} viewer={DEMO_COACH} canDelete={false} readOnlyNote="Deneme kayıtları öğrenciye aittir; koç silemez." />
+      {canWrite ? <ExamForm open={formOpen} onOpenChange={setFormOpen} defaultType={type} studentId={id} enteredBy="coach" minDate={examsFrom(state, DEMO_COACH, id) ?? undefined} onSaved={(e) => setType(e.type)} /> : null}
     </div>
   );
 }
 
 /* ---------------- Notlar ---------------- */
 
+type NoteVisibility = CoachNote["visibility"];
+
+const NOTE_ERROR = `Notu yaz (en az ${NOTE_MIN} karakter).`;
+
+/** Notun metni ve görünürlüğü. Yeni not ile düzeltme aynı alanları kullanır. */
+function NoteFields({ id, text, onText, visibility, onVisibility, error }: { id: string; text: string; onText: (v: string) => void; visibility: NoteVisibility; onVisibility: (v: NoteVisibility) => void; error: string | null }) {
+  return (
+    <>
+      <label htmlFor={id} className="sr-only">
+        Not
+      </label>
+      <Textarea id={id} value={text} maxLength={1000} onChange={(e) => onText(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-hata` : undefined} placeholder="Bu haftanın değerlendirmesi…" />
+      {error ? (
+        <p id={`${id}-hata`} role="alert" className="text-meta text-danger">
+          {error}
+        </p>
+      ) : null}
+      <RadioCards<NoteVisibility>
+        label="Görünürlük"
+        value={visibility}
+        onValueChange={onVisibility}
+        columns="grid-cols-1"
+        options={[
+          { value: "private", label: "Özel", description: "Öğrenci görmez." },
+          { value: "shared", label: "Öğrenciyle paylaş", description: "Öğrencinin “Koç notları” sayfasında görünür." },
+        ]}
+      />
+    </>
+  );
+}
+
 function NotesTab({ id }: { id: string }) {
   const { state, dispatch, nextId } = useStore();
   const toast = useToast();
   const [text, setText] = useState("");
-  const [vis, setVis] = useState<"shared" | "private">("shared");
+  // Not, koç paylaşmayı seçmedikçe özeldir; her kayıttan sonra da özele döner.
+  const [vis, setVis] = useState<NoteVisibility>("private");
   const [err, setErr] = useState<string | null>(null);
-  const notes = state.notes.filter((n) => n.studentId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const [editing, setEditing] = useState<string | null>(null);
+  const notes = state.notes.filter((n) => n.studentId === id).sort((a, b) => newestFirst(a.createdAt, b.createdAt));
+  const edited = notes.find((n) => n.id === editing);
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <Section title="Notlar" description="Paylaşılan notları öğrenci görür; özel notlar yalnızca sende ve kurum ayarına göre yöneticilerde görünür.">
@@ -826,16 +897,25 @@ function NotesTab({ id }: { id: string }) {
         ) : (
           <ul className="space-y-3">
             {notes.map((n) => (
-              <li key={n.id} className="rounded-card border border-line-subtle bg-surface p-4">
-                <div className="mb-2 flex items-center gap-2">
-                  <Badge tone={n.visibility === "shared" ? "primary" : "neutral"} size="sm" icon={n.visibility === "shared" ? <Eye /> : <EyeOff />}>
-                    {n.visibility === "shared" ? "Öğrenciyle paylaşıldı" : "Özel"}
-                  </Badge>
-                  <span className="text-xs text-fg-muted">
-                    {formatDayMonth(n.createdAt)} {formatTime(n.createdAt)}
-                  </span>
+              <li key={n.id} className="rounded-card border border-line-subtle bg-surface p-4" data-note={n.id}>
+                <div className="mb-2 flex items-start gap-2">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                    <Badge tone={n.visibility === "shared" ? "primary" : "neutral"} size="sm" icon={n.visibility === "shared" ? <Eye /> : <EyeOff />}>
+                      {n.visibility === "shared" ? "Öğrenciyle paylaşıldı" : "Özel"}
+                    </Badge>
+                    <span className="text-xs text-fg-muted">
+                      {formatDayMonth(n.createdAt)} {formatTime(n.createdAt)}
+                      {n.editedAt ? ` (düzeltildi: ${formatDayMonth(n.editedAt)} ${formatTime(n.editedAt)})` : null}
+                    </span>
+                  </div>
+                  <Button variant="ghost" size="sm" className="-mr-2 -mt-1 shrink-0" onClick={() => setEditing(n.id)}>
+                    <Pencil aria-hidden /> Düzelt
+                    <span className="sr-only">
+                      : {formatDayMonth(n.createdAt)} {formatTime(n.createdAt)} notu
+                    </span>
+                  </Button>
                 </div>
-                <p className="text-sm leading-relaxed text-fg">{n.text}</p>
+                <p className="whitespace-pre-line text-sm leading-relaxed text-fg">{n.text}</p>
               </li>
             ))}
           </ul>
@@ -849,33 +929,23 @@ function NotesTab({ id }: { id: string }) {
             className="space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
-              if (text.trim().length < 3) return setErr("Notu yaz (en az 3 karakter).");
-              dispatch({ type: "note/add", note: { id: nextId("n"), studentId: id, weekStart: CURRENT_WEEK, text: text.trim(), visibility: vis, createdAt: new Date().toISOString() } });
+              if (text.trim().length < NOTE_MIN) return setErr(NOTE_ERROR);
+              dispatch({ type: "note/add", note: { id: nextId("n"), studentId: id, weekStart: CURRENT_WEEK, text, visibility: vis } });
               setText("");
+              setVis("private");
               toast({ title: vis === "shared" ? "Not paylaşıldı" : "Özel not kaydedildi", tone: "success" });
             }}
           >
-            <label htmlFor="yeni-not" className="sr-only">
-              Not
-            </label>
-            <Textarea id="yeni-not" value={text} maxLength={1000} onChange={(e) => {
-                setText(e.target.value);
+            <NoteFields
+              id="yeni-not"
+              text={text}
+              onText={(v) => {
+                setText(v);
                 setErr(null);
-              }} aria-invalid={err ? true : undefined} aria-describedby={err ? "not-hata" : undefined} placeholder="Bu haftanın değerlendirmesi…" />
-            {err ? (
-              <p id="not-hata" className="text-meta text-danger">
-                {err}
-              </p>
-            ) : null}
-            <RadioCards<"shared" | "private">
-              label="Görünürlük"
-              value={vis}
-              onValueChange={setVis}
-              columns="grid-cols-1"
-              options={[
-                { value: "shared", label: "Öğrenciyle paylaş", description: "Öğrencinin “Koç notları” sayfasında görünür." },
-                { value: "private", label: "Özel", description: "Öğrenci görmez." },
-              ]}
+              }}
+              visibility={vis}
+              onVisibility={setVis}
+              error={err}
             />
             <p className="text-xs text-fg-muted">
               <OpenDecision code="Q-09" note="Özel notların öğrenciye ve kurum yöneticilerine görünürlüğü ile saklama süresi açık karardır." />
@@ -886,15 +956,69 @@ function NotesTab({ id }: { id: string }) {
           </form>
         </CardBody>
       </Card>
+      {edited ? <NoteEditDialog key={edited.id} note={edited} onClose={() => setEditing(null)} /> : null}
     </div>
+  );
+}
+
+/** Yanlış yazılan ya da yanlışlıkla paylaşılan notu düzeltir. Eski metin saklanmaz; notun yanında düzeltme tarihi yazar. */
+function NoteEditDialog({ note, onClose }: { note: CoachNote; onClose: () => void }) {
+  const { dispatch } = useStore();
+  const toast = useToast();
+  const [text, setText] = useState(note.text);
+  const [vis, setVis] = useState<NoteVisibility>(note.visibility);
+  const [err, setErr] = useState<string | null>(null);
+  const unchanged = text.trim() === note.text && vis === note.visibility;
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent
+        title="Notu düzelt"
+        description={`${formatDayMonth(note.createdAt)} ${formatTime(note.createdAt)} notu`}
+        footer={
+          <>
+            <DialogClose asChild>
+              <Button variant="secondary">Vazgeç</Button>
+            </DialogClose>
+            <Button type="submit" form="not-duzelt" disabled={unchanged}>
+              Değişikliği kaydet
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="not-duzelt"
+          noValidate
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (unchanged) return;
+            if (text.trim().length < NOTE_MIN) return setErr(NOTE_ERROR);
+            dispatch({ type: "note/edit", id: note.id, text, visibility: vis });
+            onClose();
+            toast({ title: "Değişiklik kaydedildi", description: vis === "shared" ? "Öğrenci notu bu haliyle görür." : "Öğrenci bu notu görmez.", tone: "success" });
+          }}
+        >
+          <NoteFields
+            id="not-metni"
+            text={text}
+            onText={(v) => {
+              setText(v);
+              setErr(null);
+            }}
+            visibility={vis}
+            onVisibility={setVis}
+            error={err}
+          />
+          {note.visibility === "shared" && vis === "private" ? <p className="text-meta text-fg-secondary">Öğrenci bu notu daha önce görmüş olabilir.</p> : null}
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 /* ---------------- Mesajlar ---------------- */
 
-function MessagesTab({ id }: { id: string }) {
-  const { state } = useStore();
-  const thread = state.threads.find((t) => t.studentId === id && t.coachId === COACH_ID);
+function MessagesTab({ thread }: { thread?: Thread }) {
   const last = thread?.messages.slice(-3) ?? [];
   return (
     <div className="max-w-2xl space-y-3">
@@ -927,14 +1051,18 @@ function MessagesTab({ id }: { id: string }) {
 function ScopeTab({ id }: { id: string }) {
   const { state } = useStore();
   const toast = useToast();
-  const rel = state.relationships.find((r) => r.studentId === id && r.coachId === COACH_ID && r.status !== "ended");
-  if (!rel) return null;
+  const rel = relationshipOf(state, id, COACH_ID);
+  if (!rel || rel.status === "ended") return null;
   return (
     <div className="max-w-3xl space-y-4">
-      <p className="text-sm text-fg-secondary">Paylaşım kapsamını öğrenci belirler. Daraltma anında geçerli olur; genişletme öğrencinin (18 yaş altındaysa velisinin de) onayını gerektirir.</p>
+      <p className="text-sm text-fg-secondary">
+        {rel.status === "active"
+          ? "Paylaşım kapsamını öğrenci belirler. Daraltma anında geçerli olur; genişletme öğrencinin (18 yaş altındaysa velisinin de) onayını gerektirir."
+          : "Öğrencinin seçtiği paylaşımlar aşağıda. Koçluk başlayınca geçerli olur; o zamana kadar hiçbirini göremezsin."}
+      </p>
       <ul className="divide-y divide-line-subtle overflow-hidden rounded-card border border-line-subtle bg-surface">
         {SCOPE_ORDER.map((k) => {
-          const v = rel.scopes[k];
+          const v = scopeState(rel, k);
           const meta = SCOPE_META[k];
           return (
             <li key={k} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
@@ -945,7 +1073,7 @@ function ScopeTab({ id }: { id: string }) {
               <div className="flex items-center gap-2">
                 {v === "on" ? (
                   <Badge tone="success" size="sm">
-                    Açık
+                    {meta.required ? "Açık (zorunlu)" : "Açık"}
                   </Badge>
                 ) : v === "pending_guardian" ? (
                   <Badge tone="warning" size="sm">

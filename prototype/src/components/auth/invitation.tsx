@@ -118,8 +118,8 @@ function Review({ onReset }: { onReset: () => void }) {
               </span>
             </p>
             <ul className="space-y-2 text-sm text-fg-secondary">
-              <li>• Velin Ayşe Aksoy’a onay isteği gönderildi. Onaylayınca koçun seni listesinde görür ve sohbet açılır.</li>
-              <li>• Onay gelene kadar {COACH_SELIN.name} hiçbir verini göremez.</li>
+              <li>• Velin Ayşe Aksoy’a onay isteği gönderildi. Onaylayınca koçluk başlar ve sohbet açılır.</li>
+              <li>• Onay gelene kadar {COACH_SELIN.name} yalnızca adını ve onay beklediğini görür.</li>
               <li>• Paylaşımları istediğin zaman Gizlilik ekranından daraltabilirsin.</li>
             </ul>
             <p className="text-meta text-fg-muted empty:hidden">
@@ -241,7 +241,7 @@ function Review({ onReset }: { onReset: () => void }) {
               <p className="text-sm text-fg-secondary">
                 {COACH_SELIN.name} şunları görebilecek: <span className="text-fg">{visible.map((k) => SCOPE_META[k].label.toLocaleLowerCase("tr")).join(", ")}</span>.
               </p>
-              <p className="text-meta text-fg-muted">Veli onayı gerekiyor: 18 yaşından küçüksün. Onaya kadar koçun hiçbir şey göremez.</p>
+              <p className="text-meta text-fg-muted">Veli onayı gerekiyor: 18 yaşından küçüksün. Onaya kadar koçun yalnızca adını ve onay beklediğini görür.</p>
               <div className="flex flex-col gap-2">
                 <Button
                   loading={loading}

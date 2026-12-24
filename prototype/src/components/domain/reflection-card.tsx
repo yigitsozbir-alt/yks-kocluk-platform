@@ -6,6 +6,7 @@ import { RadioGroup } from "radix-ui";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/input";
+import { DEMO_STUDENT, coachAccess } from "@/state/access";
 import { useStore } from "@/state/store";
 import { useToast } from "@/components/ui/toast";
 import type { Reflection } from "@/data/types";
@@ -25,16 +26,16 @@ export function ReflectionCard() {
   const { state, dispatch } = useStore();
   const toast = useToast();
   const saved = state.reflections.find((r) => r.date === DEMO_TODAY);
-  const scope = state.relationships.find((r) => r.id === "rel-elif-burak")?.scopes["reflections.read"] ?? "off";
+  const coach = coachAccess(state, DEMO_STUDENT.id, "reflections.read");
   const [editing, setEditing] = useState(!saved);
   const [energy, setEnergy] = useState<Reflection["energy"] | null>(saved?.energy ?? null);
   const [note, setNote] = useState(saved?.note ?? "");
   const [error, setError] = useState<string | null>(null);
 
   const share =
-    scope === "on"
+    coach.ok
       ? { icon: <Eye className="size-3.5" aria-hidden />, text: "Koçun görüyor" }
-      : scope === "pending_guardian"
+      : coach.reason === "scope_pending"
         ? { icon: <Hourglass className="size-3.5" aria-hidden />, text: "Paylaşım veli onayı bekliyor — şimdilik yalnızca sen görürsün" }
         : { icon: <EyeOff className="size-3.5" aria-hidden />, text: "Yalnızca sen görürsün" };
 

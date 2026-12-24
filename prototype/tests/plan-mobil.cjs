@@ -506,6 +506,7 @@ async function scenario(vp) {
       "K5c görev günden çıkar, “Plandan kaldırılanlar”da kalır",
       (await cardByName(NEWTOPIC).count()) === 0 && (await removedList.count()) === 1 && (await removedList.getByText(NEWTOPIC).count()) === 1 && (await page.getByText("Görev plandan kaldırıldı", { exact: true }).count()) >= 1,
     );
+    ok("K5e “Plandan kaldırılanlar” ikinci düzey başlıktır (sayfa başlığından sonra düzey atlanmaz)", (await removedList.getByRole("heading", { level: 2, name: "Plandan kaldırılanlar" }).count()) === 1);
     // Haftalık sayılar: kaldırılan görev (kısmen, 35 dk, 12 doğru + 4 yanlış) görev sayısından, çalışma süresinden ve
     // çözülen sorudan düşer; tamamlanan sayısı değişmez (kısmen tamamlandı sayılmaz).
     const kpiAfter = await coachWeekKpi();

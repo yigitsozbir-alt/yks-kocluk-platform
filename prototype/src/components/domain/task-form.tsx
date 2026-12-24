@@ -13,7 +13,7 @@ import { formatDayMonth, formatWeekday } from "@/lib/format";
 import { useStore } from "@/state/store";
 import { useToast } from "@/components/ui/toast";
 import { TYPE } from "@/lib/typography";
-import { coachEditConflicts, lockedFields, LOCK_TEXT, type CoachTaskEdit } from "@/state/task-guard";
+import { coachEditConflicts, lockedFields, lockedForCoach, LOCK_TEXT, type CoachTaskEdit } from "@/state/task-guard";
 import { SubjectDot } from "./subject";
 
 interface Errors {
@@ -59,6 +59,8 @@ export interface TaskFormProps {
   days: string[];
   defaultDay: string;
   mode?: "student" | "coach";
+  /** Koçun düzenlemesinde: öğrenci ilerlemesini paylaşıyor mu. Kapalıysa form öğrencinin kaydına dair ipucu vermez. */
+  progress?: boolean;
   /** Kayıttan sonra (ör. plan o güne geçsin). */
   onSaved?: (t: Task) => void;
   /** Bildirimdeki "Görevi aç" eylemi. */
@@ -98,7 +100,7 @@ export function TaskFormHost({ handle, ...props }: Omit<TaskFormProps, "open" | 
   return <TaskForm {...props} open={open} onOpenChange={setOpen} initial={initial} defaultDay={day} />;
 }
 
-export function TaskForm({ open, onOpenChange, initial, studentId, days, defaultDay, mode = "student", onSaved, onOpenTask }: TaskFormProps) {
+export function TaskForm({ open, onOpenChange, initial, studentId, days, defaultDay, mode = "student", progress = true, onSaved, onOpenTask }: TaskFormProps) {
   const { state, dispatch, nextId } = useStore();
   const toast = useToast();
   const [day, setDay] = useState(defaultDay);
@@ -140,10 +142,13 @@ export function TaskForm({ open, onOpenChange, initial, studentId, days, default
   const errorCount = (["topic", "questions", "minutes"] as const).filter((k) => errors[k]).length;
   // Koçun düzenlemesi: kilitler görevin depodaki şu anki hâlinden hesaplanır (form açıkken öğrenci işaretlemiş olabilir).
   const current = mode === "coach" && initial ? (state.tasks.find((t) => t.id === initial.id) ?? initial) : null;
-  const lock = current ? lockedFields(current) : null;
+  // İlerleme kapalıyken kilitli alanları tek tek göstermek öğrencinin kaydını ele verirdi: görev bütünüyle kilitlidir.
+  const hidden = !!current && lockedForCoach(current, progress);
+  const lock = current && !hidden ? lockedFields(current) : null;
   const lockWhy = current && (lock?.date || lock?.subject || lock?.type) ? (current.status !== "bekliyor" ? LOCK_TEXT.marked : LOCK_TEXT.result) : null;
 
   const submit = () => {
+    if (hidden) return setErrors({ general: LOCK_TEXT.hidden });
     const e: Errors = {};
     const m = Number(minutes);
     const q = Number(questions);

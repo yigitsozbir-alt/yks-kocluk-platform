@@ -17,9 +17,9 @@ import { Select } from "@/components/ui/select";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { OpenDecision } from "@/components/domain/open-decision";
-import { daysSince, relativeTime } from "@/lib/dates";
+import { daysSince, newestFirst, relativeTime } from "@/lib/dates";
 import { formatDayMonth, matchesSearch, trCollator } from "@/lib/format";
-import { BILLING_LABEL, coachCapacity, coachLoad, coachOptions, memberName, REL_STATUS } from "./shared";
+import { BILLING_LABEL, coachCapacity, coachLoad, coachOptions, memberName, REL_STATUS, transferOptions } from "./shared";
 
 const PAGE = 20;
 type SortKey = "name" | "coach" | "activity" | "since";
@@ -41,7 +41,7 @@ export function OrgStudentsView() {
     const by: Record<SortKey, (a: OrgStudentRow, b: OrgStudentRow) => number> = {
       name: (a, b) => trCollator.compare(a.name, b.name),
       coach: (a, b) => trCollator.compare(memberName(state, a.coachId), memberName(state, b.coachId)) || trCollator.compare(a.name, b.name),
-      activity: (a, b) => b.lastActivity.localeCompare(a.lastActivity),
+      activity: (a, b) => newestFirst(a.lastActivity, b.lastActivity),
       since: (a, b) => b.since.localeCompare(a.since),
     };
     return [...list].sort(by[sort]);
@@ -61,7 +61,7 @@ export function OrgStudentsView() {
 
       <Banner tone="info" title="Görünürlük: yalnızca ilişki bilgileri" className="mb-5">
         <span>
-          Ad, koç, ilişki durumu, ödeme biçimi, başlangıç ve son etkinlik. Plan, deneme, mesaj ve gün sonu notları burada görünmez.{" "}
+          Ad, sınıf ve alan, koç, ilişki durumu, ödeme biçimi, başlangıç ve son etkinlik. Plan, deneme, mesaj ve gün sonu notları burada görünmez.{" "}
           <OpenDecision code="Q-08" note="Kurum yöneticisinin hangi meta veri alanlarını göreceği ve görünürlük ayarının varsayılanı açık karar. Bu liste UX §4.5 önerisine göre çizildi." />
         </span>
       </Banner>
@@ -206,13 +206,8 @@ export function ReassignDialog({ rows, onClose }: { rows: OrgStudentRow[]; onClo
   const toast = useToast();
   const fromIds = new Set(rows.map((r) => r.coachId));
   const assigning = rows.every((r) => r.coachId === null);
-  const options = coachOptions(state)
-    .filter((o) => !(fromIds.size === 1 && fromIds.has(o.value)))
-    .map((o) => {
-      const cap = coachCapacity(state, o.value);
-      const load = coachLoad(state, o.value);
-      return { ...o, label: cap === null ? `${o.label} · ${load} öğrenci` : `${o.label} · ${load}/${cap}${load + rows.length > cap ? " (sınır aşılır)" : ""}` };
-    });
+  const from = [...fromIds];
+  const options = transferOptions(state, rows.length, from.length === 1 && from[0] ? [from[0]] : []);
   const [target, setTarget] = useState(options[0]?.value ?? "");
   const single = rows.length === 1 ? rows[0] : undefined;
   const cap = target ? coachCapacity(state, target) : null;
@@ -247,7 +242,7 @@ export function ReassignDialog({ rows, onClose }: { rows: OrgStudentRow[]; onClo
           </Field>
           {over ? (
             <Banner tone="warning" title="Koçun öğrenci sınırı aşılacak">
-              Kurumun bu koç için belirlediği sınır {cap}. Prototip atamayı engellemez; üretimde sınırın uyarı mı yoksa engel mi olacağı açık karar.
+              Kurumun bu koç için belirlediği sınır {cap}. Atamayı yine de yapabilirsiniz.
             </Banner>
           ) : null}
           <ul className="list-disc space-y-1.5 pl-5 text-meta text-fg-secondary">

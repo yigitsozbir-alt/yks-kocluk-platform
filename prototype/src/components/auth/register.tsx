@@ -11,6 +11,7 @@ import { Field, Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { OpenDecision } from "@/components/domain/open-decision";
 import { setPendingEmail, setPendingMinor } from "@/lib/pending-entry";
+import { useStore } from "@/state/store";
 import { AuthFrame, AuthLink, ConsentBlock, EMAIL_RE, GoogleButton, OrDivider, PasswordField, passwordIssue } from "./auth-shared";
 
 /* ---------- Rol seçimi ---------- */
@@ -78,15 +79,12 @@ export function RegisterStudent() {
 
   if (step === "blocked")
     return (
-      <AuthFrame title="Velinle birlikte kaydolmalısın" description={`${MIN_AGE} yaşından küçükler tek başına hesap açamaz.`}>
+      <AuthFrame title="Şimdilik hesap açamazsın" description={`${MIN_AGE} yaşından küçükler için kayıt açık değil.`}>
         <div className="space-y-4 text-body text-fg-secondary">
-          <p>Girdiğin bilgileri kaydetmedik. Velin kendi hesabını açtıktan sonra seninle birlikte kayıt olabilirsiniz.</p>
-          <p className="text-meta text-fg-muted">
-            Asgari yaş ve velinin rolü hukuk görüşüyle kesinleşecek. <OpenDecision code="Q-04" note="Asgari yaş (öneri 14) ve reşit olmayanlarda veli onayı gereken işlemler hukuki karar." />
-          </p>
+          <p>Seçtiğin doğum ayını ve yılını kaydetmedik. Yanlış seçtiysen geri dönüp düzeltebilirsin.</p>
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button asChild>
-              <Link href="/kayit/veli">Veli kaydına git</Link>
+              <Link href="/">Ana sayfaya dön</Link>
             </Button>
             <Button variant="secondary" onClick={() => setStep("age")}>
               <ArrowLeft aria-hidden /> Geri dön
@@ -128,9 +126,7 @@ export function RegisterStudent() {
                 {ageErr}
               </p>
             ) : null}
-            <p className="mt-2 text-meta text-fg-muted">
-              Gün sorulmaz; tam tarihin mi yalnızca ay-yılın mı saklanacağı açık karar. <OpenDecision code="Q-17" note="Doğum tarihinin saklanma hassasiyeti açık karar." />
-            </p>
+            <p className="mt-2 text-meta text-fg-muted">Doğduğun günü sormuyoruz.</p>
           </fieldset>
           {age !== null && age >= MIN_AGE && age < 18 ? (
             <Banner tone="info" title="18 yaşından küçüksün">
@@ -174,6 +170,7 @@ export function AccountForm({ role, minor, onDone, back, prefix }: { role: Role;
   const [marketing, setMarketing] = useState(false);
   const [tried, setTried] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { dispatch } = useStore();
 
   /** UX-Q2 önerisi: veliye ve kurum yöneticisine "siz", öğrenciye ve koça "sen". */
   const formal = role === "guardian" || role === "org";
@@ -217,6 +214,7 @@ export function AccountForm({ role, minor, onDone, back, prefix }: { role: Role;
             return;
           }
           setLoading(true);
+          dispatch({ type: "account/consent", ctx: role, marketing });
           setTimeout(() => onDone(email.trim()), 700);
         }}
       >

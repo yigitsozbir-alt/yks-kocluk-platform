@@ -198,10 +198,10 @@ export const TEMPLATES: Template[] = [
 ];
 
 export const COACH_INVITATIONS: Invitation[] = [
-  { id: "inv-1", email: "deniz.t@example.com", displayName: "Deniz T.", kind: "student", status: "pending", sentAt: "2026-12-06T15:20:00+03:00", expiresAt: "2026-12-13T15:20:00+03:00", scopes: ["profile.basic", "plans.manage", "progress.read", "exams.read", "messages"], billing: "org_pays", invitedBy: "Burak Aydın" },
-  { id: "inv-2", email: "ipek.s@example.com", displayName: "İpek S.", kind: "student", status: "pending", sentAt: "2026-12-02T11:05:00+03:00", expiresAt: "2026-12-09T11:05:00+03:00", scopes: ["profile.basic", "plans.manage", "progress.read", "exams.read", "messages"], billing: "org_pays", invitedBy: "Burak Aydın" },
-  { id: "inv-3", email: "alp.y@example.com", displayName: "Alp Y.", kind: "student", status: "expired", sentAt: "2026-11-20T10:00:00+03:00", expiresAt: "2026-11-27T10:00:00+03:00", scopes: ["profile.basic", "plans.manage", "progress.read", "messages"], billing: "student_pays", invitedBy: "Burak Aydın" },
-  { id: "inv-4", email: "asya.aksu@example.com", displayName: "Asya Aksu", kind: "student", status: "accepted", sentAt: "2026-12-03T09:00:00+03:00", expiresAt: "2026-12-10T09:00:00+03:00", scopes: ["profile.basic", "plans.manage", "progress.read", "exams.read", "messages"], billing: "org_pays", invitedBy: "Burak Aydın" },
+  { id: "inv-1", email: "deniz.t@example.com", displayName: "Deniz T.", kind: "student", coachId: "burak", status: "pending", sentAt: "2026-12-06T15:20:00+03:00", expiresAt: "2026-12-13T15:20:00+03:00", scopes: ["profile.basic", "plans.manage", "progress.read", "exams.read", "messages"], billing: "org_pays", invitedBy: "Burak Aydın" },
+  { id: "inv-2", email: "ipek.s@example.com", displayName: "İpek S.", kind: "student", coachId: "burak", status: "pending", sentAt: "2026-12-02T11:05:00+03:00", expiresAt: "2026-12-09T11:05:00+03:00", scopes: ["profile.basic", "plans.manage", "progress.read", "exams.read", "messages"], billing: "org_pays", invitedBy: "Burak Aydın" },
+  { id: "inv-3", email: "alp.y@example.com", displayName: "Alp Y.", kind: "student", coachId: "burak", status: "expired", sentAt: "2026-11-20T10:00:00+03:00", expiresAt: "2026-11-27T10:00:00+03:00", scopes: ["profile.basic", "plans.manage", "progress.read", "messages"], billing: "student_pays", invitedBy: "Burak Aydın" },
+  { id: "inv-4", email: "asya.aksu@example.com", displayName: "Asya Aksu", kind: "student", coachId: "burak", status: "accepted", sentAt: "2026-12-03T09:00:00+03:00", expiresAt: "2026-12-10T09:00:00+03:00", scopes: ["profile.basic", "plans.manage", "progress.read", "exams.read", "messages"], billing: "org_pays", invitedBy: "Burak Aydın" },
 ];
 
 /** Kurum yöneticisinin doğrudan gönderdiği öğrenci davetleri (koç atamasıyla ya da atamasız). */
@@ -216,10 +216,10 @@ export const MEMBER_INVITATIONS: Invitation[] = [
   { id: "minv-2", email: "sekreter@example.com", displayName: "Okan Bal", kind: "member", role: "staff", status: "pending", sentAt: "2026-12-07T10:30:00+03:00", expiresAt: "2026-12-14T10:30:00+03:00", invitedBy: "Gökhan Tan" },
 ];
 
-export const AUDIT_EVENTS: AuditEvent[] = [
+const ORG_EVENTS: Omit<AuditEvent, "orgId">[] = [
   { id: "a1", at: "2026-12-08T11:02:00+03:00", actor: "Burak Aydın", action: "Haftalık plan atandı", target: "Elif Aksoy · 7–13 Aralık", category: "iliski", result: "basarili" },
   { id: "a2", at: "2026-12-08T09:40:00+03:00", actor: "Derya Şen", action: "Varsayılan paylaşım kapsamları değiştirildi", target: "Kurum ayarları", category: "ayar", result: "basarili" },
-  { id: "a3", at: "2026-12-07T19:22:00+03:00", actor: "Elif Aksoy", action: "Kapsam genişletme istendi (veli onayı bekliyor)", target: "exams.write · Burak Aydın", category: "iliski", result: "basarili" },
+  { id: "a3", at: "2026-12-07T19:22:00+03:00", actor: "Elif Aksoy", action: "Kapsam genişletme istendi (veli onayı bekliyor)", target: "Koçun deneme girmesi · Burak Aydın", category: "iliski", result: "basarili" },
   { id: "a4", at: "2026-12-07T16:10:00+03:00", actor: "Gökhan Tan", action: "Üye davet edildi", target: "Okan Bal · Personel", category: "uyelik", result: "basarili" },
   { id: "a5", at: "2026-12-07T10:05:00+03:00", actor: "Serkan Oral", action: "Oturum açma — iki aşamalı doğrulama kurulmamış", target: "Hesap güvenliği", category: "guvenlik", result: "reddedildi" },
   { id: "a6", at: "2026-12-06T18:45:00+03:00", actor: "Derya Şen", action: "Üye askıya alındı", target: "Esra Bilgin", category: "uyelik", result: "basarili" },
@@ -231,9 +231,11 @@ export const AUDIT_EVENTS: AuditEvent[] = [
   { id: "a12", at: "2026-12-04T08:15:00+03:00", actor: "Gökhan Tan", action: "Dışa aktarma istendi (kurum verisi)", target: "Üye listesi", category: "veri", result: "basarili" },
   { id: "a13", at: "2026-12-03T13:50:00+03:00", actor: "Tolga Arı", action: "Öğrenci daveti gönderildi", target: "Selim Ateşoğlu", category: "iliski", result: "basarili" },
   { id: "a14", at: "2026-12-03T10:20:00+03:00", actor: "Derya Şen", action: "Fatura profili güncellendi", target: "Faturalama", category: "faturalama", result: "basarili" },
-  { id: "a15", at: "2026-12-02T16:40:00+03:00", actor: "Pınar Ekinci", action: "Öğrenci verisine erişim reddedildi (kapsam yok)", target: "reflections.read", category: "veri", result: "reddedildi" },
+  { id: "a15", at: "2026-12-02T16:40:00+03:00", actor: "Pınar Ekinci", action: "Öğrenci verisine erişim reddedildi (kapsam yok)", target: "Gün sonu notları", category: "veri", result: "reddedildi" },
   { id: "a16", at: "2026-12-01T09:00:00+03:00", actor: "Derya Şen", action: "Rol değiştirildi", target: "Gökhan Tan · Koç → Yönetici", category: "uyelik", result: "basarili" },
 ];
+
+export const AUDIT_EVENTS: AuditEvent[] = ORG_EVENTS.map((e) => ({ ...e, orgId: "kavsak" }));
 
 export const AUDIT_CATEGORY_LABEL: Record<AuditEvent["category"], string> = {
   uyelik: "Üyelik",

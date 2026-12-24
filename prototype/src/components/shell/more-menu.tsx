@@ -7,6 +7,7 @@ import { useBadgeCounts } from "./app-shell";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, CountBadge } from "@/components/ui/badge";
 import { ThemeChoice } from "@/components/account/theme-choice";
+import { EKIP } from "@/lib/ekip";
 import { maskEmail } from "@/lib/format";
 
 const DESCRIPTIONS: Record<string, string> = {
@@ -19,7 +20,7 @@ const DESCRIPTIONS: Record<string, string> = {
   "/ogrenci/asistan": "Yapay zekâ asistanı tasarım önizlemesi — üretimde kapalı",
   "/koc/davetler": "Öğrenci davetleri ve bağlantı kodları",
   "/koc/asistan": "Koç asistanı tasarım önizlemesi — üretimde kapalı",
-  "/koc/hesap": "Profil, bildirimler, iki adımlı doğrulama",
+  "/koc/hesap": "Profil, bildirimler, iki aşamalı doğrulama",
   "/kurum/koclar": "Koç yükü, öğrenci sınırı ve koç ataması",
   "/kurum/raporlar": "Toplu ve isimsiz istatistikler",
   "/kurum/uyeler": "Ekip üyeleri, roller ve yetkiler",
@@ -99,7 +100,7 @@ export function MoreMenu({ ctx }: { ctx: Ctx }) {
           <LogOut className="size-4" aria-hidden /> Çıkış yap
         </Link>
         <p className="text-meta leading-relaxed text-fg-muted">
-          Prototip: oturum açma ve çıkış gerçek değildir; giriş ekranına döner. Rol değiştirmek için üst çubuktaki bağlam seçiciyi kullan. <Link href="/tasarim" className="text-link underline underline-offset-2 hover:decoration-2">Tasarım sistemi</Link>
+          Prototip: oturum açma ve çıkış gerçek değildir; giriş ekranına döner. Rol değiştirmek için üst çubuktaki bağlam seçiciyi kullan. {EKIP ? <Link href="/tasarim" className="text-link underline underline-offset-2 hover:decoration-2">Tasarım sistemi</Link> : null}
         </p>
       </div>
     </div>

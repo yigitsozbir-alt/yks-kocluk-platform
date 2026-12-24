@@ -26,6 +26,13 @@ const KIND_LABEL: Record<GuardianApproval["kind"], string> = {
   ai_enable: "Yapay zekâ",
 };
 
+const RESULT_LABEL: Record<GuardianApproval["status"], string> = {
+  pending: "Bekliyor",
+  approved: "Onayladınız",
+  declined: "Reddettiniz",
+  withdrawn: "Öğrenci geri çekti",
+};
+
 const first = ELIF.name.split(" ")[0];
 
 export function GuardianApprovals() {
@@ -71,7 +78,7 @@ export function GuardianApprovals() {
               </span>
               <span className="flex items-center gap-2">
                 <Badge tone={a.status === "approved" ? "success" : "neutral"} size="sm">
-                  {a.status === "approved" ? "Onayladınız" : "Reddettiniz"}
+                  {RESULT_LABEL[a.status]}
                 </Badge>
                 {a.status === "approved" ? (
                   <Button size="sm" variant="ghost" onClick={() => setDlg({ kind: "withdraw", ap: a })}>
@@ -213,7 +220,9 @@ function DeclineDialog({ ap, onClose }: { ap: GuardianApproval; onClose: () => v
         }
       >
         <p className="text-sm text-fg-secondary">
-          Reddetmeniz yalnızca bu isteği kapatır; {first}’in mevcut paylaşımları ve koçluk ilişkisi değişmez. {first} isterse daha sonra yeniden isteyebilir.
+          {ap.kind === "relationship_activation"
+            ? `Reddederseniz bu koçluk başlamaz; koç ${first}’in hiçbir verisini göremez. ${first}’in hesabı, planları ve denemeleri silinmez.`
+            : `Reddetmeniz yalnızca bu isteği kapatır; ${first}’in mevcut paylaşımları ve koçluk ilişkisi değişmez. ${first} isterse daha sonra yeniden isteyebilir.`}
         </p>
       </DialogContent>
     </Dialog>

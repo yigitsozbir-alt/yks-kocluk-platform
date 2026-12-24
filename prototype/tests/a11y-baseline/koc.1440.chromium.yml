@@ -47,7 +47,7 @@
   - link "Öğrenci davet et":
     - /url: /koc/davetler
   - paragraph: Yeni öğrenci atandı
-  - text: Sude Ersoy (11. sınıf, Sayısal) koç istedi; “Öğrenci arıyorum” açık olduğu için sana atandı. Koçluk, velisi onay verince başlar.
+  - text: Sude Ersoy koç istedi; “Öğrenci arıyorum” açık olduğu için sana atandı. Koçluk, velisi onay verince başlar.
   - link "Öğrenciyi aç":
     - /url: /koc/ogrenciler/sude
   - 'button "Kapat: Sude Ersoy atama uyarısı"': Kapat
@@ -223,19 +223,15 @@
         - progressbar "Zeynep Demir haftalık tamamlama"
         - text: "Son etkinlik: 1 sa önce"
     - listitem:
-      - link "Asya Aksu — 12. sınıf · Sözel · Hukuk Veli onayı bekleniyor. Onaylanana kadar öğrencinin verisini göremezsin.":
+      - link "Asya Aksu — Veli onayı bekleniyor. Onaylanana kadar öğrencinin verisini göremezsin.":
         - /url: /koc/ogrenciler/asya
         - paragraph: Asya Aksu
-        - text: —
-        - paragraph: 12. sınıf · Sözel · Hukuk
-        - text: Veli onayı bekleniyor. Onaylanana kadar öğrencinin verisini göremezsin.
+        - text: — Veli onayı bekleniyor. Onaylanana kadar öğrencinin verisini göremezsin.
     - listitem:
-      - link "Sude Ersoy — 11. sınıf · Sayısal · Moleküler Biyoloji Veli onayı bekleniyor. Onaylanana kadar öğrencinin verisini göremezsin.":
+      - link "Sude Ersoy — Veli onayı bekleniyor. Onaylanana kadar öğrencinin verisini göremezsin.":
         - /url: /koc/ogrenciler/sude
         - paragraph: Sude Ersoy
-        - text: —
-        - paragraph: 11. sınıf · Sayısal · Moleküler Biyoloji
-        - text: Veli onayı bekleniyor. Onaylanana kadar öğrencinin verisini göremezsin.
+        - text: — Veli onayı bekleniyor. Onaylanana kadar öğrencinin verisini göremezsin.
     - listitem:
       - 'link "Ali Kurt Güncel 12. sınıf · Sayısal · Diş Hekimliği Bu hafta %83 Son TYT 85,50 Değişim +1,00 artış %83 Son etkinlik: 4 sa önce"':
         - /url: /koc/ogrenciler/ali
@@ -405,7 +401,7 @@
         - progressbar "Umut Korkmaz haftalık tamamlama"
         - text: "Son etkinlik: Dün"
     - listitem:
-      - 'link "Yusuf Aydemir Yanıt bekliyor 11. sınıf · Sayısal · Mimarlık Bu hafta %67 Son TYT Kapalı (öğrenci paylaşmıyor) Değişim — %67 Son etkinlik: Dün"':
+      - 'link "Yusuf Aydemir Yanıt bekliyor 11. sınıf · Sayısal · Mimarlık Bu hafta %67 Son TYT Kapalı (paylaşım açık değil) Değişim — %67 Son etkinlik: Dün"':
         - /url: /koc/ogrenciler/yusuf
         - paragraph: Yusuf Aydemir
         - text: Yanıt bekliyor
@@ -413,7 +409,7 @@
         - term: Bu hafta
         - definition: "%67"
         - term: Son TYT
-        - definition: Kapalı (öğrenci paylaşmıyor)
+        - definition: Kapalı (paylaşım açık değil)
         - term: Değişim
         - definition: —
         - progressbar "Yusuf Aydemir haftalık tamamlama"

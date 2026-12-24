@@ -120,3 +120,16 @@ export function parseCsvInfo(text: string, maxRows = CSV_MAX_ROWS): { rows: stri
 export function parseCsv(text: string): string[][] {
   return parseCsvInfo(text).rows;
 }
+
+/** Excel ve benzerlerinin formül sayacağı başlangıçlar; baştaki boşluk ve tam genişlikteki işaretler dahil. */
+const FORMULA_START = /^\s*[=+\-@＝＋－＠]/;
+
+/**
+ * Satırları Türkçe Excel'in doğrudan açabileceği CSV metnine çevirir: BOM, ";" ayraç, CRLF, her hücre tırnaklı.
+ * Formül gibi başlayan hücrenin başına tek tırnak konur; böylece dosyayı açan kişinin Excel'i, başkasının yazdığı bir
+ * adı ya da notu formül olarak çalıştırmaz. (Excel dosyasında gerek yoktur: xlsx.ts hücreleri metin olarak yazar.)
+ */
+export function writeCsv(rows: string[][]): string {
+  const cell = (v: string) => `"${(FORMULA_START.test(v) ? `'${v}` : v).replaceAll('"', '""')}"`;
+  return "\uFEFF" + rows.map((r) => r.map(cell).join(";")).join("\r\n");
+}

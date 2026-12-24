@@ -9,6 +9,7 @@ import type { Member, MemberRole } from "@/data/types";
 import { PageHeader } from "@/components/shell/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -22,7 +23,7 @@ import { useToast } from "@/components/ui/toast";
 import { OpenDecision } from "@/components/domain/open-decision";
 import { relativeTime } from "@/lib/dates";
 import { formatDayMonth, maskEmail, matchesSearch, trCollator } from "@/lib/format";
-import { coachOptions, ReauthNote } from "./shared";
+import { ReauthNote, coachLoad, transferOptions } from "./shared";
 
 type Filter = "all" | "coach" | "admin" | "staff" | "suspended";
 const ROLE_TONE: Record<MemberRole, BadgeTone> = { owner: "org", admin: "primary", coach: "coach", staff: "neutral" };
@@ -412,10 +413,37 @@ export function InviteMemberDialog({ open, onOpenChange }: { open: boolean; onOp
   );
 }
 
+/**
+ * Koçluktan ayrılan üyenin öğrencileri için devir adımı. Rol değişikliği ve kurumdan çıkarma aynı adımı kullanır;
+ * yeni koç seçilmeden ikisi de tamamlanamaz. Aynı kural reducer'da da vardır.
+ */
+function TransferStep({ member, count, target, onTarget }: { member: Member; count: number; target: string; onTarget: (v: string) => void }) {
+  const { state } = useStore();
+  const options = transferOptions(state, count, [member.id]);
+  if (!options.length)
+    return (
+      <Banner tone="warning" title="Öğrencileri devralacak koç yok">
+        {count} öğrencinin ilişkisi bu koçta. Önce kuruma bir koç davet edin ya da askıdaki bir koçu etkinleştirin.
+      </Banner>
+    );
+  return (
+    <>
+      <p className="text-sm text-fg-secondary">{count} öğrencinin ilişkisi bu koçta. Devam etmek için yeni koçu seçin.</p>
+      <Field label="Öğrencileri devralacak koç" required>
+        {(a) => <Select {...a} value={target} onValueChange={onTarget} options={options} placeholder="Koç seç" />}
+      </Field>
+      <p className="text-meta text-fg-muted">İlişkiler ve öğrencilerin paylaşım izinleri aynı kalır; yalnızca koç ataması değişir. Yeni koç, eski koçla yapılan mesajları göremez. Öğrencilere bildirim gider.</p>
+    </>
+  );
+}
+
 function RoleDialog({ member, onClose }: { member: Member; onClose: () => void }) {
-  const { dispatch } = useStore();
+  const { state, dispatch } = useStore();
   const toast = useToast();
   const [role, setRole] = useState<MemberRole>(member.role);
+  const [target, setTarget] = useState("");
+  const count = coachLoad(state, member.id);
+  const needsTransfer = role !== "coach" && count > 0;
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent
@@ -426,23 +454,21 @@ function RoleDialog({ member, onClose }: { member: Member; onClose: () => void }
               <Button variant="secondary">Vazgeç</Button>
             </DialogClose>
             <Button
-              disabled={role === member.role}
+              disabled={role === member.role || (needsTransfer && !target)}
               onClick={() => {
-                dispatch({ type: "member/role", id: member.id, role });
-                toast({ title: "Rol değiştirildi", description: `${member.name}: ${ROLE_LABEL[role]}`, tone: "success" });
+                dispatch({ type: "member/role", id: member.id, role, transferTo: needsTransfer ? target : undefined });
+                toast({ title: "Rol değiştirildi", description: `${member.name}: ${ROLE_LABEL[role]}.${needsTransfer ? ` ${count} öğrenci devredildi.` : ""}`, tone: "success" });
                 onClose();
               }}
             >
-              Rolü kaydet
+              {needsTransfer ? "Devret ve rolü kaydet" : "Rolü kaydet"}
             </Button>
           </>
         }
       >
         <div className="space-y-4">
           <Field label="Yeni rol">{(a) => <Select {...a} value={role} onValueChange={(v) => setRole(v as MemberRole)} options={ROLE_OPTIONS} />}</Field>
-          {member.role === "coach" && role !== "coach" && member.studentCount > 0 ? (
-            <p className="rounded-lg bg-warning-bg px-3 py-2 text-meta text-warning">{member.studentCount} öğrencinin ilişkisi bu koçta. Rol değişmeden önce öğrencilerin başka bir koça devredilmesi gerekir.</p>
-          ) : null}
+          {needsTransfer ? <TransferStep member={member} count={count} target={target} onTarget={setTarget} /> : null}
           {mfaRequired(role) && !member.mfa ? <p className="text-meta text-fg-secondary">Bu rol iki aşamalı doğrulama ister; üye kurana dek rolü kullanamaz.</p> : null}
           <ReauthNote />
         </div>
@@ -490,10 +516,9 @@ function SuspendDialog({ member, onClose }: { member: Member; onClose: () => voi
 function RemoveDialog({ member, onClose }: { member: Member; onClose: () => void }) {
   const { state, dispatch } = useStore();
   const toast = useToast();
-  const students = state.orgStudents.filter((s) => s.coachId === member.id && s.status !== "ended");
-  const targets = coachOptions(state).filter((o) => o.value !== member.id);
-  const [target, setTarget] = useState(targets[0]?.value ?? "");
-  const needsTransfer = member.role === "coach" && students.length > 0;
+  const [target, setTarget] = useState("");
+  const count = coachLoad(state, member.id);
+  const needsTransfer = count > 0;
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent
@@ -508,9 +533,8 @@ function RemoveDialog({ member, onClose }: { member: Member; onClose: () => void
               variant="danger"
               disabled={needsTransfer && !target}
               onClick={() => {
-                if (needsTransfer) students.forEach((s) => dispatch({ type: "orgStudent/reassign", id: s.id, coachId: target }));
-                dispatch({ type: "member/remove", id: member.id });
-                toast({ title: `${member.name} kurumdan çıkarıldı`, description: needsTransfer ? `${students.length} öğrenci devredildi.` : undefined, tone: "success" });
+                dispatch({ type: "member/remove", id: member.id, transferTo: needsTransfer ? target : undefined });
+                toast({ title: `${member.name} kurumdan çıkarıldı`, description: needsTransfer ? `${count} öğrenci devredildi.` : undefined, tone: "success" });
                 onClose();
               }}
             >
@@ -520,13 +544,7 @@ function RemoveDialog({ member, onClose }: { member: Member; onClose: () => void
         }
       >
         <div className="space-y-4">
-          {needsTransfer ? (
-            <>
-              <p className="text-sm text-fg-secondary">{students.length} öğrencinin ilişkisi bu koçta. Çıkarmadan önce yeni koçu seçin.</p>
-              <Field label="Öğrencileri devralacak koç">{(a) => <Select {...a} value={target} onValueChange={setTarget} options={targets} />}</Field>
-              <p className="text-meta text-fg-muted">İlişkiler ve öğrencilerin paylaşım izinleri aynı kalır; yalnızca koç ataması değişir. Yeni koç, eski koçla yapılan mesajları göremez. Öğrencilere bildirim gider.</p>
-            </>
-          ) : null}
+          {needsTransfer ? <TransferStep member={member} count={count} target={target} onTarget={setTarget} /> : null}
           <ReauthNote />
         </div>
       </DialogContent>

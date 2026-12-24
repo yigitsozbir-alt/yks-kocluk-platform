@@ -19,7 +19,6 @@ import { ProgressBar } from "@/components/ui/progress";
 import { RadioCards } from "@/components/ui/radio-cards";
 import { Segmented } from "@/components/ui/segmented";
 import { useToast } from "@/components/ui/toast";
-import { OpenDecision } from "@/components/domain/open-decision";
 import { SubjectIcon } from "@/components/domain/subject";
 import { cn } from "@/lib/cn";
 import { TYPE } from "@/lib/typography";
@@ -158,13 +157,9 @@ export function Onboarding() {
           </legend>
           <RadioCards label="Alan" value={field} onValueChange={(v) => { setField(v); setErr1((e) => ({ ...e, field: undefined })); }} options={FIELDS} />
           {err1.field ? <p className="mt-1.5 text-sm text-danger" role="alert">{err1.field}</p> : null}
-          <p className="mt-2 text-meta text-fg-muted">
-            Yalnızca TYT’ye hazırlananlar için ayrı bir seçenek olup olmayacağı henüz belli değil. <OpenDecision code="J1" note="TYT_ONLY alan seçeneği belgelerde öneri olarak duruyor; tarih yok." />
-          </p>
+          <p className="mt-2 text-meta text-fg-muted">Yalnızca TYT’ye hazırlanıyorsan sana en yakın alanı seç; sonra Akademik profil ekranından değiştirebilirsin.</p>
         </fieldset>
-        <p className="text-meta text-fg-muted">
-          Okulunu ve T.C. kimlik numaranı sormuyoruz. Şehrin isteğe bağlı olarak sorulup sorulmayacağı açık karar. <OpenDecision code="Q-13" note="Şehir/okul gibi demografik alanların toplanıp toplanmayacağı M4 öncesi kararlaştırılacak." />
-        </p>
+        <p className="text-meta text-fg-muted">Okulunu, şehrini ve T.C. kimlik numaranı sormuyoruz.</p>
       </div>
     );
   else if (step === 1)
@@ -249,7 +244,7 @@ export function Onboarding() {
             </li>
           ))}
         </ul>
-        <p className="pt-2 text-meta text-fg-muted">Öz değerlendirme yalnızca senin içindir; bir koçla çalışırsan bunu ancak Temel profil paylaşımıyla görür.</p>
+        <p className="pt-2 text-meta text-fg-muted">Öz değerlendirme yalnızca senin içindir; koçun görmez.</p>
       </div>
     );
   else if (step === 4)

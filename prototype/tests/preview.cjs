@@ -1,6 +1,7 @@
 // Önizleme hazırlığı (P1) denetimleri:
 //   1. Önizleme şeridi her adreste, üç genişlikte: tek tane, en üstte, örtülmemiş, taşmıyor, odaklanabilir öğe içermiyor.
-//   2. Her adres arama motorlarına kapalı (`noindex` etiketi). STATIK=1 ise yanıt başlığı da (X-Robots-Tag) aranır.
+//   2. Her adres arama motorlarına kapalı (`noindex` etiketi). STATIK=1 ise yanıt başlıkları da aranır: X-Robots-Tag,
+//      Permissions-Policy ve CSP. Hiçbir adres CSP'ye aykırı kaynak yüklemez.
 //   3. Koç öğrenci ayrıntısında `?sekme=` artık istemcide okunuyor: doğrudan adresle ve uygulama içi bağlantıyla doğru sekme açılır.
 //   4. Herkese açık sayfalarda mobil menü, üst çubuğun hemen altından başlar (sayfa başında ve kaydırıldıktan sonra).
 //   5. Hiçbir istek 400 ve üzeri durumla dönmez (bilerek açılan /olmayan-sayfa dışında); uygulama içi geçiş tam sayfa yenilemesi yapmaz.
@@ -31,6 +32,11 @@ const norm = (u) => new URL(u).pathname.replace(/\/$/, "") || "/";
   // --- 1, 2, 5: şerit ve noindex ---------------------------------------------------------------
   for (const width of WIDTHS) {
     const ctx = await browser.newContext(contextOptions({ viewport: { width, height: width < 800 ? 844 : 900 }, colorScheme: "light", deviceScaleFactor: 1 }));
+    // CSP aykırılıkları (raporlama kipinde de olay üretir): yükleme sırasında kaçmasın diye sayfa betiklerinden önce dinlenir.
+    await ctx.addInitScript(() => {
+      window.__csp = [];
+      document.addEventListener("securitypolicyviolation", (e) => window.__csp.push(`${e.effectiveDirective} ${e.blockedURI}`));
+    });
     const page = await ctx.newPage();
     let current = "";
     page.on("response", (r) => {
@@ -71,10 +77,12 @@ const norm = (u) => new URL(u).pathname.replace(/\/$/, "") || "/";
           role: el.getAttribute("role"),
           label: el.getAttribute("aria-label"),
           robots: robots ? robots.getAttribute("content") : null,
+          csp: [...new Set(window.__csp)],
         };
       }, TEXT);
       const tag = `${r} @${width}`;
-      const header = resp ? resp.headers()["x-robots-tag"] || null : null;
+      const headers = resp ? resp.headers() : {};
+      const header = headers["x-robots-tag"] || null;
       rows.push({ route: r, width, status: resp ? resp.status() : null, header, scrolledOnLoad, ...info });
       if (info.count !== 1) {
         fails.push(`${tag}: şerit sayısı ${info.count} (1 olmalı)`);
@@ -90,6 +98,9 @@ const norm = (u) => new URL(u).pathname.replace(/\/$/, "") || "/";
       if (info.role !== "note" || !info.label) fails.push(`${tag}: şeridin rolü/adı eksik (role=${info.role}, aria-label=${info.label})`);
       if (!info.robots || !/noindex/.test(info.robots)) fails.push(`${tag}: noindex etiketi yok (robots="${info.robots}")`);
       if (STATIK && (!header || !/noindex/.test(header))) fails.push(`${tag}: X-Robots-Tag başlığı yok (statik çıktı)`);
+      if (STATIK && !/camera=\(\)/.test(headers["permissions-policy"] || "")) fails.push(`${tag}: Permissions-Policy başlığı yok (statik çıktı)`);
+      if (STATIK && !/default-src 'self'/.test(headers["content-security-policy-report-only"] || headers["content-security-policy"] || "")) fails.push(`${tag}: CSP başlığı yok (statik çıktı)`);
+      if (info.csp.length) fails.push(`${tag}: CSP'ye aykırı ${info.csp.length} kaynak: ${info.csp.slice(0, 3).join(", ")}`);
       if (STATIK && r === NOT_FOUND && resp.status() !== 404) fails.push(`${tag}: durum ${resp.status()} (404 olmalı)`);
     }
     await ctx.close();

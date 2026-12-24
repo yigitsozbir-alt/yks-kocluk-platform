@@ -4,7 +4,7 @@ import Link from "next/link";
 import { memo, startTransition, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, CalendarClock, Info, ListChecks, MessageCircle, NotebookPen, Plus } from "lucide-react";
 import { useStore } from "@/state/store";
-import { CURRENT_WEEK, completionRatio, doneCount, dueSoFar, plannedMinutes, solvedQuestions, studyMinutes, tasksInWeek, tasksOnDay, unreadCount } from "@/state/selectors";
+import { CURRENT_WEEK, completionRatio, doneCount, dueSoFar, plannedMinutes, sharedNotes, solvedQuestions, studyMinutes, tasksInWeek, tasksOnDay, unreadCount } from "@/state/selectors";
 import { DEMO_TODAY, diffDays, greeting, relativeDay, weekDays } from "@/lib/dates";
 import { formatDateLong, formatDayMonth, formatDuration, formatInt, formatPercent, formatTime, formatWeekday, formatWeekdayShort } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -112,7 +112,7 @@ function CoachMessageCard() {
   const thread = state.threads.find((t) => t.id === "th-elif");
   const unread = thread ? unreadCount(thread, "student") : 0;
   const lastCoach = thread ? [...thread.messages].reverse().find((m) => m.from === "coach") : undefined;
-  const note = state.notes.find((n) => n.studentId === "elif" && n.visibility === "shared");
+  const note = sharedNotes(state, "elif")[0];
   if (unread && lastCoach) {
     return (
       <Card className="border-l-[3px] border-l-ctx-coach">

@@ -738,3 +738,76 @@ Pencere başlığı 390 px'te 148 → 103 px, alt bölüm 166 → 130–152 px. 
 - **Hareket:** yeni animasyon yok.
 - **Performans:** satır listesi ayrı bir bileşende 40'ar satır olarak çizilir. Sütun seçimi değişince yalnızca satır listesi yenilenir; üstteki seçim kutuları yerinde kalır. Belirsiz sütunu "Kullanma" yapınca ana iş parçacığındaki en uzun görev 390 px'te 517 ms idi; son derlemede `odev` testinde 442 ms, ayrı ölçümde 180–238 ms (4× CPU yavaşlatma, sınır 500 ms). Kabul aşamasında 109 tekrarlı ölçüm: en uzun görev çoğunlukla seçimin uygulanmasında değil, açılır listenin açılışında oluşur (belgenin tamamında bir stil hesabı). Testin kendi koşulunda (390 px, ısınmış) son derlemede 25 koşunun 4'ü 500 ms'yi geçti; sınır her zaman tutmuyor. Bölünmez boşluk neden değil. Kod değişmedi; açılır liste bileşenini ya da önizlemenin çizimini değiştirmek onay ister.
 - **Sayı ile birimi aynı satırda (16 Aralık, kabul aşaması):** telefonda sayım satırında ve sonuç cümlesinde sayı satır sonunda, birimi sonraki satırda kalıyordu ("…, 3 / satır atlandı", "8 / satır seçim beklediği…"). Ölçüm (eski derleme): 320, 375, 390, 430 ve 1440 px; 13 dosya × 2 hafta. Sayım satırında 375, 390 ve 430 px'te, sonuç cümlesinde 1440 px'te bile görüldü. Sayı okunurken birimiyle birlikte okunmadığı için düzeltildi: `program-file.tsx`'te sayı ile birimi arasına bölünmez boşluk (sayım satırı, sonuç cümlesi, "eski koç görevi kaldırılır" satırı, "satır atlandı" başlığı, süre birimi satırı ve bildirim metni). Metin, düzen, renk ve bileşen değişmedi. `tests/odev-kabul.cjs` bunu her profilde denetler.
+
+## 22. Yetki, gizlilik ve kurum düzeltmeleri (24 Aralık 2026)
+
+Önceki denetimde çıkan öncelikli hataların düzeltmesi. **Yeni renk, yazı tipi, token ya da bileşen varyantı eklenmedi;** mevcut `Dialog`, `Field`, `Select`, `RadioCards`, `Banner`, `Textarea` ve `EmptyState` kullanıldı. **Yayın yapılmadı.**
+
+Prototipte sunucu yoktur: bu kurallar ekranların doğru davranmasını sağlar, gerçek koruma değildir. Gerçek üründe aynı kurallar sunucuda uygulanır.
+
+### 22.1 Kim, neyi görür?
+
+Kuralların hepsi tek tablodadır: `src/state/access.ts`. Ekranlar ve durum deposu "görebilir mi?" sorusunu yalnızca oradan sorar; paylaşım ayarını kendisi okuyan kod ESLint'te hata verir. Tabloda yazmayan her şey yasaktır.
+
+| Kişi | Koşul | Görebildiği ve yapabildiği |
+|---|---|---|
+| Öğrenci | — | Kendi verisinin hepsi. Biten koçluğun yazışmasını okur, yeni mesaj yazamaz |
+| Koç | Koçluk sürüyor | Yalnızca öğrencinin açık tuttuğu bilgiler |
+| Koç | Veli onayı ya da koltuk bekleniyor | Yalnızca öğrencinin adı ve neden beklediği. Profil, plan, ilerleme, deneme ve mesajlar kapalı |
+| Koç | Koçluk bitti | Hepsi hemen kapanır; eski mesajlar da. Öğrencinin sayfası açılmaz |
+| Veli, kurum yöneticisi | — | Öğrencinin tek tek kayıtlarına bu yoldan ulaşamaz; kendi ekranları özet gösterir |
+
+### 22.2 Ekranlarda ne değişti
+
+| Yer | Ne değişti | Neden |
+|---|---|---|
+| Koç → Mesajlar | Okuma izni olmayan sohbet listede kalır ama önizleme, saat ve okunmamış sayısı yazmaz. Açılınca nedeni görünür: "Koçluk henüz başlamadı", mesajlaşma kapalı ya da veli onayı bekliyor | Koç, izni olmayan mesajın başını listede okuyabiliyordu |
+| Koç → Öğrenciler, veli onayı bekleyen öğrenci | Kartta, önizlemede, tabloda, aramada, sıralamada, duyuruda ve öğrenci sayfasında yalnızca adı ve neden beklediği yazar. Öğrencinin seçtiği paylaşımlar listelenir, yanında ne zaman geçerli olacağı yazar | Sınıf, alan, hedef ve “18 yaş altı” bilgisi onaydan önce okunabiliyordu |
+| Koç → Mesajlar, sohbet | Koçun yanıtı her zaman en sonda durur ve sohbet okunmuş kalır | Bazı örnek sohbetlerde son mesajın saati prototipin sabit saatinden ileridir. Koç bunlara yanıt yazınca sayfa boşta bile çalışıyor, başka ekrana geçilemiyordu |
+| Koç → öğrenci özeti, planı, listesi, dosyadan yükleme ve Excel | "Görev ilerlemesi" kapalıysa durum, sonuç, süre, görev notu ve son etkinlik hiçbir yerde görünmez; listedeki “Dikkat” sütunu da “Kapalı” yazar. Plan sekmesinde tek cümle: "İlerleme paylaşımı kapalı: görevlerin durumunu göremezsin, öğrencinin kayıt girdiği görevler kilitlidir." | Kapatılan bilgi başka ekranlardan okunabiliyordu |
+| Öğrenci → Gizlilik ve veri, kapatma penceresi | Görev ilerlemesi kapatılırken şu da yazar: "İşaretlediğin ya da not yazdığın görevler onda yalnızca “kilitli” görünür; ne girdiğini göremez." | Öğrenci koçta neyin kalacağını önceden bilir |
+| Öğrenci → Gizlilik ve veri, “Koçun deneme girmesi” | Kendi metinleri var: “artık senin adına deneme giremez”. Bekleyen istek geri çekilince “İstek geri çekildi” yazar | Bu ayar bilgi paylaşımı değil, izindir; “bu bilgiyi artık göremez” demek yanlıştı |
+| Öğrenci → Koçlarım, Gizlilik ve veri, onay bekleyen koçluk | “Koçluk başlayınca görebilecekleri” ve “… tarihinde istendi” yazar. Koçluk, velinin onayladığı gün başlar | “Koçun görebildikleri” ve “… tarihinden beri” yazıyordu; koçluk daha başlamamıştı |
+| Davet sayfası ve ana sayfa | Veli onayına kadar koçun yalnızca öğrencinin adını (davette: ve onay beklediğini) gördüğü yazar | “Hiçbir şey göremez” yazıyordu; koç adı görüyordu |
+| Öğrenci → Denemeler | “Geri al” denemeyi listede eski yerine koyar | Geri alınan deneme aynı gündekilerin sırasını değiştiriyordu |
+| Veli → Onaylar | Koçluk isteği reddedilirken sonucu yazar: “Reddederseniz bu koçluk başlamaz”. O koçluğa bağlı öteki istekler de kalkar. Öğrencinin geri çektiği istek geçmişte “Öğrenci geri çekti” diye durur | Pencere “koçluk ilişkisi değişmez” diyordu; geri çekilen istek “Reddettiniz” görünüyordu |
+| Koç → öğrenci → deneme ayrıntısı | “Kaynak: Öğrenci girdi” ya da “Koç girdi” | Koça da “Sen girdin” yazıyordu |
+| Koç asistanı (tasarım önizlemesi) | Örnek metin belirli bir öğrenciyi anlatmaz; sayıların örnek olduğu yazar | Örnek öğrencinin adı ve sayıları, paylaşım kapalıyken de görünüyordu |
+| Sohbetler, koç notları, davetler, kurumdaki “Son etkinlik” | Gerçek zamana göre sıralanır | Saatler yazı olarak karşılaştırılıyordu; farklı biçimde yazılmış iki saatin sırası karışabiliyordu |
+| Öğrenci → Bugün | Koç notu kartında her zaman en yeni paylaşılan not durur | Sıra, notun tarihine değil listeye eklendiği yere bağlıydı |
+| Koç → öğrenci → Denemeler | "Önceki denemeler" kapalıysa koçluk başlamadan önceki denemeler görünmez, koç o günlere deneme giremez | Ayar vardı, etkisi yoktu |
+| Koç → öğrenci → Notlar | Her notta "Düzelt": metin ve kimin göreceği değişir | Yanlış yazılan ya da yanlışlıkla paylaşılan not düzeltilebilir |
+| Kurum → Üyeler ve roller | Öğrencisi olan koçun rolünü değiştirirken ya da koçu çıkarırken yeni koç aynı pencerede seçilir: "Devret ve rolü kaydet", "Devret ve çıkar". Koçun yanıt bekleyen öğrenci davetleri de yeni koça geçer ve eski koçun listesinden kalkar | Öğrenciler koçsuz kalıyordu |
+| Kurum → Denetim kaydı | Yalnızca bu kurumun olayları; öğrencinin bağımsız koçuyla yaptığı değişiklikler görünmez. Paylaşım adları okunur ("Görev ilerlemesi") | Bir öğrencinin kurum dışındaki koçluğu kurumun kaydına yazılıyordu |
+| Kurum → Genel bakış, telefon | “Son olaylar” kartındaki uzun metin sayfayı yana taşırmaz | Paylaşım adları okunur yazılınca metin uzadı ve kart ekrandan taştı; tam taramada yakalandı |
+| Kurum → Genel bakış, Öğrenciler | Kaç koç için öğrenci sınırı belirlendiği, iki aşamalı doğrulaması eksik üyenin kendi rolü ve listede hangi bilgilerin göründüğü doğru yazar | Sınır girilmişken “belirlenmedi”, yöneticiye “koç rolüne giriş yapamaz” yazıyordu; sınıf ve alan listede olduğu hâlde açıklamada yoktu |
+| Kurum → Raporlar | Küçük grubun yanında, onu çıkarma işlemiyle ele verecek grup da gizlenir. İkisi aynı metni taşır: "Gizlendi: bu grup ya da bağlantılı bir grup çok küçük" | Gizli grubun sayısı toplamdan bulunabiliyordu |
+| Kayıt | "Kullanım koşulları" bağlantılı ve okunabilir (örnek metin, `/kullanim-kosullari`). Aydınlatma metni ile koşulların sürümü ve onay zamanı kayda geçer; hesap sayfasında görünür. Koşulların kutusu öğrenci, koç, kurum ve veli kaydında vardır | Kutu, okunamayan bir metne onay istiyordu |
+| Kayıt, 14 yaşından küçük | "Şimdilik hesap açamazsın" ekranı: seçilen tarih saklanmaz, geri dönüp düzeltilebilir | Eski ekran çocuğu veli kaydına gönderiyordu; veli kaydı da çocuğun davetini istediği için yol tıkanıyordu |
+| Hesap sayfaları | İki aşamalı doğrulama koç hesabında da "Açık (zorunlu)" yazar; adı her yerde "iki aşamalı" | Koçun hesap sayfası "kurumunuz zorunlu tutabilir" diyordu, giriş ekranı ise koçtan her zaman istiyordu |
+| Hata ekranı | Neyin durduğunu, neyin silinmiş olabileceğini ve sayfayı yenilememek gerektiğini söyler | Eski metin "sayfayı yenile" diyordu; prototipte yenilemek bütün değişiklikleri siler |
+| Kurum → CSV indirme | Hücreler Excel'de formül olarak çalışmaz; içinde noktalı virgül ya da satır sonu olan metin sütunları bozmaz | Başkasının yazdığı bir ad, dosyayı açan kişinin Excel'inde formül olarak çalışabilirdi |
+
+### 22.3 Ürün sahibinin onayını bekleyen seçimler
+
+- **Kapalı ilerlemede görev kilidi:** öğrencinin kayıt girdiği görev koçta "kilitli" görünür. Böylece koç o görevde bir kayıt olduğunu anlar, ama ne olduğunu göremez. Diğer yol, koçun düzenlemesine izin verip öğrencinin kaydını riske atmaktı.
+- **Eski koç ve mesajlar:** koçluk bitince koç eski mesajları okuyamaz. Kesin kural açık karardır; daha kapalı olan seçildi.
+- **Koçu askıya alma:** acil bir önlem olduğu için devir beklemez; öğrenciler “Devir bekleyenler” listesine düşer ve orada koçsuz durur. Rol değiştirme ve çıkarma ise devir olmadan yapılamaz.
+- **Veli onayı bekleyen öğrenci:** koç adını ve “Veli onayı bekleniyor” yazısını görür; bu yazı öğrencinin 18 yaşından küçük olduğunu dolaylı olarak söyler.
+- **Kurum raporunda gizleme yöntemi:** en az 5 öğrenci ve "görünen sayılardan küçük grup hesaplanamaz" kuralı. Yöntem yalnızca aynı anda görünen sayıları kapsar; raporun iki ayrı günkü hâlini karşılaştırmaya karşı koruma sağlamaz. Kurum aşamasından önce kesinleşmeli.
+- **Not etiketi:** özel notun adı "Özel", açıklaması "Öğrenci görmez." Kurum yöneticisinin özel notları görüp görmeyeceği hâlâ açık karar (Q-09).
+
+### 22.4 Derleme ve başlıklar
+
+- **Ekip sayfaları:** `YAYIN=1` ile derlenince `/tasarim` sayfaları, onlara giden bağlantılar, altbilgideki "Prototip" sütunu ve "Açık karar" rozetleri yapıya girmez. Bu sayfalar `page.ekip.tsx` adını taşır. `npm run yayin:denetim` bunu ayrı bir kopyada derleyip denetler. Diğer derlemelerde her şey eskisi gibi görünür.
+- **Statik önizlemenin başlıkları:** kamera, mikrofon ve konum kapalı (`Permissions-Policy`). İçerik güvenliği politikası (CSP) yalnızca raporlama kipinde ve satır içi betiğe izin verir; sayfaların erken betikleri satır içidir. Sıkı hâli sunucuyla birlikte gelir.
+
+### 22.5 Bilinen sınırlar
+
+- Kayıttaki "Ürün haberleri e-postayla gelsin" kutusu ayarlardan kapatılabileceğini yazar; hesap sayfasında böyle bir ayar henüz yok.
+- Koçluk bitince koçun atadığı görevler öğrencide hâlâ kilitli görünür. Bitirme penceresi kilidin kalkacağını söyler; koçun da koçluğu bitirebilmesiyle birlikte düzeltilecek.
+- Öğrenci formunda hedefler için “koçun da görür” yazar; koç ekranları örnek öğrencinin hedefini kendi verisinden okuduğu için değişiklik oraya yansımaz.
+- Koç devri, öğrencinin kendi ekranındaki koç adını değiştirmez; kurum ve öğrenci örnek verisi ayrıdır.
+- Şunlar denetim kaydına henüz yazılmaz: askıya alma, koltuk değişikliği, davetin yenilenmesi ve iptali, şablonlar, CSV indirme, koçluğun bitmesi ve koç değişikliği isteği.
+- Kullanım koşulları ve aydınlatma metni örnektir; gerçek kayıt, avukatın onayladığı metinler gelmeden açılmaz.
+- Yalnızca Chromium'da denendi; gerçek iPhone Safari'de denenmedi.

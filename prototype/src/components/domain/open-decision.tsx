@@ -4,17 +4,19 @@ import { usePathname } from "next/navigation";
 import { CircleDashed } from "lucide-react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
+import { EKIP } from "@/lib/ekip";
 
 /**
  * Faz 1.3 — ürün sahibi kararı: "Açık karar" rozetleri yalnızca yönetim ekranlarında (koç, kurum) ve
  * kurum içi test ekranlarında (`/tasarim`) görünür. Öğrenci ve veli deneyiminde — panelleri, herkese açık
  * sayfalar ve kayıt/giriş/davet akışları dahil — gösterilmez. Kural `tests/open-decisions.cjs` ile denetlenir.
+ * Yayın derlemesinde hiçbir ekranda gösterilmez (src/lib/ekip.ts).
  * Not: "use client" modülü olduğu için buradan bileşen dışında bir şey dışa aktarılmaz (Faz 1.2.1, #418 dersi).
  */
 const VISIBLE_SECTIONS = ["/koc", "/kurum", "/tasarim"];
 
 function visibleOn(pathname: string | null): boolean {
-  if (!pathname) return false;
+  if (!EKIP || !pathname) return false;
   return VISIBLE_SECTIONS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 

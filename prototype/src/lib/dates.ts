@@ -35,6 +35,10 @@ export function diffDays(a: string, b: string): number {
 export function daysSince(iso: string, now: Date = DEMO_NOW): number {
   return diffDays(isoDay(now), isoDay(new Date(iso)));
 }
+/** Yeniden eskiye sıralar. Metin karşılaştırması olmaz: "…+03:00" ile "…Z" aynı anı farklı yazar. Zamanı olmayan en sonda durur. */
+export function newestFirst(a: string | undefined, b: string | undefined): number {
+  return (Date.parse(b ?? "") || 0) - (Date.parse(a ?? "") || 0);
+}
 export function relativeDay(day: string, today: string = DEMO_TODAY): string {
   const d = diffDays(day, today);
   if (d === 0) return "Bugün";

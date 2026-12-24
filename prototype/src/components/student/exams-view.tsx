@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { ChartLine, ChevronRight, Plus, Table2, Trash2, TrendingDown, TrendingUp, UserRound } from "lucide-react";
 import { useStore } from "@/state/store";
-import { examsOf, sectionNet } from "@/state/selectors";
+import { DEMO_STUDENT, type Actor } from "@/state/access";
+import { sectionNet, visibleExams } from "@/state/selectors";
 import { EXAM_SECTIONS, EXAM_TYPE_LABEL, calcNet, maxNet, totalNet } from "@/data/exam-defs";
 import type { ExamResult, ExamType } from "@/data/types";
 import { formatDateShort, formatDayMonthShort, formatNet, formatSignedNet, formatDateLong } from "@/lib/format";
@@ -34,12 +35,13 @@ function Delta({ value, suffix }: { value: number | null; suffix?: string }) {
   );
 }
 
-function ExamDetailSheet({ exam, onOpenChange, canDelete = true, readOnlyNote }: { exam: ExamResult | null; onOpenChange: (v: boolean) => void; canDelete?: boolean; readOnlyNote?: string }) {
+function ExamDetailSheet({ exam, onOpenChange, viewer = DEMO_STUDENT, canDelete = true, readOnlyNote }: { exam: ExamResult | null; onOpenChange: (v: boolean) => void; viewer?: Actor; canDelete?: boolean; readOnlyNote?: string }) {
   const { dispatch } = useStore();
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   if (!exam) return null;
   const sections = EXAM_SECTIONS[exam.type];
+  const [student, coach] = viewer.role === "coach" ? ["Öğrenci girdi", "Koç girdi"] : ["Sen girdin", "Koçun girdi"];
   return (
     <Sheet open={!!exam} onOpenChange={onOpenChange}>
       <SheetContent
@@ -91,7 +93,7 @@ function ExamDetailSheet({ exam, onOpenChange, canDelete = true, readOnlyNote }:
           </Table>
           <p className="flex items-center gap-1.5 text-meta text-fg-muted">
             <UserRound className="size-3.5" aria-hidden />
-            Kaynak: {exam.enteredBy === "coach" ? "Koçun girdi (deneme girme izni olduğu dönemde)" : "Sen girdin"}
+            Kaynak: {exam.enteredBy === "coach" ? `${coach} (deneme girme izni olduğu dönemde)` : student}
           </p>
           {readOnlyNote ? <p className="text-meta text-fg-muted">{readOnlyNote}</p> : null}
         </div>
@@ -108,11 +110,11 @@ function ExamDetailSheet({ exam, onOpenChange, canDelete = true, readOnlyNote }:
                 <Button
                   variant="danger"
                   onClick={() => {
-                    const prev = exam;
-                    dispatch({ type: "exam/delete", id: exam.id });
+                    const { id } = exam;
+                    dispatch({ type: "exam/delete", id });
                     setConfirm(false);
                     onOpenChange(false);
-                    toast({ title: "Deneme silindi", tone: "info", action: { label: "Geri al", onClick: () => dispatch({ type: "exam/add", exam: prev }) } });
+                    toast({ title: "Deneme silindi", tone: "info", action: { label: "Geri al", onClick: () => dispatch({ type: "exam/restore", id }) } });
                   }}
                 >
                   Sil
@@ -126,10 +128,11 @@ function ExamDetailSheet({ exam, onOpenChange, canDelete = true, readOnlyNote }:
   );
 }
 
-export function ExamTypePanel({ type, studentId, onAdd, onOpen }: { type: ExamType; studentId: string; onAdd?: () => void; onOpen: (e: ExamResult) => void }) {
+/** Bir sınav türünün denemeleri. Koç da aynı paneli görür; yalnızca görebildiği denemelerle (`viewer`). */
+export function ExamTypePanel({ type, studentId, viewer = DEMO_STUDENT, onAdd, onOpen }: { type: ExamType; studentId: string; viewer?: Actor; onAdd?: () => void; onOpen: (e: ExamResult) => void }) {
   const { state } = useStore();
   const [mode, setMode] = useState<"chart" | "table">("chart");
-  const list = examsOf(state, studentId, type);
+  const list = visibleExams(state, viewer, studentId, type);
   const sections = EXAM_SECTIONS[type];
   const totals = list.map((e) => totalNet(e.sections));
   const last = list[list.length - 1];
@@ -146,8 +149,8 @@ export function ExamTypePanel({ type, studentId, onAdd, onOpen }: { type: ExamTy
       <Card>
         <EmptyState
           icon={<ChartLine />}
-          title={`Henüz ${type} denemen yok`}
-          description={type === "YDT" ? "Yabancı dil sınavına giriyorsan YDT denemelerini buraya ekleyebilirsin. Alanın Sayısal olduğu için bu bölüm isteğe bağlıdır." : "İlk denemeni eklediğinde net eğilimin ve ders bazında gelişimin burada görünür."}
+          title={viewer.role === "coach" ? `Henüz ${type} denemesi yok` : `Henüz ${type} denemen yok`}
+          description={viewer.role === "coach" ? `Koçluk süresince girilen ${type} denemeleri burada görünür.` : type === "YDT" ? "Yabancı dil sınavına giriyorsan YDT denemelerini buraya ekleyebilirsin. Alanın Sayısal olduğu için bu bölüm isteğe bağlıdır." : "İlk denemeni eklediğinde net eğilimin ve ders bazında gelişimin burada görünür."}
           action={
             onAdd ? (
               <Button size="sm" onClick={onAdd}>
@@ -320,7 +323,7 @@ export function ExamTypePanel({ type, studentId, onAdd, onOpen }: { type: ExamTy
             ))}
           </ul>
         </Card>
-        {last ? <p className="text-xs text-fg-muted">Son giriş: {last.name}. Puan ve sıralama tahmini R2 kapsamındadır; bu prototipte gösterilmez.</p> : null}
+        {last ? <p className="text-xs text-fg-muted">Son giriş: {last.name}. Puan ve sıralama tahmini bu önizlemede yok.</p> : null}
       </section>
     </div>
   );

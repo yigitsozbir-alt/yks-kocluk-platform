@@ -207,7 +207,7 @@ const ok = (name, cond, extra = "") => results.push({ name, pass: !!cond, extra 
 
   // 9) Otomatik koç ataması, koç tarafı: örnek koçta “Öğrenci arıyorum” açık başlar ve bugün bir öğrenci atanmıştır.
   await page.goto(B + "/koc", { waitUntil: "networkidle" });
-  ok("koç: “Yeni öğrenci atandı” uyarısı", (await page.getByText("Yeni öğrenci atandı").count()) > 0 && (await page.getByText(/Sude Ersoy \(11\. sınıf, Sayısal\) koç istedi/).count()) > 0);
+  ok("koç: “Yeni öğrenci atandı” uyarısı", (await page.getByText("Yeni öğrenci atandı").count()) > 0 && (await page.getByText(/Sude Ersoy koç istedi/).count()) > 0);
   await page.getByRole("button", { name: /^Kapat: Sude Ersoy/ }).click();
   ok("koç: atama uyarısı kapatılır", (await page.getByText("Yeni öğrenci atandı").count()) === 0);
   await page.goto(B + "/koc/davetler", { waitUntil: "networkidle" });

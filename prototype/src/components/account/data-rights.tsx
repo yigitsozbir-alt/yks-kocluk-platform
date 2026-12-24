@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useId, useRef, useState, type ReactNode } from "react";
-import { Download, FileText, ShieldCheck, Trash2 } from "lucide-react";
+import { Download, FileText, ScrollText, ShieldCheck, Trash2 } from "lucide-react";
 import { useStore, type AccountCtx } from "@/state/store";
+import { lastConsent } from "@/state/selectors";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,7 +14,8 @@ import { RadioCards } from "@/components/ui/radio-cards";
 import { useToast } from "@/components/ui/toast";
 import { OpenDecision } from "@/components/domain/open-decision";
 import { NoticeButton } from "@/components/public/notice";
-import { formatDateLong } from "@/lib/format";
+import { TermsButton } from "@/components/public/terms";
+import { formatDateLong, formatTime } from "@/lib/format";
 
 /*
  * Denetim 5.6 — veri indirme ve hesap silme, dört rolün hepsinde (PRD J14, FR-AUTH-07; pilot kapsamında).
@@ -124,7 +126,7 @@ const isFormal = (ctx: AccountCtx) => ctx === "guardian" || ctx === "org";
 function StepUpNote({ formal }: { formal: boolean }) {
   return (
     <p className="text-meta text-fg-muted">
-      Gerçek üründe bu işlem {formal ? "parolanızı" : "parolanı"} yeniden sorar (iki adımlı doğrulama açıksa onu da). Prototipte bu adım atlanır.
+      Gerçek üründe bu işlem {formal ? "parolanızı" : "parolanı"} yeniden sorar (iki aşamalı doğrulama açıksa onu da). Prototipte bu adım atlanır.
     </p>
   );
 }
@@ -149,8 +151,20 @@ function Row({ icon, title, description, badge, action, id }: { icon: ReactNode;
   );
 }
 
+/** Kayıtta verilen onayın tarihi ve metnin sürümü. Kayıt ekranından geçmemiş örnek hesaplarda bir şey yazmaz. */
+function ConsentNote({ ctx, purpose, label }: { ctx: AccountCtx; purpose: "privacy_notice_ack" | "terms_acceptance"; label: string }) {
+  const { state } = useStore();
+  const consent = lastConsent(state, ctx, purpose);
+  if (!consent) return null;
+  return (
+    <span className="block" data-consent={purpose}>
+      {label}: {formatDateLong(consent.at)} {formatTime(consent.at)}. Sürüm: {consent.version}.
+    </span>
+  );
+}
+
 /**
- * "Gizlilik ve veri" satırları: aydınlatma metni, veri indirme, hesap silme.
+ * "Gizlilik ve veri" satırları: aydınlatma metni, kullanım koşulları, veri indirme, hesap silme.
  * `linkOnly`: işlemlerin kendisi başka sayfadaysa (öğrencide /ogrenci/gizlilik) yalnızca oraya giden satırı gösterir.
  */
 export function DataRightsList({ ctx, linkOnly }: { ctx: AccountCtx; linkOnly?: { href: string; title: string; description: string; label: string } }) {
@@ -161,12 +175,28 @@ export function DataRightsList({ ctx, linkOnly }: { ctx: AccountCtx; linkOnly?: 
       <Row
         icon={<FileText />}
         title="Aydınlatma metni"
-        description={formal ? "Hangi verinizi neden işlediğimizin özeti (örnek metin)." : "Hangi verini neden işlediğimizin özeti (örnek metin)."}
+        description={
+          <>
+            {formal ? "Hangi verinizi neden işlediğimizin özeti (örnek metin)." : "Hangi verini neden işlediğimizin özeti (örnek metin)."}
+            <ConsentNote ctx={ctx} purpose="privacy_notice_ack" label="Okundu" />
+          </>
+        }
         action={
           <NoticeButton audience={ctx === "student" ? "student" : "formal"} appearance="button">
             Aydınlatma metnini oku
           </NoticeButton>
         }
+      />
+      <Row
+        icon={<ScrollText />}
+        title="Kullanım koşulları"
+        description={
+          <>
+            Hizmetin hangi koşullarla kullanıldığı (örnek metin).
+            <ConsentNote ctx={ctx} purpose="terms_acceptance" label="Kabul edildi" />
+          </>
+        }
+        action={<TermsButton />}
       />
       {linkOnly ? (
         <Row

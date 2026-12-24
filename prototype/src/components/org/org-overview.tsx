@@ -4,7 +4,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, Armchair, GraduationCap, Hourglass, ShieldAlert, Users } from "lucide-react";
 import { useStore } from "@/state/store";
-import { AUDIT_CATEGORY_LABEL } from "@/data/org";
+import { auditOf } from "@/state/selectors";
+import { ORG_KAVSAK } from "@/data/elif";
+import { AUDIT_CATEGORY_LABEL, ROLE_LABEL } from "@/data/org";
 import { PageHeader } from "@/components/shell/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Banner } from "@/components/ui/banner";
@@ -15,7 +17,7 @@ import { ColumnBars, type ColumnDatum } from "@/components/charts/column-bars";
 import { OpenDecision } from "@/components/domain/open-decision";
 import { relativeTime } from "@/lib/dates";
 import { formatInt } from "@/lib/format";
-import { seatUsage, unassignedStudents } from "./shared";
+import { coachCapacity, seatUsage, unassignedStudents } from "./shared";
 
 /** Kurum genelinde toplu ve isimsiz haftalık eğilim (sentetik). Tek tek öğrenci ayırt edilemez. */
 const WEEKLY_COMPLETION: ColumnDatum[] = [
@@ -49,6 +51,7 @@ export function OrgOverview() {
     .map((c) => ({ c, n: state.orgStudents.filter((s) => s.coachId === c.id && s.status !== "ended").length }))
     .sort((a, b) => b.n - a.n);
   const maxPer = Math.max(1, ...perCoach.map((x) => x.n));
+  const limited = coaches.filter((c) => coachCapacity(state, c.id) !== null).length;
   const suspendedWithStudents = perCoach.filter((x) => x.c.status === "suspended" && x.n > 0);
   const noMfa = state.members.filter((m) => !m.mfa && m.role !== "staff");
   const pendingMembers = state.memberInvitations.filter((i) => i.status === "pending").length;
@@ -139,7 +142,7 @@ export function OrgOverview() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-meta text-fg-muted">Koç başına önerilen üst sınır kurum tarafından belirlenmedi.</p>
+            <p className="mt-4 text-meta text-fg-muted">{limited ? `${coaches.length} koçun ${limited} tanesi için öğrenci sınırı belirlendi.` : "Hiçbir koç için öğrenci sınırı belirlenmedi."}</p>
           </CardBody>
         </Card>
 
@@ -158,7 +161,7 @@ export function OrgOverview() {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Güvenlik" icon={<ShieldAlert />} />
           <CardBody>
@@ -168,7 +171,7 @@ export function OrgOverview() {
                   <li key={m.id} className="flex items-start justify-between gap-3">
                     <span>
                       <span className="font-medium text-fg">{m.name}</span>
-                      <span className="block text-meta text-fg-muted">İki aşamalı doğrulama kurulmadı — koç rolüne giriş yapamaz.</span>
+                      <span className="block text-meta text-fg-muted">İki aşamalı doğrulama kurulmadı — {ROLE_LABEL[m.role].toLocaleLowerCase("tr")} rolüne giriş yapamaz.</span>
                     </span>
                     <Badge tone="warning" size="sm">
                       Eksik
@@ -188,7 +191,7 @@ export function OrgOverview() {
           <CardHeader title="Son olaylar" action={<Link href="/kurum/denetim" className="text-sm font-medium text-link hover:underline">Denetim kaydı</Link>} />
           <CardBody>
             <ul className="divide-y divide-line-subtle">
-              {state.audit.slice(0, 5).map((e) => (
+              {auditOf(state, ORG_KAVSAK.id).slice(0, 5).map((e) => (
                 <li key={e.id} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
                   <span className="min-w-0">
                     <span className="block text-sm text-fg">{e.action}</span>

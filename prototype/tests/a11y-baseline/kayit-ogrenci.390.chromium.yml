@@ -18,7 +18,7 @@
     - text: Doğum tarihi
     - combobox "Doğum ayı": Ay
     - combobox "Doğum yılı": Yıl
-    - paragraph: Gün sorulmaz; tam tarihin mi yalnızca ay-yılın mı saklanacağı açık karar.
+    - paragraph: Doğduğun günü sormuyoruz.
   - button "Devam et"
   - text: Hesabın var mı?
   - link "Giriş yap":
@@ -88,7 +88,10 @@
       - listitem:
         - link "Aydınlatma metni":
           - /url: /aydinlatma
-  - paragraph: Faz 1.0 arayüz prototipi · Sentetik veri · Gerçek kimlik doğrulama, ödeme, e-posta veya yapay zekâ bağlantısı yoktur.
+      - listitem:
+        - link "Kullanım koşulları":
+          - /url: /kullanim-kosullari
+  - paragraph: Arayüz prototipi · Sentetik veri · Gerçek kimlik doğrulama, ödeme, e-posta veya yapay zekâ bağlantısı yoktur.
 - region "Notifications (F8)":
   - list
 - alert

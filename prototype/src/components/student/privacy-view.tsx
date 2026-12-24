@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Bot, ChevronRight, Clock, HandHeart, History, Lock } from "lucide-react";
+import { scopeState } from "@/state/access";
 import { useStore } from "@/state/store";
 import { COACHES, ELIF, GUARDIAN_AYSE } from "@/data/elif";
 import { SCOPE_META, SCOPE_ORDER } from "@/data/scopes";
@@ -23,6 +24,9 @@ const ACTOR = "Elif Aksoy (öğrenci)";
 
 type Pending = { rel: Relationship; scope: ScopeKey; next: "on" | "off" } | null;
 
+/** Koça bilgi gösteren bir paylaşım değil, senin adına iş yapma izni: "artık göremez" demek yanlış olurdu. */
+const isTask = (scope: ScopeKey) => scope === "exams.write";
+
 export function PrivacyView() {
   const { state, dispatch } = useStore();
   const toast = useToast();
@@ -33,10 +37,13 @@ export function PrivacyView() {
   const apply = () => {
     if (!pending) return;
     const { rel, scope, next } = pending;
+    const withdrawn = next === "off" && scopeState(rel, scope) === "pending_guardian";
     dispatch({ type: "scope/set", relationshipId: rel.id, scope, value: next, requiresGuardian: ELIF.minor, actor: ACTOR });
     setPending(null);
-    if (next === "off") {
-      toast({ title: `${SCOPE_META[scope].label} kapatıldı`, description: "Koçun bu bilgiyi artık göremez.", tone: "success" });
+    if (withdrawn) {
+      toast({ title: "İstek geri çekildi", description: `“${SCOPE_META[scope].label}” kapalı kalır.`, tone: "success" });
+    } else if (next === "off") {
+      toast({ title: `${SCOPE_META[scope].label} kapatıldı`, description: isTask(scope) ? "Koçun artık senin adına deneme giremez." : "Koçun bu bilgiyi artık göremez.", tone: "success" });
     } else {
       toast({ title: "Veli onayı istendi", description: `${GUARDIAN_AYSE.name} onaylayana kadar paylaşım kapalı kalır (prototip: bildirim gönderilmedi).`, tone: "info" });
     }
@@ -51,12 +58,12 @@ export function PrivacyView() {
           const coach = COACHES[rel.coachId];
           return (
             // İlk koçun bölümü "#paylasim" bağlantılarının hedefidir; ikinci bir koç eklenince kimlik tekrarlanmaz.
-            <Section key={rel.id} id={i === 0 ? "paylasim" : `paylasim-${rel.coachId}`} title={`${coach?.name ?? "Koç"} ile paylaştıkların`} description={`${coach?.orgName ?? ""} · Açmak yeni onay ister; kapatmak hemen geçerli olur.`}>
+            <Section key={rel.id} id={i === 0 ? "paylasim" : `paylasim-${rel.coachId}`} title={`${coach?.name ?? "Koç"} ile paylaştıkların`} description={`${coach?.orgName ?? ""} · ${rel.status === "active" ? "" : "Koçluk başlayınca geçerli olur; o zamana kadar koçun yalnızca adını görür. "}Açmak yeni onay ister; kapatmak hemen geçerli olur.`}>
               <Card>
                 <ul className="divide-y divide-line-subtle">
                   {SCOPE_ORDER.map((k) => {
                     const meta = SCOPE_META[k];
-                    const value = rel.scopes[k];
+                    const value = scopeState(rel, k);
                     const locked = !!meta.required || !!meta.unavailable;
                     return (
                       <li key={k} className="px-4 py-3.5 sm:px-5">
@@ -77,7 +84,7 @@ export function PrivacyView() {
                               </Badge>
                             ) : value === "pending_guardian" ? (
                               <Badge tone="warning" size="sm" icon={<Clock />}>
-                                Veli onayı bekliyor · koç henüz göremez
+                                Veli onayı bekliyor · koç henüz {isTask(k) ? "giremez" : "göremez"}
                               </Badge>
                             ) : k === "history.past_exams" ? (
                               <OpenDecision code="J2" note="İlişki öncesi deneme sonuçlarının varsayılan olarak kapalı kalıp kalmayacağı açık karardır." />
@@ -130,7 +137,7 @@ export function PrivacyView() {
               {history.map((a) => (
                 <li key={a.id} className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
                   <span className="flex-1 text-sm text-fg">
-                    {a.action} · <span className="text-fg-secondary">{SCOPE_META[a.target as ScopeKey]?.label ?? a.target}</span>
+                    {a.action} · <span className="text-fg-secondary">{a.target}</span>
                   </span>
                   <span className="text-meta text-fg-muted">
                     {a.actor} · {relativeTime(a.at)}
@@ -141,7 +148,7 @@ export function PrivacyView() {
           )}
         </Section>
 
-        <Section title="Verilerin" id="veri" description="Aydınlatma metni, verilerini indirme ve hesabını silme.">
+        <Section title="Verilerin" id="veri" description="Aydınlatma metni, kullanım koşulları, verilerini indirme ve hesabını silme.">
           <Card>
             <DataRightsList ctx="student" />
           </Card>
@@ -157,18 +164,21 @@ function ScopeConfirmDialog({ pending, onCancel, onConfirm }: { pending: Pending
   const meta = pending ? SCOPE_META[pending.scope] : undefined;
   const coach = pending ? COACHES[pending.rel.coachId]?.name : "";
   const narrowing = pending?.next === "off";
-  const wasPending = pending ? pending.rel.scopes[pending.scope] === "pending_guardian" : false;
+  const task = !!pending && isTask(pending.scope);
+  const wasPending = pending ? scopeState(pending.rel, pending.scope) === "pending_guardian" : false;
   return (
     <Dialog open={!!pending} onOpenChange={(o) => !o && onCancel()}>
       <DialogContent
         size="sm"
-        title={narrowing ? (wasPending ? "İsteği geri çek" : `${meta?.label} paylaşımını kapat`) : "Velinin onayı gerekiyor"}
+        title={narrowing ? (wasPending ? "İsteği geri çek" : task ? "Deneme girme iznini kapat" : `${meta?.label} paylaşımını kapat`) : "Velinin onayı gerekiyor"}
         description={
           narrowing
             ? wasPending
-              ? "Veliye giden onay isteği iptal edilir; paylaşım kapalı kalır."
-              : `${coach} bu bilgiyi artık göremez. Daha önce gördükleri koçun ekranından kalkar.`
-            : `${meta?.label} paylaşımını açmak için ${GUARDIAN_AYSE.name} adlı veline onay isteği gider. Onaylanana kadar ${coach} bu bilgiyi göremez.`
+              ? `Veliye giden onay isteği iptal edilir; ${task ? "izin" : "paylaşım"} kapalı kalır.`
+              : task
+                ? `${coach} artık senin adına deneme giremez. Girdiği denemeler sende kalır.`
+                : `${coach} bu bilgiyi artık göremez. Daha önce gördükleri koçun ekranından kalkar.${pending?.scope === "progress.read" ? " İşaretlediğin ya da not yazdığın görevler onda yalnızca “kilitli” görünür; ne girdiğini göremez." : ""}`
+            : `${task ? "Bu izni" : `${meta?.label} paylaşımını`} açmak için ${GUARDIAN_AYSE.name} adlı veline onay isteği gider. Onaylanana kadar ${coach} ${task ? "senin adına deneme giremez" : "bu bilgiyi göremez"}.`
         }
         footer={
           <>

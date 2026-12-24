@@ -13,7 +13,7 @@ import { formatDayMonth, formatDuration, formatNet, formatWeekday } from "@/lib/
 import { useStore } from "@/state/store";
 import { SubjectChip } from "@/components/domain/subject";
 import { STATUS_LABEL, taskName } from "@/components/domain/task-row";
-import { coachCanEdit, coachRemoveKind } from "@/state/task-guard";
+import { LOCK_TEXT, coachCanEdit, coachRemoveKind, lockedForCoach } from "@/state/task-guard";
 
 const STATUS_TONE = { bekliyor: "neutral", tamamlandi: "success", kismen: "warning", atlandi: "neutral" } as const;
 const BTN_PHONE = "max-sm:h-control-lg max-sm:min-h-control-lg";
@@ -23,7 +23,7 @@ const BTN_PHONE = "max-sm:h-control-lg max-sm:min-h-control-lg";
  * Öğrencinin kaydı olmayan görev silinir. Kaydı olan görev (kısmen, atlandı ya da notlu) silinmez, plandan kaldırılır:
  * öğrencinin girdiği kayıt korunur ve görev "Plandan kaldırılanlar" listesinden geri alınabilir. Kural: task-guard.
  */
-export function useCoachTaskRemoval(studentName: string): { ask: (t: Task, onDone?: () => void) => void; dialog: ReactNode } {
+export function useCoachTaskRemoval(studentName: string, progress: boolean): { ask: (t: Task, onDone?: () => void) => void; dialog: ReactNode } {
   const { dispatch } = useStore();
   const toast = useToast();
   const [pending, setPending] = useState<{ task: Task; onDone?: () => void } | null>(null);
@@ -39,7 +39,7 @@ export function useCoachTaskRemoval(studentName: string): { ask: (t: Task, onDon
       ? `“${name}” ${studentName} planından kaldırılır. Öğrencinin girdiği kayıt silinmez: görev haftanın altındaki “Plandan kaldırılanlar” listesinde kalır, istersen plana geri alırsın.`
       : draft
         ? `“${name}” taslağı silinir. Öğrenci bu taslağı görmedi.`
-        : `“${name}” ${studentName} planından silinir; öğrenci artık görmez. Öğrenci bu görevde henüz bir şey girmedi.`;
+        : `“${name}” ${studentName} planından silinir; öğrenci artık görmez.${progress ? " Öğrenci bu görevde henüz bir şey girmedi." : ""}`;
 
   const confirm = () => {
     if (!pending) return;
@@ -103,6 +103,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
  * Koçun Plan ekranındaki görev ayrıntısı. Görev bilgileri, durum ve (ilerleme paylaşımı açıksa) öğrencinin girdiği sonuç.
  * Düzenlenebilir görevde (koçun eklediği, tamamlanmamış) "Görevi düzenle" ve onaylı sil ya da plandan kaldır;
  * plandan kaldırılmış görevde "Plana geri al"; ötekilerde nedenini söyleyen salt okunur görünüm.
+ * İlerleme paylaşımı kapalıysa durum yazılmaz ve öğrencinin kayıt girdiği görev bütünüyle salt okunur olur.
  * Koç tamamlanma durumunu ve öğrencinin girdiği hiçbir alanı değiştiremez.
  */
 export function CoachTaskSheet({
@@ -118,14 +119,15 @@ export function CoachTaskSheet({
   onOpenChange: (v: boolean) => void;
   onEdit: (t: Task) => void;
   studentName: string;
-  /** Öğrencinin "Görev ilerlemesi" paylaşımı açık mı: sonuç, çalışma süresi ve not yalnızca o zaman görünür. */
+  /** Öğrencinin "Görev ilerlemesi" paylaşımı açık mı: durum, sonuç, çalışma süresi ve not yalnızca o zaman görünür. */
   progress: boolean;
 }) {
   const { dispatch } = useStore();
   const toast = useToast();
-  const removal = useCoachTaskRemoval(studentName);
+  const removal = useCoachTaskRemoval(studentName, progress);
   if (!task) return removal.dialog;
-  const editable = coachCanEdit(task);
+  const hidden = lockedForCoach(task, progress);
+  const editable = coachCanEdit(task) && !hidden;
   const removed = !!task.removedAt;
   const draft = !!task.draft;
   const name = taskName(task) || "Konu yazılmamış";
@@ -145,6 +147,8 @@ export function CoachTaskSheet({
       ? `Bu görevi ${studentName} kendisi ekledi. Yalnızca görüntüleyebilirsin; düzenlemek ya da silmek öğrencinin elinde.`
       : removed
         ? "Görev plandan kaldırıldı. Öğrencinin girdiği kayıt korunuyor; görev planda ve haftalık sayılarda yer almıyor."
+        : hidden
+          ? LOCK_TEXT.hidden
         : task.status === "tamamlandi"
           ? "Öğrenci bu görevi tamamladı. Geçmiş korunur: görev düzenlenemez ve silinemez."
           : marked
@@ -153,7 +157,7 @@ export function CoachTaskSheet({
               ? "Taslak yalnızca sende görünür; öğrenci, sen atayınca görür."
               : kind === "kaldir"
                 ? "Öğrencinin bu görevde bir kaydı var. Düzenlersen kayıt korunur; plandan kaldırırsan da silinmez."
-                : "Öğrenci henüz işaretlemedi. Değişikliği öğrenci planında hemen görür.";
+                : `${progress ? "Öğrenci henüz işaretlemedi. " : ""}Değişikliği öğrenci planında hemen görür.`;
 
   return (
     <>
@@ -198,8 +202,10 @@ export function CoachTaskSheet({
                 <Badge tone="warning">Seçim gerekiyor</Badge>
               ) : draft ? (
                 <Badge tone="info">Taslak</Badge>
-              ) : (
+              ) : progress ? (
                 <Badge tone={STATUS_TONE[task.status]}>{STATUS_LABEL[task.status]}</Badge>
+              ) : (
+                <Badge tone="neutral">Durum paylaşılmıyor</Badge>
               )}
               {removed ? <Badge tone="outline">Plandan kaldırıldı</Badge> : null}
               {task.source === "self" ? <Badge tone="outline">Öğrencinin</Badge> : null}

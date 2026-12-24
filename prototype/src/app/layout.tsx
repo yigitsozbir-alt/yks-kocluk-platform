@@ -6,7 +6,7 @@ import { EarlyScripts } from "./early-scripts";
 
 export const metadata: Metadata = {
   title: { default: "YKS Koçluk 2.0 · Prototip", template: "%s · YKS Koçluk 2.0 (prototip)" },
-  description: "Faz 1.0 etkileşimli arayüz prototipi. Tüm veriler sentetiktir; gerçek hesap, ödeme veya yapay zekâ bağlantısı yoktur.",
+  description: "Etkileşimli arayüz prototipi. Tüm veriler sentetiktir; gerçek hesap, ödeme veya yapay zekâ bağlantısı yoktur.",
   robots: { index: false, follow: false },
   icons: { icon: "/favicon.svg" },
 };

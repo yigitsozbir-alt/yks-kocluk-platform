@@ -2,6 +2,7 @@
 import { memo, startTransition, useOptimistic } from "react";
 import { Check, ChevronRight, Lock, Minus, PenLine, Slash } from "lucide-react";
 import { SUBJECTS, TASK_TYPES } from "@/data/subjects";
+import { STATUS_LABEL, taskMeta, taskName, taskQty } from "@/data/task-labels";
 import type { Task } from "@/data/types";
 import { cn } from "@/lib/cn";
 import { formatDuration } from "@/lib/format";
@@ -11,13 +12,7 @@ import { SubjectIcon } from "./subject";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip } from "@/components/ui/tooltip";
 
-/** Görev adı: koçun verdiği ad, yoksa konu. */
-export const taskName = (t: Task) => t.title ?? t.topic;
-
-/** Kartlarda tek ölçü: soru görevlerinde soru sayısı, diğerlerinde süre. */
-export function taskQty(t: Task): string {
-  return t.targetQuestions && (t.type === "soru" || t.type === "deneme") ? `${t.targetQuestions} soru` : formatDuration(t.targetMinutes);
-}
+export { STATUS_LABEL, taskMeta, taskName, taskQty };
 
 export const SOURCE_TEXT = {
   coach: { short: "Koçun atadı", long: "Koçunun atadığı görev — adı, dersi, konusu, süresi ve açıklaması kilitli; durum, sonuç ve kendi notunu girebilirsin." },
@@ -34,20 +29,6 @@ export function SourceMark({ source, className }: { source: Task["source"]; clas
     </span>
   );
 }
-
-export function taskMeta(t: Task): string {
-  const parts = [TASK_TYPES[t.type].label];
-  if (t.targetQuestions) parts.push(`${t.targetQuestions} soru`);
-  parts.push(formatDuration(t.targetMinutes));
-  return parts.join(" · ");
-}
-
-export const STATUS_LABEL: Record<Task["status"], string> = {
-  bekliyor: "Bekliyor",
-  tamamlandi: "Tamamlandı",
-  kismen: "Kısmen",
-  atlandi: "Atlandı",
-};
 
 /** Tek dokunuşla tamamlama düğmesi — 44×44 px dokunma hedefi; durum metinle de verilir. */
 /**

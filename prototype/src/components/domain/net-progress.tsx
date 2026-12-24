@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, ChartLine, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { useStore } from "@/state/store";
-import { examsOf, sectionNet } from "@/state/selectors";
+import { DEMO_STUDENT, type Actor } from "@/state/access";
+import { sectionNet, visibleExams } from "@/state/selectors";
 import { EXAM_SECTIONS, totalNet } from "@/data/exam-defs";
 import type { ExamType } from "@/data/types";
 import { formatDayMonth, formatDayMonthShort, formatNet, formatSignedNet } from "@/lib/format";
@@ -37,21 +38,24 @@ export function Delta({ value, suffix }: { value: number | null; suffix?: string
  */
 export function NetProgressCard({
   studentId = "elif",
+  viewer = DEMO_STUDENT,
   allLink = "/ogrenci/denemeler",
   title = "Net gelişimi",
   headingLevel = 2,
   emptyDescription = "İlk denemen girildiğinde net gelişimi burada görünür.",
 }: {
   studentId?: string;
+  /** Bakan kişi: koç yalnızca görebildiği denemelerden oluşan grafiği görür. */
+  viewer?: Actor;
   allLink?: string | null;
   title?: string;
   headingLevel?: 2 | 3;
   emptyDescription?: string;
 }) {
   const { state } = useStore();
-  const available = (["TYT", "AYT"] as ExamType[]).filter((t) => examsOf(state, studentId, t).length);
+  const available = (["TYT", "AYT"] as ExamType[]).filter((t) => visibleExams(state, viewer, studentId, t).length);
   const [type, setType] = useState<ExamType>(available[0] ?? "TYT");
-  const list = examsOf(state, studentId, type).slice(-LAST);
+  const list = visibleExams(state, viewer, studentId, type).slice(-LAST);
   const sections = EXAM_SECTIONS[type];
 
   if (!list.length) {

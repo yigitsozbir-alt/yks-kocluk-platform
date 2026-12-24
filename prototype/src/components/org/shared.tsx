@@ -30,6 +30,17 @@ export function coachOptions(state: State, opts: { includeSuspended?: boolean } 
     .map((m) => ({ value: m.id, label: m.status === "suspended" ? `${m.name} (askıda)` : m.name }));
 }
 
+/** Öğrenci devralabilecek koçlar, yükleri ve varsa öğrenci sınırlarıyla. `adding`: devredilecek öğrenci sayısı. */
+export function transferOptions(state: State, adding: number, exclude: string[] = []) {
+  return coachOptions(state)
+    .filter((o) => !exclude.includes(o.value))
+    .map((o) => {
+      const cap = coachCapacity(state, o.value);
+      const load = coachLoad(state, o.value);
+      return { ...o, label: cap === null ? `${o.label} · ${load} öğrenci` : `${o.label} · ${load}/${cap}${load + adding > cap ? " (sınır aşılır)" : ""}` };
+    });
+}
+
 export function memberName(state: State, id: string | null) {
   if (id === null) return "Atanmadı";
   return state.members.find((m) => m.id === id)?.name ?? "—";

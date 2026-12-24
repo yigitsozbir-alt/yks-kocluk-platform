@@ -1,14 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
-import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { OpenDecision } from "@/components/domain/open-decision";
 import { cn } from "@/lib/cn";
 import { NOTICE_LEAD, NOTICE_TITLE } from "@/lib/notice";
-import { PublicShell, WRAP } from "./public-shell";
+import { LegalDialog, LegalPage } from "./legal-doc";
 
 /**
  * Aydınlatma metni özeti kime hitap ediyor: öğrenci ("sen"), yetişkin roller ("siz") ya da ikisi birden.
@@ -71,21 +68,9 @@ export function NoticeSummary({ audience, consentNote, headingLevel = 3 }: { aud
 /** Özeti pencerede gösterir. `footer` verilmezse tek düğme "Kapat"tır. */
 export function NoticeDialog({ open, onOpenChange, audience, consentNote, footer }: { open: boolean; onOpenChange: (v: boolean) => void; audience: NoticeAudience; consentNote?: boolean; footer?: ReactNode }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        title={NOTICE_TITLE}
-        description={NOTICE_LEAD}
-        footer={
-          footer ?? (
-            <DialogClose asChild>
-              <Button variant="secondary">Kapat</Button>
-            </DialogClose>
-          )
-        }
-      >
-        <NoticeSummary audience={audience} consentNote={consentNote} />
-      </DialogContent>
-    </Dialog>
+    <LegalDialog open={open} onOpenChange={onOpenChange} title={NOTICE_TITLE} lead={NOTICE_LEAD} footer={footer}>
+      <NoticeSummary audience={audience} consentNote={consentNote} />
+    </LegalDialog>
   );
 }
 
@@ -115,33 +100,11 @@ export function NoticeButton({ audience, children = "Aydınlatma metnini oku", c
 /** Herkese açık sayfa: altbilgideki "Aydınlatma metni" bağlantısının hedefi. Her sayfadan tek tıkla ulaşılır. */
 export function NoticePage() {
   return (
-    <PublicShell>
-      <section aria-labelledby="aydinlatma-baslik" className="border-b border-line-subtle">
-        <div className={cn(WRAP, "py-14 lg:py-20")}>
-          <h1 id="aydinlatma-baslik" className="max-w-3xl text-4xl font-semibold tracking-tight text-fg sm:text-5xl">
-            {NOTICE_TITLE}
-          </h1>
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-fg-secondary">{NOTICE_LEAD} Bu sayfa, metnin sitede nerede duracağını ve her ekrandan nasıl açılacağını gösterir.</p>
-          <Banner tone="prototype" title="Önizleme" className="mt-8 max-w-3xl">
-            Bu sitede yazdıkların kaydedilmez ve hiçbir yere gönderilmez; bütün ekranlar örnek veriyle çalışır.
-          </Banner>
-        </div>
-      </section>
-      <section aria-label="Özet" className="bg-surface">
-        <div className={cn(WRAP, "py-12 lg:py-14")}>
-          <div className="max-w-3xl">
-            <NoticeSummary audience="both" headingLevel={2} />
-            <p className="mt-8 text-sm text-fg-secondary">
-              Hesabın varsa aynı özeti <span className="font-medium text-fg">Hesap ayarları → Gizlilik ve veri</span> bölümünde de bulursun; verilerini indirme ve hesabını silme adımları oradadır.
-            </p>
-            <div className="mt-6">
-              <Button asChild variant="secondary">
-                <Link href="/">Ana sayfaya dön</Link>
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </PublicShell>
+    <LegalPage id="aydinlatma-baslik" title={NOTICE_TITLE} lead={NOTICE_LEAD}>
+      <NoticeSummary audience="both" headingLevel={2} />
+      <p className="mt-8 text-sm text-fg-secondary">
+        Hesabın varsa aynı özeti <span className="font-medium text-fg">Hesap ayarları → Gizlilik ve veri</span> bölümünde de bulursun; verilerini indirme ve hesabını silme adımları oradadır.
+      </p>
+    </LegalPage>
   );
 }

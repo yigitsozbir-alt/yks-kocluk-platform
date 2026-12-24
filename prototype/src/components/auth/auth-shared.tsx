@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 import { TYPE } from "@/lib/typography";
 import { PublicShell } from "@/components/public/public-shell";
 import { NoticeDialog } from "@/components/public/notice";
+import { TermsDialog } from "@/components/public/terms";
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** SECURITY §2.2: en az 10 karakter, karmaşıklık kuralı yok; sızmış parola listesine karşı denetim (prototipte küçük örnek liste). */
@@ -83,7 +84,7 @@ export function PasswordField({ value, onChange, error, label = "Parola", autoCo
  * ama koç yetişkin rolüdür, öğrenci özetini (doğum ayı/yılı, veli onayı) değil yetişkin rollerin özetini görmelidir.
  */
 export function ConsentBlock({ notice, setNotice, terms, setTerms, marketing, setMarketing, error, formal, audience }: { notice: boolean; setNotice: (v: boolean) => void; terms: boolean; setTerms: (v: boolean) => void; marketing: boolean; setMarketing: (v: boolean) => void; error?: boolean; formal?: boolean; audience: "student" | "formal" }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"notice" | "terms" | null>(null);
   return (
     <fieldset className="space-y-3">
       <legend className="sr-only">Bilgilendirme ve onaylar</legend>
@@ -94,14 +95,27 @@ export function ConsentBlock({ notice, setNotice, terms, setTerms, marketing, se
         required
         label={
           <span>
-            <button type="button" onClick={() => setOpen(true)} className="font-medium text-link underline underline-offset-2">
+            <button type="button" onClick={() => setOpen("notice")} className="font-medium text-link underline underline-offset-2">
               Aydınlatma metnini
             </button>{" "}
             okudum.
           </span>
         }
       />
-      <Checkbox checked={terms} onCheckedChange={setTerms} invalid={error && !terms} required label="Kullanım koşullarını kabul ediyorum." />
+      <Checkbox
+        checked={terms}
+        onCheckedChange={setTerms}
+        invalid={error && !terms}
+        required
+        label={
+          <span>
+            <button type="button" onClick={() => setOpen("terms")} className="font-medium text-link underline underline-offset-2">
+              Kullanım koşullarını
+            </button>{" "}
+            kabul ediyorum.
+          </span>
+        }
+      />
       <Checkbox checked={marketing} onCheckedChange={setMarketing} label="Ürün haberleri e-postayla gelsin (isteğe bağlı)." description={formal ? "İstediğiniz zaman ayarlardan kapatabilirsiniz." : "İstediğin zaman ayarlardan kapatabilirsin."} />
       {error && (!notice || !terms) ? (
         <p role="alert" className="text-sm text-danger">
@@ -109,8 +123,8 @@ export function ConsentBlock({ notice, setNotice, terms, setTerms, marketing, se
         </p>
       ) : null}
       <NoticeDialog
-        open={open}
-        onOpenChange={setOpen}
+        open={open === "notice"}
+        onOpenChange={(v) => setOpen(v ? "notice" : null)}
         audience={audience}
         consentNote
         footer={
@@ -125,6 +139,7 @@ export function ConsentBlock({ notice, setNotice, terms, setTerms, marketing, se
           </DialogClose>
         }
       />
+      <TermsDialog open={open === "terms"} onOpenChange={(v) => setOpen(v ? "terms" : null)} />
     </fieldset>
   );
 }
@@ -133,7 +148,7 @@ export function GoogleButton({ label = "Google ile devam et" }: { label?: string
   const toast = useToast();
   return (
     <div className="space-y-2">
-      <Button type="button" variant="secondary" className="w-full" onClick={() => toast({ title: "Prototip: Google ile giriş yok", description: "Google girişinin hangi aşamada açılacağı açık karar (Q-12).", tone: "info" })}>
+      <Button type="button" variant="secondary" className="w-full" onClick={() => toast({ title: "Prototip: Google ile giriş yok", description: "E-posta ve parolayla devam edilebilir.", tone: "info" })}>
         <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
           <path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z" />
           <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z" />

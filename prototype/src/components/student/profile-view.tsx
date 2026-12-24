@@ -162,7 +162,7 @@ export function ProfileView() {
         <p className="flex items-start gap-2 text-meta leading-relaxed text-fg-muted">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
-            Sınıf, alan ve hedef yıl koçunla “Temel profil” kapsamında paylaşılır. Doğum tarihi ve şehir sorulmaz. <OpenDecision code="Q-13 · Q-17" note="Şehir ve doğum tarihinin (yaş doğrulaması için) toplanıp toplanmayacağı açık karardır." />
+            Sınıf, alan, hedefler ve hedef yıl koçunla “Temel profil” kapsamında paylaşılır. Kayıtta doğum ayın ve yılın sorulur; doğum günün ve şehrin sorulmaz. <OpenDecision code="Q-13 · Q-17" note="Şehir ve doğum tarihinin (yaş doğrulaması için) toplanıp toplanmayacağı açık karardır." />
           </span>
         </p>
 

@@ -88,6 +88,31 @@ const STATES = [
     name: "Koç notu toplu silme", url: "/kurum/saklama",
     open: (p) => p.locator("[data-retention-bulk]").click(),
   },
+  // Kullanım koşulları, koç notu düzeltme ve devir zorunlu kurum pencereleri.
+  {
+    name: "Kullanım koşulları (koç kaydı)", url: "/kayit/koc",
+    open: (p) => p.getByRole("button", { name: "Kullanım koşullarını" }).click(),
+  },
+  {
+    name: "Koç notunu düzelt", url: "/koc/ogrenciler/elif",
+    open: async (p) => {
+      await p.getByRole("tab", { name: "Notlar" }).click();
+      await p.locator("[data-note]").getByRole("button", { name: /^Düzelt/ }).first().click();
+    },
+  },
+  ...[
+    ["Rol değiştirme", "Rolü değiştir"],
+    ["Kurumdan çıkarma", "Kurumdan çıkar"],
+  ].map(([what, item]) => ({
+    name: `${what} (öğrencileri devralacak koç seçilmeden)`, url: "/kurum/uyeler",
+    open: async (p) => {
+      await p.locator('button[aria-label="Pınar Ekinci için işlemler"]:visible').click();
+      await p.getByRole("menuitem", { name: item }).click();
+      if (item !== "Rolü değiştir") return;
+      await p.getByRole("dialog").getByRole("combobox", { name: "Yeni rol" }).click();
+      await p.getByRole("option", { name: "Personel" }).click();
+    },
+  })),
 ];
 
 (async () => {

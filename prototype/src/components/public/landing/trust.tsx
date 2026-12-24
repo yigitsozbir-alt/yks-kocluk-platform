@@ -30,7 +30,7 @@ const RULES: readonly { title: string; text: ReactNode }[] = [
   },
   {
     title: "Veli onayı",
-    text: "18 yaşından küçüksen koçluk velinin onayıyla başlar; onaya kadar koçun hiçbir şey göremez. Velin mesajlarını ve gün sonu notlarını görmez.",
+    text: "18 yaşından küçüksen koçluk velinin onayıyla başlar; onaya kadar koçun yalnızca adını görür. Velin mesajlarını ve gün sonu notlarını görmez.",
   },
   {
     title: "İndir ya da sil",

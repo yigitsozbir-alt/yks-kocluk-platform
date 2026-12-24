@@ -75,6 +75,23 @@ const STATES = [
   { id: "ogr-hedef", name: "Öğrenci · Hedefini düzenle", kind: "pencere", url: "/ogrenci", open: (p) => p.getByRole("button", { name: /Hedefini düzenle|Düzenle/ }).first().tap() },
   { id: "kurum-davet", name: "Kurum · Öğrenci davet et", kind: "pencere", url: "/kurum/davetler", open: (p) => p.getByRole("button", { name: "Öğrenci davet et" }).tap() },
   { id: "kurum-toplu-sil", name: "Kurum · Koç notu toplu silme", kind: "pencere", url: "/kurum/saklama", open: (p) => p.locator("[data-retention-bulk]").tap() },
+  { id: "kosullar", name: "Kayıt · Kullanım koşulları", kind: "pencere", url: "/kayit/koc", open: (p) => p.getByRole("button", { name: "Kullanım koşullarını" }).tap() },
+  {
+    id: "not-duzelt", name: "Koç · Notu düzelt", kind: "pencere", url: "/koc/ogrenciler/elif",
+    open: async (p) => {
+      await p.getByRole("tab", { name: "Notlar" }).tap();
+      await p.locator("[data-note]").getByRole("button", { name: /^Düzelt/ }).first().tap();
+    },
+  },
+  {
+    id: "rol-devret", name: "Kurum · Rolü değiştir (devirli)", kind: "pencere", url: "/kurum/uyeler",
+    open: async (p) => {
+      await p.locator('button[aria-label="Pınar Ekinci için işlemler"]:visible').tap();
+      await p.getByRole("menuitem", { name: "Rolü değiştir" }).tap();
+      await dialog(p).getByRole("combobox", { name: "Yeni rol" }).tap();
+      await p.getByRole("option", { name: "Personel" }).tap();
+    },
+  },
 ];
 
 /** Sayfada çalışır: en üstteki pencerenin bölgeleri, kayma alanı, kabın kayması ve denetimlerin ulaşılabilirliği. */

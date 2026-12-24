@@ -50,6 +50,7 @@ import { cn } from "@/lib/cn";
 import { DEMO_TODAY, relativeTime } from "@/lib/dates";
 import { formatNet, formatPercent, formatSignedNet, matchesSearch, trCollator } from "@/lib/format";
 import { EXTRA_ROSTER, ROSTER } from "@/data/roster";
+import type { StudentProfile } from "@/data/types";
 import { MSG_LABEL, useCoachRows, type CoachRow, type MsgStatus } from "./rows";
 
 type StatusFilter = "all" | "flagged" | "unread" | "pending";
@@ -93,33 +94,34 @@ function sortOptions(sort: { key: SortKey; dir: Dir }) {
   return SORT_PRESETS.some((o) => o.value === v) ? SORT_PRESETS : [...SORT_PRESETS, { value: v, label: `${SORT_LABEL[sort.key]} (${sort.dir === "asc" ? "artan" : "azalan"})` }];
 }
 
-export function subLine(r: CoachRow) {
-  return `${r.s.grade === "Mezun" ? "Mezun" : `${r.s.grade}. sınıf`} · ${FIELD_LABEL[r.s.field] ?? r.s.field}`;
+export function subLine(p: StudentProfile) {
+  return `${p.grade === "Mezun" ? "Mezun" : `${p.grade}. sınıf`} · ${FIELD_LABEL[p.field] ?? p.field}`;
 }
 
 const attentionScore = (r: CoachRow) => r.flags.length * 10 + (r.unread > 0 ? 3 : 0) + (!r.active ? 1 : 0);
 
-/** Boş değerler (paylaşım kapalı, deneme yok) yönden bağımsız olarak hep sonda. */
+/** Boş değerler (koçluk başlamadı, paylaşım kapalı, deneme yok) yönden bağımsız olarak hep sonda. */
 function sortRows(rows: CoachRow[], key: SortKey, dir: Dir) {
   const byName = (a: CoachRow, b: CoachRow) => trCollator.compare(a.s.name, b.s.name);
   const k = dir === "asc" ? 1 : -1;
-  const num = (get: (r: CoachRow) => number | null) => (a: CoachRow, b: CoachRow) => {
+  const by = <T,>(get: (r: CoachRow) => T | null, diff: (x: T, y: T) => number) => (a: CoachRow, b: CoachRow) => {
     const x = get(a);
     const y = get(b);
     if (x === null && y === null) return byName(a, b);
     if (x === null) return 1;
     if (y === null) return -1;
-    return (x - y) * k || byName(a, b);
+    return diff(x, y) * k || byName(a, b);
   };
+  const num = (get: (r: CoachRow) => number | null) => by(get, (x, y) => x - y);
   const cmp: Record<SortKey, (a: CoachRow, b: CoachRow) => number> = {
     attention: num(attentionScore),
     name: (a, b) => byName(a, b) * k,
-    grade: num((r) => GRADE_RANK[r.s.grade] ?? 9),
-    field: (a, b) => trCollator.compare(FIELD_LABEL[a.s.field] ?? "", FIELD_LABEL[b.s.field] ?? "") * k || byName(a, b),
+    grade: num((r) => (r.profile ? (GRADE_RANK[r.profile.grade] ?? 9) : null)),
+    field: by((r) => (r.profile ? (FIELD_LABEL[r.profile.field] ?? "") : null), (x, y) => trCollator.compare(x, y)),
     net: num((r) => (r.canExams ? r.lastNet : null)),
     delta: num((r) => (r.canExams ? r.delta : null)),
-    completion: num((r) => (r.canProgress ? r.completion : null)),
-    activity: num((r) => Date.parse(r.s.lastActivity)),
+    completion: num((r) => r.completion),
+    activity: num((r) => (r.activityAt ? Date.parse(r.activityAt) : null)),
     message: num((r) => MSG_RANK[r.msg]),
   };
   return [...rows].sort(cmp[key]);
@@ -148,8 +150,8 @@ export function CoachHome() {
       awaiting: rows.filter((r) => r.msg === "unread" || r.msg === "awaiting").length,
       pending: rows.filter((r) => !r.active).length,
       avg: (() => {
-        const xs = rows.filter((r) => r.canProgress);
-        return xs.length ? xs.reduce((s, r) => s + r.completion, 0) / xs.length : 0;
+        const xs = rows.flatMap((r) => (r.completion === null ? [] : [r.completion]));
+        return xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : null;
       })(),
     }),
     [rows],
@@ -160,9 +162,9 @@ export function CoachHome() {
       if (status === "flagged" && r.flags.length === 0) return false;
       if (status === "unread" && r.unread === 0) return false;
       if (status === "pending" && r.active) return false;
-      if (grade !== "all" && r.s.grade !== grade) return false;
-      if (field !== "all" && r.s.field !== field) return false;
-      return query ? matchesSearch(`${r.s.name} ${r.s.targets.join(" ")}`, query) : true;
+      if (grade !== "all" && r.profile?.grade !== grade) return false;
+      if (field !== "all" && r.profile?.field !== field) return false;
+      return query ? matchesSearch([r.s.name, ...(r.profile?.targets ?? [])].join(" "), query) : true;
     });
     return sortRows(f, sort.key, sort.dir);
   }, [rows, status, grade, field, sort, query]);
@@ -246,7 +248,7 @@ export function CoachHome() {
                 </>
               }
             >
-              {r.s.name} ({subLine(r).replace(" · ", ", ")}) koç istedi; “Öğrenci arıyorum” açık olduğu için sana atandı. {r.active ? "Koçluk başladı." : "Koçluk, velisi onay verince başlar."}
+              {r.s.name}{r.profile ? ` (${subLine(r.profile).replace(" · ", ", ")})` : ""} koç istedi; “Öğrenci arıyorum” açık olduğu için sana atandı. {r.active ? "Koçluk başladı." : "Koçluk, velisi onay verince başlar."}
             </Banner>
           ))}
         </div>
@@ -275,7 +277,7 @@ export function CoachHome() {
 
       {/* Eyleme dönüşen sayılar; tıklanınca filtreler */}
       <div className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line-subtle bg-line-subtle sm:grid-cols-4">
-        <Stat label="Bu hafta ort. tamamlama" value={formatPercent(counts.avg)} />
+        <Stat label="Bu hafta ort. tamamlama" value={counts.avg === null ? "—" : formatPercent(counts.avg)} />
         <Stat label="Dikkat gerektiren" value={String(counts.flagged)} onClick={() => reset(setStatus)(status === "flagged" ? "all" : "flagged")} active={status === "flagged"} tone={counts.flagged ? "warning" : undefined} />
         <Stat label="Okunmamış sohbet" value={String(counts.unread)} onClick={() => reset(setStatus)(status === "unread" ? "all" : "unread")} active={status === "unread"} />
         <Stat label="Veli onayı bekleyen" value={String(counts.pending)} onClick={() => reset(setStatus)(status === "pending" ? "all" : "pending")} active={status === "pending"} />
@@ -486,8 +488,11 @@ export function FlagChip({ flag }: { flag: Flag }) {
 }
 
 /** Tabloda satır yüksekliği sabit kalsın: tek işaret doğrudan, birden çoğu tek düğmede toplanır. */
-function FlagCell({ flags, name }: { flags: Flag[]; name: string }) {
-  if (!flags.length) return <span className="text-meta text-fg-muted">—</span>;
+function FlagCell({ row: r }: { row: CoachRow }) {
+  const { flags } = r;
+  const { name } = r.s;
+  // İşaretlerin çoğu ilerlemeden türer: ilerleme kapalıyken "—" yazmak "sorun yok" gibi okunurdu.
+  if (!flags.length) return <span className="text-meta text-fg-muted">{r.active && !r.canProgress ? <Closed /> : "—"}</span>;
   if (flags.length === 1) return <FlagChip flag={flags[0]!} />;
   return (
     <Popover
@@ -578,9 +583,11 @@ function StudentCard({ row: r, selected, onClick }: { row: CoachRow; selected: b
               <MsgPill row={r} />
             </span>
           </div>
-          <p className="truncate text-meta text-fg-muted">
-            {subLine(r)} · {r.s.targets[0]}
-          </p>
+          {r.profile ? (
+            <p className="truncate text-meta text-fg-muted">
+              {subLine(r.profile)} · {r.profile.targets[0]}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -594,7 +601,7 @@ function StudentCard({ row: r, selected, onClick }: { row: CoachRow; selected: b
           <dl className="mt-3 grid grid-cols-3 gap-3 text-meta">
             <div>
               <dt className="text-fg-muted">Bu hafta</dt>
-              <dd className="num mt-0.5 font-semibold text-fg">{r.canProgress ? formatPercent(r.completion) : <Closed />}</dd>
+              <dd className="num mt-0.5 font-semibold text-fg">{r.completion !== null ? formatPercent(r.completion) : <Closed />}</dd>
             </div>
             <div>
               <dt className="text-fg-muted">Son TYT</dt>
@@ -605,7 +612,7 @@ function StudentCard({ row: r, selected, onClick }: { row: CoachRow; selected: b
               <dd className="mt-0.5">{r.canExams ? <DeltaText delta={r.delta} /> : <span className="text-fg-muted">—</span>}</dd>
             </div>
           </dl>
-          {r.canProgress ? <ProgressBar value={r.completion * 100} label={`${r.s.name} haftalık tamamlama`} size="sm" className="mt-2.5" tone={r.completion < FLAG_RULES.lowCompletion ? "warning" : "primary"} /> : null}
+          {r.completion !== null ? <ProgressBar value={r.completion * 100} label={`${r.s.name} haftalık tamamlama`} size="sm" className="mt-2.5" tone={r.completion < FLAG_RULES.lowCompletion ? "warning" : "primary"} /> : null}
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             {r.flags.map((f) => (
               <span key={f.kind} onClick={(e) => e.preventDefault()}>
@@ -615,7 +622,13 @@ function StudentCard({ row: r, selected, onClick }: { row: CoachRow; selected: b
             <span className="ml-auto inline-flex items-center gap-1 text-xs text-fg-muted">
               <Clock className="size-3" aria-hidden />
               <span className="sr-only">Son etkinlik: </span>
-              {relativeTime(r.s.lastActivity)}
+              {r.activityAt ? (
+                relativeTime(r.activityAt)
+              ) : (
+                <>
+                  Kapalı<span className="sr-only"> (paylaşım açık değil)</span>
+                </>
+              )}
             </span>
           </div>
         </>
@@ -627,25 +640,29 @@ function StudentCard({ row: r, selected, onClick }: { row: CoachRow; selected: b
 function Closed() {
   return (
     <span className="inline-flex items-center gap-1 font-normal text-fg-muted">
-      <Lock className="size-3" aria-hidden /> Kapalı<span className="sr-only"> (öğrenci paylaşmıyor)</span>
+      <Lock className="size-3" aria-hidden /> Kapalı<span className="sr-only"> (paylaşım açık değil)</span>
     </span>
   );
 }
 
 function PreviewPanel({ row: r }: { row: CoachRow }) {
   const { state } = useStore();
-  const weekTasks = tasksInWeek(state, r.s.id, CURRENT_WEEK);
+  const weekTasks = r.canProgress ? tasksInWeek(state, r.s.id, CURRENT_WEEK) : [];
   return (
     <aside aria-label={`${r.s.name} önizlemesi`} className="sticky top-20 hidden rounded-card border border-line-subtle bg-surface shadow-card lg:block">
       <div className="flex items-start gap-3 border-b border-line-subtle p-4">
         <Avatar name={r.s.name} size="lg" tone="student" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-semibold text-fg">{r.s.name}</h2>
-          <p className="text-meta text-fg-muted">{subLine(r)}</p>
-          <p className="text-meta text-fg-muted">
-            {r.s.targets.join(", ")} · {r.s.targetYear} YKS
-          </p>
-          {r.s.minor ? (
+          {r.profile ? (
+            <>
+              <p className="text-meta text-fg-muted">{subLine(r.profile)}</p>
+              <p className="text-meta text-fg-muted">
+                {r.profile.targets.join(", ")} · {r.profile.targetYear} YKS
+              </p>
+            </>
+          ) : null}
+          {r.profile?.minor ? (
             <Badge tone="neutral" size="sm" className="mt-1.5">
               18 yaş altı
             </Badge>
@@ -654,7 +671,7 @@ function PreviewPanel({ row: r }: { row: CoachRow }) {
       </div>
 
       {!r.active ? (
-        <p className="p-4 text-sm text-fg-secondary">Bu öğrencinin velisi henüz ilişkiyi onaylamadı. Onaylanınca plan, ilerleme ve deneme bilgileri burada görünür.</p>
+        <p className="p-4 text-sm text-fg-secondary">Bu öğrencinin velisi henüz ilişkiyi onaylamadı. Onaylanınca profili, planı, ilerlemesi ve denemeleri burada görünür.</p>
       ) : (
         <div className="space-y-5 p-4">
           {r.flags.length ? (
@@ -674,7 +691,7 @@ function PreviewPanel({ row: r }: { row: CoachRow }) {
             </section>
           ) : null}
 
-          {r.canProgress ? (
+          {r.completion !== null ? (
             <section aria-labelledby="pv-hafta">
               <div className="mb-2 flex items-baseline justify-between">
                 <h3 id="pv-hafta" className="text-meta font-medium text-fg-secondary">
@@ -703,7 +720,7 @@ function PreviewPanel({ row: r }: { row: CoachRow }) {
                 <Sparkline values={r.tytNets} label={`Son ${r.tytNets.length} TYT neti: ${r.tytNets.map((n) => formatNet(n)).join(", ")}`} width={120} height={40} />
               </div>
             ) : (
-              <p className="text-meta text-fg-muted">{r.canExams ? "Henüz deneme yok." : "Öğrenci deneme sonuçlarını paylaşmıyor."}</p>
+              <p className="text-meta text-fg-muted">{r.canExams ? "Henüz deneme yok." : "Deneme sonuçları paylaşıma açık değil."}</p>
             )}
           </section>
 
@@ -711,7 +728,7 @@ function PreviewPanel({ row: r }: { row: CoachRow }) {
             <span className="text-fg-muted">Mesaj</span>
             <MsgPill row={r} />
           </div>
-          <p className="text-meta text-fg-muted">Son etkinlik: {relativeTime(r.s.lastActivity)}</p>
+          <p className="text-meta text-fg-muted">Son etkinlik: {r.activityAt ? relativeTime(r.activityAt) : <Closed />}</p>
         </div>
       )}
 
@@ -721,21 +738,19 @@ function PreviewPanel({ row: r }: { row: CoachRow }) {
             Ayrıntı <ArrowRight aria-hidden />
           </Link>
         </Button>
-        {r.active ? (
-          <>
-            <Button asChild size="sm" variant="secondary">
-              <Link href={`/koc/ogrenciler/${r.s.id}?sekme=plan`}>
-                <CalendarDays aria-hidden /> Plan
-              </Link>
-            </Button>
-            {r.thread && r.rel?.scopes.messages === "on" ? (
-              <Button asChild size="sm" variant="ghost">
-                <Link href={`/koc/mesajlar/${r.thread.id}`}>
-                  <MessageCircle aria-hidden /> Mesaj
-                </Link>
-              </Button>
-            ) : null}
-          </>
+        {r.canPlan ? (
+          <Button asChild size="sm" variant="secondary">
+            <Link href={`/koc/ogrenciler/${r.s.id}?sekme=plan`}>
+              <CalendarDays aria-hidden /> Plan
+            </Link>
+          </Button>
+        ) : null}
+        {r.thread && r.canMessage ? (
+          <Button asChild size="sm" variant="ghost">
+            <Link href={`/koc/mesajlar/${r.thread.id}`}>
+              <MessageCircle aria-hidden /> Mesaj
+            </Link>
+          </Button>
         ) : null}
       </div>
     </aside>
@@ -828,16 +843,16 @@ function StudentTable({
                     <span className="whitespace-nowrap">{r.s.name}</span>
                   </Link>
                 </Td>
-                <Td className="whitespace-nowrap text-meta text-fg-secondary">{r.s.grade === "Mezun" ? "Mezun" : `${r.s.grade}.`}</Td>
-                <Td className="whitespace-nowrap text-meta text-fg-secondary">{FIELD_LABEL[r.s.field]}</Td>
-                {!r.active ? (
-                  <Td colSpan={3} className="text-meta text-fg-muted">
+                {!r.profile ? (
+                  <Td colSpan={5} className="text-meta text-fg-muted">
                     <span className="inline-flex items-center gap-1.5">
                       <ShieldQuestion className="size-4 text-warning" aria-hidden /> Veli onayı bekleniyor; veriler görünmez
                     </span>
                   </Td>
                 ) : (
                   <>
+                    <Td className="whitespace-nowrap text-meta text-fg-secondary">{r.profile.grade === "Mezun" ? "Mezun" : `${r.profile.grade}.`}</Td>
+                    <Td className="whitespace-nowrap text-meta text-fg-secondary">{FIELD_LABEL[r.profile.field]}</Td>
                     <Td align="right" className="num">
                       {r.canExams ? r.lastNet !== null ? formatNet(r.lastNet) : <span className="text-fg-muted">—</span> : <Closed />}
                     </Td>
@@ -845,7 +860,7 @@ function StudentTable({
                       {r.canExams ? <DeltaText delta={r.delta} /> : <span className="text-fg-muted">—</span>}
                     </Td>
                     <Td>
-                      {r.canProgress ? (
+                      {r.completion !== null ? (
                         <div className="flex min-w-32 items-center gap-2">
                           <ProgressBar value={r.completion * 100} label={`${r.s.name} haftalık tamamlama`} size="sm" className="flex-1" tone={r.completion < FLAG_RULES.lowCompletion ? "warning" : "primary"} />
                           <span className="num w-9 text-right text-meta">{formatPercent(r.completion)}</span>
@@ -858,12 +873,12 @@ function StudentTable({
                     </Td>
                   </>
                 )}
-                <Td className="whitespace-nowrap text-meta text-fg-secondary">{relativeTime(r.s.lastActivity)}</Td>
+                <Td className="whitespace-nowrap text-meta text-fg-secondary">{r.activityAt ? relativeTime(r.activityAt) : r.active ? <Closed /> : <span className="text-fg-muted">—</span>}</Td>
                 <Td className="whitespace-nowrap">
                   <MsgPill row={r} />
                 </Td>
                 <Td onClick={(e) => e.stopPropagation()}>
-                  <FlagCell flags={r.flags} name={r.s.name} />
+                  <FlagCell row={r} />
                 </Td>
               </Tr>
             );
@@ -903,7 +918,7 @@ function BulkMessageDialog({ open, onOpenChange, rows, onSent }: { open: boolean
   const toast = useToast();
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const ok = rows.filter((r) => r.active && r.rel?.scopes.messages === "on" && r.thread);
+  const ok = rows.filter((r) => r.canMessage);
   const skipped = rows.length - ok.length;
 
   const send = () => {

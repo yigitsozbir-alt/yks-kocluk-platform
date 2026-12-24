@@ -27,6 +27,15 @@ export function coachRemoveKind(t: Task): "sil" | "kaldir" {
   return hasStudentRecord(t) ? "kaldir" : "sil";
 }
 
+/**
+ * Öğrenci ilerlemesini paylaşmıyorsa, bir şey girdiği görev koç için bütünüyle kilitlidir: düzenlenmez, silinmez,
+ * plandan kaldırılmaz. Neyin kilitli olduğunu tek tek söylemek (ör. "soru sayısı azaltılamaz") gizlenen kaydı ele
+ * verirdi. Koç yalnızca görevin kilitli olduğunu görür; durumunu, sonucunu ve notunu görmez.
+ */
+export function lockedForCoach(t: Task, progress: boolean): boolean {
+  return !progress && t.source === "coach" && hasStudentRecord(t);
+}
+
 /** Koçun formda değiştirebildiği alanlar. Öğrencinin alanları (durum, sonuç, süre, not) burada yoktur. */
 export type CoachTaskEdit = Pick<Task, "date" | "subject" | "type" | "title" | "topic" | "description" | "targetQuestions" | "targetMinutes">;
 
@@ -68,6 +77,7 @@ export const LOCK_TEXT = {
   completed: "Öğrenci bu görevi tamamladı. Tamamlanan görev düzenlenemez; değişikliğin kaydedilmedi.",
   removed: "Görev plandan kaldırıldı; değişikliğin kaydedilmedi.",
   notCoach: "Bu görevi öğrenci ekledi; yalnızca görüntüleyebilirsin.",
+  hidden: "Bu görev değiştirilemez: öğrencinin kaydı korunuyor. Görev ilerlemesi paylaşımı açık olmadığı için kaydı göremezsin.",
 } as const;
 
 /**

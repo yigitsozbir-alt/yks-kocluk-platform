@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +9,7 @@ import { PreviewStrip } from "@/components/shell/preview-strip";
 
 /** Beklenmeyen hata sınırı: teknik ayrıntı gösterilmez, kullanıcıya ne yapacağı söylenir. */
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const home = usePathname() === "/";
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -19,12 +22,14 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
             <AlertTriangle className="size-6" />
           </span>
           <h1 className="mt-5 text-2xl font-semibold tracking-tight text-fg">Bir şeyler ters gitti</h1>
-          <p className="mt-2 text-body text-fg-secondary">Bu ekran yüklenemedi. Girdiğin bilgiler kaybolmadı. Yeniden dene; sorun sürerse sayfayı yenile.</p>
+          <p className="mt-2 text-body text-fg-secondary">Bu ekran açılamadı. Kaydettiğin değişiklikler duruyor; yazıp kaydetmediğin metin silinmiş olabilir. Sayfayı yenileme: bu önizlemede bütün değişikliklerin silinir.</p>
           <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
             <Button onClick={reset}>Yeniden dene</Button>
-            <Button variant="secondary" onClick={() => (window.location.href = "/")}>
-              Ana sayfaya dön
-            </Button>
+            {home ? null : (
+              <Button asChild variant="secondary">
+                <Link href="/">Ana sayfaya dön</Link>
+              </Button>
+            )}
           </div>
         </div>
       </div>

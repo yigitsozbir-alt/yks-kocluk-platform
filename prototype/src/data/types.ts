@@ -147,7 +147,8 @@ export interface GuardianApproval {
   title: string;
   detail: string;
   requestedAt: string;
-  status: "pending" | "approved" | "declined";
+  /** withdrawn: öğrenci, veli yanıtlamadan isteği geri çekti */
+  status: "pending" | "approved" | "declined" | "withdrawn";
   resolvedAt?: string;
   relationshipId?: string;
   scope?: ScopeKey;
@@ -161,6 +162,8 @@ export interface CoachNote {
   /** Paylaşılan not öğrenciye görünür; özel notların öğrenciye görünürlüğü Q-09 ile açık karardır. */
   visibility: "shared" | "private";
   createdAt: string;
+  /** Metni sonradan düzeltildiyse düzeltme anı */
+  editedAt?: string;
 }
 
 export interface TemplateTask {
@@ -195,7 +198,7 @@ export interface Invitation {
   scopes?: ScopeKey[];
   billing?: Relationship["billing"];
   invitedBy: string;
-  /** Kurumun öğrenci davetinde atanacak koç; null = sonra atanacak */
+  /** Öğrenci davetinde, kabul edilince atanacak koç; null = sonra atanacak */
   coachId?: string | null;
   grade?: string;
   field?: string;
@@ -217,6 +220,8 @@ export interface Member {
 export interface AuditEvent {
   id: string;
   at: string;
+  /** Olayın sahibi: kurum ya da bağımsız koç ("<koç>-solo"). Kurum yalnızca kendi olaylarını görür (`auditOf`). */
+  orgId: string;
   actor: string;
   action: string;
   target: string;

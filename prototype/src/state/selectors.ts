@@ -1,8 +1,9 @@
-import { DEMO_TODAY, daysSince, weekStart, addDays } from "@/lib/dates";
+import { DEMO_TODAY, daysSince, newestFirst, weekStart, addDays } from "@/lib/dates";
 import { calcNet, totalNet } from "@/data/exam-defs";
 import type { RosterEntry } from "@/data/roster";
-import type { ExamResult, ExamType, Task, Thread } from "@/data/types";
-import type { State } from "./store";
+import type { AuditEvent, CoachNote, ExamResult, ExamType, Invitation, Task, Thread } from "@/data/types";
+import { can, examsFrom, type Actor } from "./access";
+import type { AccountCtx, ConsentRecord, State } from "./reducer";
 import { hasStudentRecord } from "./task-guard";
 
 export const CURRENT_WEEK = weekStart(DEMO_TODAY);
@@ -91,8 +92,19 @@ export function weekCompletionSoFar(state: State, studentId: string): number {
 
 export function examsOf(state: State, studentId: string, type?: ExamType): ExamResult[] {
   return state.exams
-    .filter((e) => e.studentId === studentId && (!type || e.type === type))
+    .filter((e) => e.studentId === studentId && (!type || e.type === type) && !state.deletedExams.includes(e.id))
     .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Bakan kişinin görebildiği denemeler. Ekranlar denemeleri buradan alır; `examsOf` izin sormaz.
+ * Koç, "ilişki öncesi denemeler" açık değilse yalnızca ilişkinin başladığı günden sonraki denemeleri görür.
+ */
+export function visibleExams(state: State, viewer: Actor, studentId: string, type?: ExamType): ExamResult[] {
+  if (!can(state, viewer, "exams.read", studentId)) return [];
+  const from = examsFrom(state, viewer, studentId);
+  const list = examsOf(state, studentId, type);
+  return from === null ? list : list.filter((e) => e.date >= from);
 }
 
 export interface ExamSummary {
@@ -101,8 +113,8 @@ export interface ExamSummary {
   delta: number | null;
 }
 
-export function examSummary(state: State, studentId: string, type?: ExamType): ExamSummary {
-  const list = examsOf(state, studentId, type);
+/** Son deneme, neti ve aynı türdeki bir önceki denemeye göre farkı. Liste tarih sırasıyla verilir. */
+export function examSummary(list: ExamResult[]): ExamSummary {
   const last = list[list.length - 1] ?? null;
   if (!last) return { last: null, lastNet: null, delta: null };
   const prev = [...list].reverse().find((e) => e !== last && e.type === last.type);
@@ -143,18 +155,18 @@ export interface Flag {
   detail: string;
 }
 
-export function riskFlags(state: State, s: RosterEntry, canReadExams: boolean): Flag[] {
+/** İşaretler yalnızca bakan kişinin görebildiği bilgiden türer: kapalı bir bilginin işareti, bilginin kendisini ele verirdi. */
+export function riskFlags(state: State, viewer: Actor, s: Pick<RosterEntry, "id" | "lastActivity">): Flag[] {
   const flags: Flag[] = [];
-  const idle = daysSince(s.lastActivity);
+  const progress = can(state, viewer, "progress.read", s.id);
+  const idle = progress ? daysSince(s.lastActivity) : 0;
   if (idle >= FLAG_RULES.idleDays) flags.push({ kind: "idle", label: `${idle} gündür etkinlik yok`, detail: `Son etkinlik ${idle} gün önce. Eşik: ${FLAG_RULES.idleDays} gün.` });
-  const week = dueSoFar(tasksInWeek(state, s.id, CURRENT_WEEK));
+  const week = progress ? dueSoFar(tasksInWeek(state, s.id, CURRENT_WEEK)) : [];
   const ratio = completionRatio(week);
   if (week.length >= 3 && ratio < FLAG_RULES.lowCompletion) flags.push({ kind: "lowCompletion", label: `Tamamlama %${Math.round(ratio * 100)}`, detail: `Bu hafta bugüne kadar planlanan görevlerin %${Math.round(ratio * 100)}'i tamamlandı. Eşik: %${FLAG_RULES.lowCompletion * 100}.` });
-  if (canReadExams) {
-    const sum = examSummary(state, s.id);
-    if (sum.delta !== null && sum.delta <= -FLAG_RULES.netDrop) flags.push({ kind: "netDrop", label: `Net düşüşü ${sum.delta.toLocaleString("tr-TR", { minimumFractionDigits: 2 }).replace("-", "−")}`, detail: `Son iki aynı tür denemede net ${Math.abs(sum.delta).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} düştü. Eşik: ${FLAG_RULES.netDrop}.` });
-  }
-  const ordered = studentTasks(state, s.id)
+  const sum = examSummary(visibleExams(state, viewer, s.id));
+  if (sum.delta !== null && sum.delta <= -FLAG_RULES.netDrop) flags.push({ kind: "netDrop", label: `Net düşüşü ${sum.delta.toLocaleString("tr-TR", { minimumFractionDigits: 2 }).replace("-", "−")}`, detail: `Son iki aynı tür denemede net ${Math.abs(sum.delta).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} düştü. Eşik: ${FLAG_RULES.netDrop}.` });
+  const ordered = (progress ? studentTasks(state, s.id) : [])
     .filter((t) => t.date <= DEMO_TODAY && t.status !== "bekliyor")
     .sort((a, b) => a.date.localeCompare(b.date));
   let streak = 0;
@@ -164,6 +176,26 @@ export function riskFlags(state: State, s: RosterEntry, canReadExams: boolean): 
   }
   if (streak >= FLAG_RULES.skipStreak) flags.push({ kind: "skipStreak", label: `Art arda ${streak} görev atlandı`, detail: `Son ${streak} görev "atlandı" olarak işaretlendi. Eşik: ${FLAG_RULES.skipStreak}.` });
   return flags;
+}
+
+/** Koçun öğrenciyle paylaştığı notlar, yeniden eskiye. Öğrenci ekranları notları buradan alır; özel not hiç gelmez. */
+export function sharedNotes(state: Pick<State, "notes">, studentId: string): CoachNote[] {
+  return state.notes.filter((n) => n.studentId === studentId && n.visibility === "shared").sort((a, b) => newestFirst(a.createdAt, b.createdAt));
+}
+
+/** Bir hesabın (kurum ya da bağımsız koç) denetim kaydı, yeniden eskiye. Başka hesabın olayı burada yer almaz. */
+export function auditOf(state: Pick<State, "audit">, orgId: string): AuditEvent[] {
+  return state.audit.filter((e) => e.orgId === orgId);
+}
+
+/** Hesabın bir amaç için verdiği son onay; hiç vermediyse undefined. */
+export function lastConsent(state: Pick<State, "consents">, ctx: AccountCtx, purpose: ConsentRecord["purpose"]): ConsentRecord | undefined {
+  return state.consents.find((c) => c.ctx === ctx && c.purpose === purpose);
+}
+
+/** Koçun sorumlu olduğu davetler. Başka koça devredilen davet (adı ve e-postasıyla) eski koçun listesinde kalmaz. */
+export function coachInvites(state: Pick<State, "coachInvitations">, coachId: string): Invitation[] {
+  return state.coachInvitations.filter((i) => i.coachId === coachId);
 }
 
 export function pendingApprovals(state: State) {

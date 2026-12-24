@@ -10,6 +10,7 @@ import { Check, Download, FileUp, Pencil, Plus, Trash2, TriangleAlert, X } from 
 import { useStore } from "@/state/store";
 import { CURRENT_WEEK } from "@/state/selectors";
 import { hasStudentRecord } from "@/state/task-guard";
+import { awaiting, dotted, weekExportTasks } from "@/state/week-export";
 import { SUBJECTS, SUBJECT_ORDER, TASK_TYPES } from "@/data/subjects";
 import type { SubjectId, Task, TaskType } from "@/data/types";
 import { Badge } from "@/components/ui/badge";
@@ -40,10 +41,6 @@ function labels() {
   return { subjects: SUBJECT_LIST.map((s) => SUBJECTS[s].name), types: TYPE_LIST.map((t) => TASK_TYPES[t].label), days: DAY_NAMES };
 }
 
-function dotted(day: string): string {
-  return `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}`;
-}
-
 function slug(s: string): string {
   return s
     .toLocaleLowerCase("tr-TR")
@@ -66,29 +63,15 @@ function saveFile(bytes: Uint8Array, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-/** Haftanın koç görevlerini (taslaklar dahil) Excel dosyası olarak indirir. Öğrencinin kendi görevleri katılmaz. */
-export async function downloadWeekXlsx(tasks: Task[], studentName: string, start: string): Promise<number> {
-  const list = tasks.filter((t) => t.source === "coach").sort((a, b) => a.date.localeCompare(b.date));
+/**
+ * Haftanın koç görevlerini (taslaklar dahil) Excel dosyası olarak indirir. Öğrencinin kendi görevleri katılmaz;
+ * öğrenci ilerlemesini paylaşmıyorsa Durum sütunu boş kalır.
+ */
+export async function downloadWeekXlsx(tasks: Task[], studentName: string, start: string, share: { progress: boolean }): Promise<number> {
+  const list = weekExportTasks(tasks, share);
   if (!list.length) return 0;
   const { buildWeekXlsx } = await import("@/lib/tablo");
-  const bytes = buildWeekXlsx(
-    // Seçim bekleyen alan boş yazılır: dosya yeniden yüklenince yine sorulur, yer tutucu değer gerçekmiş gibi geri gelmez.
-    list.map((t) => ({
-      date: t.date,
-      weekday: awaiting(t, "Gün") ? "" : formatWeekday(t.date),
-      dateLabel: awaiting(t, "Gün") ? "" : dotted(t.date),
-      subject: awaiting(t, "Ders") ? "" : SUBJECTS[t.subject].name,
-      type: awaiting(t, "Tür") ? "" : TASK_TYPES[t.type].label,
-      topic: awaiting(t, "Konu") ? "" : t.topic,
-      title: t.title,
-      description: t.description,
-      targetQuestions: awaiting(t, "Soru sayısı") ? undefined : t.targetQuestions,
-      targetMinutes: awaiting(t, "Süre") ? undefined : t.targetMinutes,
-      status: t.draft ? "Taslak" : STATUS_LABEL[t.status],
-    })),
-    labels(),
-    `Program ${dotted(start).slice(0, 5)}`,
-  );
+  const bytes = buildWeekXlsx(list, labels(), `Program ${dotted(start).slice(0, 5)}`);
   saveFile(bytes, `haftalik-program-${slug(studentName)}-${start}.xlsx`);
   return list.length;
 }
@@ -166,12 +149,12 @@ interface PreviewRow {
   fixed: boolean;
   /** Dosyada aynı görev daha önce geçti: o satırın numarası. */
   dupFile?: number;
-  /** Planda (kalan görevlerde) aynı görev var. */
-  dupPlan?: Task;
+  /** Planda (kalan görevlerde) aynı görev var: görevin durumu ya da, öğrenci ilerlemesini paylaşmıyorsa, boş metin. */
+  dupPlan?: string;
   include: boolean;
 }
 
-export function ProgramUploadDialog({ open, onOpenChange, studentId, name, start, onImported }: { open: boolean; onOpenChange: (v: boolean) => void; studentId: string; name: string; start: string; onImported: (dates: string[]) => void }) {
+export function ProgramUploadDialog({ progress, open, onOpenChange, studentId, name, start, onImported }: { progress: boolean; open: boolean; onOpenChange: (v: boolean) => void; studentId: string; name: string; start: string; onImported: (dates: string[]) => void }) {
   const { state, dispatch, nextId } = useStore();
   const toast = useToast();
   const [phase, setPhase] = useState<Phase>({ k: "secim" });
@@ -350,13 +333,14 @@ export function ProgramUploadDialog({ open, onOpenChange, studentId, name, start
         const key = lib.taskKey({ ...p.row, date: p.row.date ?? firstDay, subject: p.row.subject ?? "genel" });
         const first = seen.get(key);
         if (first === undefined) seen.set(key, p.row.source);
-        const dupPlan = plan.get(key);
-        const def = first === undefined && !dupPlan;
+        const same = plan.get(key);
+        const dupPlan = !same ? undefined : same.draft ? "taslak" : progress ? STATUS_LABEL[same.status].toLocaleLowerCase("tr-TR") : "";
+        const def = first === undefined && !same;
         preview.push({ ...p, dupFile: first, dupPlan, include: include[p.i] ?? def });
       }
     }
     return { replaceable, removeIds, preview };
-  }, [result, lib, fixes, include, tasks, studentId, mode, firstDay]);
+  }, [result, lib, fixes, include, tasks, studentId, mode, firstDay, progress]);
   const onInclude = useCallback((i: number, v: boolean) => setInclude((s) => ({ ...s, [i]: v })), []);
   const onEdit = useCallback((i: number) => setEditing(i), []);
   const included = preview.filter((p) => p.include);
@@ -681,7 +665,7 @@ function UploadSummary({
   onSaveEdit: (i: number, fix: RowFix) => void;
 }) {
   const review = preview.filter((p) => p.row.issues.length).length;
-  const dups = preview.filter((p) => p.dupFile !== undefined || p.dupPlan).length;
+  const dups = preview.filter((p) => p.dupFile !== undefined || p.dupPlan !== undefined).length;
   // "Seçim gereken" süzgeci düzeltilen satırları da gösterir: koç düzelttiği satırı gözden kaybetmez.
   const [filter, setFilter] = useState<"tumu" | "secim">("tumu");
   const list = filter === "secim" ? preview.filter((p) => p.row.issues.length || p.fixed) : preview;
@@ -934,9 +918,9 @@ const PreviewItem = memo(function PreviewItem({ p, editingOther, onInclude, onEd
           </p>
         ))}
         {p.dupFile !== undefined ? <p className="mt-0.5 text-xs text-fg-secondary">Dosyada {p.dupFile}. satırla aynı{p.include ? "; yine de eklenecek." : "; eklenmeyecek."}</p> : null}
-        {p.dupPlan ? (
+        {p.dupPlan !== undefined ? (
           <p className="mt-0.5 text-xs text-fg-secondary">
-            Planda zaten var ({p.dupPlan.draft ? "taslak" : STATUS_LABEL[p.dupPlan.status].toLocaleLowerCase("tr-TR")}){p.include ? "; yine de eklenecek." : "; eklenmeyecek."}
+            Planda zaten var{p.dupPlan ? ` (${p.dupPlan})` : ""}{p.include ? "; yine de eklenecek." : "; eklenmeyecek."}
           </p>
         ) : null}
         {p.fixed ? <p className="mt-0.5 text-xs text-fg-muted">Düzelttin.</p> : null}
@@ -973,22 +957,17 @@ interface RowErrors {
   m?: string;
 }
 
-/**
- * Dosyadan gelen taslakta seçim bekleyen alan: `review` metinleri alanın adıyla başlar
- * ("Gün …", "Ders …", "Tür …", "Konu …", "Soru sayısı …", "Süre …").
- */
-function awaiting(t: Task, field: "Gün" | "Ders" | "Tür" | "Konu" | "Soru sayısı" | "Süre"): boolean {
-  return !!t.review?.some((r) => r.startsWith(field));
-}
-
 /** Haftanın görevleri satır satır. Taslaklar yerinde düzenlenir; "Satır ekle" yeni taslak açar. */
 export function WeekTable({
+  progress,
   tasks,
   start,
   studentId,
   onOpenTask,
   onRemoveTask,
 }: {
+  /** Öğrenci ilerlemesini paylaşıyor mu: kapalıysa görevlerin durumu yazılmaz. */
+  progress: boolean;
   tasks: Task[];
   start: string;
   studentId: string;
@@ -1062,7 +1041,7 @@ export function WeekTable({
               onSave={(d) => save(t, t.id, d)}
             />
           ) : (
-            <ReadRow key={t.id} task={t} onOpen={onOpenTask ? () => onOpenTask(t) : undefined} onEdit={() => setEditing((s) => new Set(s).add(t.id))} onDelete={() => onRemoveTask(t)} />
+            <ReadRow key={t.id} task={t} progress={progress} onOpen={onOpenTask ? () => onOpenTask(t) : undefined} onEdit={() => setEditing((s) => new Set(s).add(t.id))} onDelete={() => onRemoveTask(t)} />
           ),
         )}
         {fresh.map((k) => (
@@ -1085,7 +1064,7 @@ export function WeekTable({
   );
 }
 
-function StatusCell({ t }: { t: Task }) {
+function StatusCell({ t, progress }: { t: Task; progress: boolean }) {
   if (t.review?.length)
     return (
       <Badge tone="warning" size="sm">
@@ -1104,10 +1083,16 @@ function StatusCell({ t }: { t: Task }) {
         Öğrencinin
       </Badge>
     );
+  if (!progress)
+    return (
+      <span className="text-meta text-fg-muted">
+        Durum kapalı<span className="sr-only"> (paylaşım açık değil)</span>
+      </span>
+    );
   return <span className={cn("text-meta", t.status === "tamamlandi" ? "text-success" : t.status === "atlandi" ? "text-danger" : "text-fg-secondary")}>{STATUS_LABEL[t.status]}</span>;
 }
 
-function ReadRow({ task: t, onOpen, onEdit, onDelete }: { task: Task; onOpen?: () => void; onEdit: () => void; onDelete: () => void }) {
+function ReadRow({ task: t, progress, onOpen, onEdit, onDelete }: { task: Task; progress: boolean; onOpen?: () => void; onEdit: () => void; onDelete: () => void }) {
   const name = taskName(t) || "Konu yazılmamış";
   const actions = t.draft ? (
     <div className="relative z-10 flex shrink-0 justify-end">
@@ -1148,7 +1133,7 @@ function ReadRow({ task: t, onOpen, onEdit, onDelete }: { task: Task; onOpen?: (
       <span className="hidden text-sm tabular-nums text-fg-secondary lg:block">{t.targetQuestions ? `${t.targetQuestions} soru` : "—"}</span>
       <span className="hidden text-sm tabular-nums text-fg-secondary lg:block">{awaiting(t, "Süre") ? "—" : formatDuration(t.targetMinutes)}</span>
       <span className="hidden lg:block">
-        <StatusCell t={t} />
+        <StatusCell t={t} progress={progress} />
       </span>
       <span className="hidden lg:block">{actions}</span>
       {/* Telefon: iki satırlık özet */}
@@ -1159,7 +1144,7 @@ function ReadRow({ task: t, onOpen, onEdit, onDelete }: { task: Task; onOpen?: (
               {formatWeekdayShort(t.date)} {formatDayMonthShort(t.date)}
             </span>
             {awaiting(t, "Ders") ? null : <SubjectChip id={t.subject} />}
-            <StatusCell t={t} />
+            <StatusCell t={t} progress={progress} />
           </p>
           <p className="mt-1 text-sm text-fg [overflow-wrap:anywhere]">{nameEl}</p>
           <p className="text-xs text-fg-muted">{[awaiting(t, "Tür") ? "Tür seçilmedi" : TASK_TYPES[t.type].short, t.targetQuestions ? `${t.targetQuestions} soru` : "", awaiting(t, "Süre") ? "süre seçilmedi" : formatDuration(t.targetMinutes)].filter(Boolean).join(" · ")}</p>

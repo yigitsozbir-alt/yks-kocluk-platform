@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Check, Copy, KeyRound, Mail, RefreshCw, Send, X } from "lucide-react";
 import { useStore } from "@/state/store";
+import { DEMO_COACH } from "@/state/access";
+import { coachInvites } from "@/state/selectors";
 import { SCOPE_META, SCOPE_ORDER } from "@/data/scopes";
 import type { Invitation, Relationship, ScopeKey } from "@/data/types";
 import { PageHeader } from "@/components/shell/page-header";
@@ -55,7 +57,7 @@ export function InvitationsView() {
   const [err, setErr] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const invites = state.coachInvitations;
+  const invites = coachInvites(state, DEMO_COACH.id);
 
   const toggleScope = (k: ScopeKey, on: boolean) => setScopes((s) => (on ? [...s, k] : s.filter((x) => x !== k)));
 

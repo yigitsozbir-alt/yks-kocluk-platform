@@ -10,7 +10,7 @@ import { EXAM_SECTIONS, EXAM_TYPE_LABEL, calcNet } from "@/data/exam-defs";
 import type { ExamResult, ExamType } from "@/data/types";
 import { useStore } from "@/state/store";
 import { useToast } from "@/components/ui/toast";
-import { formatNet } from "@/lib/format";
+import { formatDateLong, formatNet } from "@/lib/format";
 import { DEMO_TODAY } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 
@@ -18,7 +18,7 @@ type Row = { d: string; y: string };
 const toInt = (s: string) => (s === "" ? 0 : Number.parseInt(s, 10) || 0);
 
 /** Deneme girişi (PRD J9). Ders bazında D/Y girilir, boş otomatik hesaplanır; net canlı gösterilir. */
-export function ExamForm({ open, onOpenChange, defaultType, studentId, enteredBy = "self", onSaved }: { open: boolean; onOpenChange: (v: boolean) => void; defaultType: ExamType; studentId: string; enteredBy?: "self" | "coach"; onSaved?: (e: ExamResult) => void }) {
+export function ExamForm({ open, onOpenChange, defaultType, studentId, enteredBy = "self", minDate, onSaved }: { open: boolean; onOpenChange: (v: boolean) => void; defaultType: ExamType; studentId: string; enteredBy?: "self" | "coach"; /** Koç girerken en eski gün: koçluğun başladığı gün (daha eskisini göremez). */ minDate?: string; onSaved?: (e: ExamResult) => void }) {
   const { dispatch, nextId } = useStore();
   const toast = useToast();
   const [type, setType] = useState<ExamType>(defaultType);
@@ -54,6 +54,7 @@ export function ExamForm({ open, onOpenChange, defaultType, studentId, enteredBy
     if (!name.trim()) e.name = "Deneme adını yaz. Örn. “Sentetik TYT Deneme 8”.";
     if (!date) e.date = "Tarih seç.";
     else if (date > DEMO_TODAY) e.date = "Gelecekteki bir tarih için sonuç girilemez.";
+    else if (minDate && date < minDate) e.date = `Koçluğunuz ${formatDateLong(minDate)} tarihinde başladı; daha önceki denemeleri öğrenci girer.`;
     for (const s of sections) {
       const err = sectionError(s.key, s.questions);
       if (err) e[s.key] = err;
@@ -126,7 +127,7 @@ export function ExamForm({ open, onOpenChange, defaultType, studentId, enteredBy
               className="w-full [&>button]:flex-1"
               options={(["TYT", "AYT", "YDT"] as const).map((t) => ({ value: t, label: t }))}
             />
-            {type === "AYT" ? <p className="text-meta text-fg-muted">Alanın Sayısal olduğu için AYT Sayısal testleri gösteriliyor.</p> : null}
+            {type === "AYT" ? <p className="text-meta text-fg-muted">{enteredBy === "coach" ? "AYT Sayısal testleri gösteriliyor." : "Alanın Sayısal olduğu için AYT Sayısal testleri gösteriliyor."}</p> : null}
           </div>
           <Field label="Deneme adı" required error={errors.name}>
             {(a) => <Input {...a} value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Sentetik TYT Deneme 8" maxLength={80} />}
@@ -136,7 +137,7 @@ export function ExamForm({ open, onOpenChange, defaultType, studentId, enteredBy
               {(a) => <Input {...a} value={publisher} onChange={(e) => setPublisher(e.target.value)} placeholder="Örn. Sentetik Yayınları" maxLength={60} />}
             </Field>
             <Field label="Tarih" required error={errors.date}>
-              {(a) => <Input {...a} type="date" value={date} max={DEMO_TODAY} onChange={(e) => setDate(e.target.value)} />}
+              {(a) => <Input {...a} type="date" value={date} min={minDate} max={DEMO_TODAY} onChange={(e) => setDate(e.target.value)} />}
             </Field>
           </div>
 
