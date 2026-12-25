@@ -63,9 +63,9 @@
   - button "Önceki hafta"
   - paragraph: 7 Aralık – 13 Aralık 2026
   - button "Sonraki hafta"
-  - text: 6/30 görev 5 sa 32 dk / 23 sa 10 dk
-  - progressbar "Haftalık tamamlanma"
-  - text: "%22"
+  - text: 6/30 görev
+  - progressbar "Haftanın görevleri"
+  - text: 5 sa 32 dk / 23 sa 10 dk Bugüne kadar %93
   - group "Derse göre süz":
     - button "Tüm dersler" [pressed]
     - button "Matematik"

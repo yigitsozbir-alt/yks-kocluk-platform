@@ -7,7 +7,8 @@ import { ArrowRight, CalendarPlus, Check, ChevronLeft, ClipboardCopy, Copy, Down
 import { useStore } from "@/state/store";
 import { NOTE_MIN } from "@/state/reducer";
 import { DEMO_COACH, access, can, examsFrom, relationshipOf, scopeState, type Access } from "@/state/access";
-import { CURRENT_WEEK, doneCount, dueSoFar, examSummary, removedTasks, solvedQuestions, studyMinutes, tasksInWeek, visibleExams } from "@/state/selectors";
+import { weekDrafts } from "@/state/task-guard";
+import { CURRENT_WEEK, examSummary, progressLabel, removedTasks, solvedQuestions, studyMinutes, tasksInWeek, visibleExams, weekProgress } from "@/state/selectors";
 import { EXTRA_IDS, findStudent } from "@/data/roster";
 import { SCOPE_META, SCOPE_ORDER } from "@/data/scopes";
 import type { CoachNote, ExamResult, ExamType, Relationship, ScopeKey, Task, Template, Thread } from "@/data/types";
@@ -218,8 +219,8 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
   const row = buildRow(state, s);
   if (!row.active) return null;
   const week = row.canProgress ? tasksInWeek(state, id, CURRENT_WEEK) : [];
-  const soFar = dueSoFar(week);
-  const history = row.completion === null ? [] : [...row.history, row.completion];
+  // Bu haftanın oranı yoksa (günü gelen görev yok) son sıra boş kalır; geçen hafta "Bu hafta" sanılmaz.
+  const history = row.canProgress ? [...row.history, row.completion] : [];
   const canReflections = can(state, DEMO_COACH, "reflections.read", id);
   const reflections = canReflections ? state.reflections.filter(() => id === "elif") : [];
   const canRead = can(state, DEMO_COACH, "messages.read", id);
@@ -243,7 +244,7 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
 
         {/* Akademik özet: dört sayı; paylaşılmayan değer "Kapalı" olarak görünür, boş bırakılmaz */}
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line-subtle bg-line-subtle sm:grid-cols-4" aria-label="Akademik özet">
-          <Kpi label="Bu hafta tamamlama" value={row.completion !== null ? formatPercent(row.completion) : null} sub={row.canProgress ? `${doneCount(soFar)}/${soFar.length} görev` : undefined} />
+          <Kpi label="Bu hafta tamamlama" value={row.canProgress ? (row.completion !== null ? formatPercent(row.completion) : "—") : null} sub={progressLabel(weekProgress(week))} />
           <Kpi label="Son TYT neti" value={row.canExams ? (tyt.lastNet !== null ? formatNet(tyt.lastNet) : "—") : null} sub={row.canExams ? <DeltaText delta={row.delta} /> : undefined} />
           <Kpi label="Son AYT neti" value={row.canExams ? (ayt.lastNet !== null ? formatNet(ayt.lastNet) : "—") : null} sub={row.canExams && ayt.last ? formatDayMonthShort(ayt.last.date) : undefined} />
           <Kpi label="Bu hafta çalışma" value={row.canProgress ? formatDuration(studyMinutes(week)) : null} sub={row.canProgress ? `${formatInt(solvedQuestions(week))} soru` : undefined} />
@@ -273,7 +274,7 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
         </Card>
 
         {row.canExams ? (
-          <NetProgressCard studentId={id} viewer={DEMO_COACH} allLink={null} headingLevel={2} emptyDescription="Koçluk süresince ilk deneme girildiğinde net gelişimi burada görünür." />
+          <NetProgressCard studentId={id} viewer={DEMO_COACH} allLink={null} headingLevel={2} emptyDescription="Koçluk süresince ilk tam deneme girildiğinde net gelişimi burada görünür." />
         ) : (
           <Card>
             <CardHeader title="Net gelişimi" icon={<Lock />} />
@@ -287,7 +288,7 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
           <Card>
             <CardHeader
               title="Deneme geçmişi"
-              description="Son 5 deneme, yeniden eskiye"
+              description="Son 5 tam deneme, yeniden eskiye"
               action={
                 <Button size="sm" variant="ghost" onClick={() => onTab("denemeler")}>
                   Tümü <ArrowRight aria-hidden />
@@ -315,17 +316,19 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
             {row.canProgress ? (
               <>
                 <ol className="flex items-end gap-2" aria-label="Haftalık tamamlama oranları">
-                  {history.map((v, i) => (
-                    <li key={i} className="flex flex-col items-center gap-1">
-                      <span className="num text-caption text-fg-muted">{Math.round(v * 100)}</span>
-                      <span className={cn("block w-6 rounded-bar", i === history.length - 1 ? "bg-chart-1" : "bg-chart-muted")} style={{ height: Math.max(4, v * 64) }} aria-hidden />
-                      <span className="sr-only">
-                        {i === history.length - 1 ? "Bu hafta" : `${history.length - 1 - i} hafta önce`}: %{Math.round(v * 100)}
-                      </span>
-                    </li>
-                  ))}
+                  {history.map((v, i) =>
+                    v === null ? null : (
+                      <li key={i} className="flex flex-col items-center gap-1">
+                        <span className="num text-caption text-fg-muted">{formatPercent(v).slice(1)}</span>
+                        <span className={cn("block w-6 rounded-bar", i === history.length - 1 ? "bg-chart-1" : "bg-chart-muted")} style={{ height: Math.max(4, v * 64) }} aria-hidden />
+                        <span className="sr-only">
+                          {i === history.length - 1 ? "Bu hafta" : `${history.length - 1 - i} hafta önce`}: {formatPercent(v)}
+                        </span>
+                      </li>
+                    ),
+                  )}
                 </ol>
-                <p className="text-meta text-fg-muted sm:max-w-44 sm:text-right">Değerler yüzde; son çubuk bu hafta.</p>
+                <p className="text-meta text-fg-muted sm:max-w-44 sm:text-right">{row.completion !== null ? "Değerler yüzde; son çubuk bu hafta." : "Değerler yüzde. Bu hafta henüz günü gelen görev yok."}</p>
               </>
             ) : (
               <p className="text-sm text-fg-muted">İlerleme paylaşımı kapalı.</p>
@@ -495,8 +498,12 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
   const removed = removedTasks(state, id, start);
   const removal = useCoachTaskRemoval(name, progress);
   const drafts = tasks.filter((t) => t.draft);
-  const needsReview = drafts.filter((t) => t.review?.length).length;
-  const assignable = drafts.length - needsReview;
+  // Pencerenin sayıları ile atama aynı işlevden gelir (bkz. weekDrafts).
+  const groups = weekDrafts(state.tasks, id, start);
+  const assignable = groups.ready.length;
+  const needsReview = groups.review.length;
+  const pastDrafts = groups.past.length;
+  const range = `${formatDayMonth(start)} – ${formatDayMonth(days[6]!)}`;
   const [view, setView] = useState<"gunler" | "tablo">("gunler");
   const [uploadOpen, setUploadOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -608,7 +615,7 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
 
       {drafts.length ? (
         <Banner
-          tone={needsReview ? "warning" : "info"}
+          tone={needsReview || pastDrafts ? "warning" : "info"}
           title={`${drafts.length} taslak görev`}
           action={
             <Button size="sm" onClick={() => setAssignOpen(true)} disabled={!assignable}>
@@ -621,6 +628,7 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
               {needsReview} taslakta seçim gerekiyor (dosyadan okunamayan ders, gün ya da sayı); düzeltilene kadar atanmaz.{" "}
             </>
           ) : null}
+          {pastDrafts ? <>{pastDrafts} taslağın günü geçmiş; gününü değiştirene kadar atanmaz. </> : null}
           Taslaklar yalnızca sende görünür. Atadığında {name} planında görür; görevlerin içeriğini yalnızca sen değiştirebilirsin, ilerlemeyi öğrenci işaretler.
         </Banner>
       ) : null}
@@ -787,7 +795,7 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
         <DialogContent
           size="sm"
           title={`${assignable} görevi ata`}
-          description={`${name} bu görevleri planında görecek ve bildirim alacak (prototip: bildirim gönderilmez).${needsReview ? ` Seçim bekleyen ${needsReview} taslak atanmaz.` : ""}`}
+          description={`${range} haftası. ${name} bu görevleri planında görecek ve bildirim alacak (prototip: bildirim gönderilmez).${needsReview ? ` Seçim bekleyen ${needsReview} taslak atanmaz.` : ""}${pastDrafts ? ` Günü geçmiş ${pastDrafts} taslak atanmaz.` : ""}${groups.elsewhere.length ? ` Başka haftalardaki ${groups.elsewhere.length} taslak yerinde kalır.` : ""}`}
           footer={
             <>
               <DialogClose asChild>
@@ -795,9 +803,10 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
               </DialogClose>
               <Button
                 onClick={() => {
-                  dispatch({ type: "task/assignDrafts", studentId: id });
+                  if (!assignable) return; // çift tıklamanın ikinci tıkı: taslaklar atandı
+                  dispatch({ type: "task/assignDrafts", studentId: id, week: start });
                   setAssignOpen(false);
-                  toast({ title: "Plan atandı", description: `${assignable} görev ${name} planına eklendi.`, tone: "success" });
+                  toast({ title: "Plan atandı", description: `${range} haftasına ${assignable} görev eklendi.`, tone: "success" });
                 }}
               >
                 Ata

@@ -68,6 +68,8 @@ const TESTS = [
   { name: "odev-kabul", file: "odev-kabul.cjs", args: (d) => [path.join(d, "odev-kabul.json")] },
   { name: "plan-mobil", file: "plan-mobil.cjs", args: (d) => [path.join(d, "plan-mobil.json")] },
   { name: "pencere-mobil", file: "pencere-mobil.cjs", args: (d) => [path.join(d, "pencere-mobil.json")] },
+  { name: "plan-deneme", file: "plan-deneme.cjs", args: (d) => [path.join(d, "plan-deneme.json")] },
+  { name: "bildirim", file: "bildirim.cjs", args: (d) => [path.join(d, "bildirim.json")] },
   { name: "network", file: "network.cjs", args: (d) => [path.join(d, "network.json")], chromiumOnly: true },
   { name: "inp", file: "inp.cjs", args: (d) => [path.join(d, "inp.json")], chromiumOnly: true },
 ];

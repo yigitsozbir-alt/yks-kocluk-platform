@@ -1,4 +1,5 @@
 import type { Task } from "@/data/types";
+import { addDays, DEMO_TODAY, weekStart } from "@/lib/dates";
 
 /**
  * Koçun görev üzerindeki işlemleri ve öğrencinin kaydının korunması (kullanıcı kararı, 17.12.2026).
@@ -148,6 +149,74 @@ export function applyCoachAction(tasks: Task[], action: CoachTaskAction): Task[]
       if (!cur.removedAt) return tasks;
       return tasks.map((t) => (t === cur ? { ...t, removedAt: undefined } : t));
   }
+}
+
+/*
+ * Öğrencinin kendi haftası. Öğrenci kendi görevlerini yalnızca içinde bulunduğu haftada (pazartesi–pazar) ekler, düzenler
+ * ve siler. İşaret bilgisi her haftada açıktır: pazar akşamı işaretlemeyi unutan öğrenci kaydını kaybetmez. Kural koçu
+ * olan ve olmayan öğrencide aynıdır; koçun işlemlerine uygulanmaz.
+ */
+
+/** Öğrencinin işaret bilgisi: kendi görevinde de koçun görevinde de, hangi hafta olursa olsun öğrenci değiştirir. */
+export type StudentRecord = Pick<Task, "status" | "result" | "actualMinutes" | "note">;
+
+/** Başka haftadaki kendi görevinde ve kaydedilemeyen formda görünen açıklama. */
+export const STUDENT_WEEK_TEXT = "Kendi görevlerini yalnızca içinde bulunduğun haftada ekleyebilir, düzenleyebilir ve silebilirsin.";
+
+/** Öğrenci bu güne görev koyabilir mi: gün, içinde bulunulan haftada mı. */
+export function studentCanPlan(day: string, today: string = DEMO_TODAY): boolean {
+  return weekStart(day) === weekStart(today);
+}
+
+/** Öğrenci bu görevin içeriğini değiştirebilir ya da görevi silebilir: kendi eklediği ve bu haftada olan görev. */
+export function studentCanEdit(t: Task, today: string = DEMO_TODAY): boolean {
+  return t.source === "self" && studentCanPlan(t.date, today);
+}
+
+/** İşaretleme: yalnızca gönderilen işaret alanları yazılır, görevin içeriği olduğu gibi kalır. */
+export function applyMark(t: Task, mark: Partial<StudentRecord>): Task {
+  const out = { ...t };
+  if (mark.status) out.status = mark.status;
+  if ("result" in mark) out.result = mark.result;
+  if ("actualMinutes" in mark) out.actualMinutes = mark.actualMinutes;
+  if ("note" in mark) out.note = mark.note;
+  return out;
+}
+
+/**
+ * Öğrencinin kaydetmesi: yeni görev, düzenleme ve "Geri al" aynı yoldan gelir. Kurala uymayan kayıt uygulanmaz (null).
+ * - Kendi görevi: eski ve yeni gün bu haftada olmalı.
+ * - Koçun görevi ve başka haftadaki kendi görevi: yalnızca işaret bilgisi geri yazılır, içeriği değişmez.
+ */
+export function applyStudentSave(cur: Task | undefined, task: Task): Task | null {
+  if (cur && !studentCanEdit(cur)) return applyMark(cur, { status: task.status, result: task.result, actualMinutes: task.actualMinutes, note: task.note });
+  if (!studentCanEdit(task) || (cur && cur.studentId !== task.studentId)) return null;
+  return task;
+}
+
+/**
+ * "Öğrenciye ata" yalnızca koçun baktığı haftanın taslaklarını atar. Pencere sayılarını bu işlevden alır, depo da aynı
+ * işlevle atar; yazılan sayı ile atanan görev sayısı ayrışmaz.
+ */
+export interface WeekDrafts {
+  /** Atanır. */
+  ready: Task[];
+  /** Dosyadan gelmiş, koçun seçimini bekliyor. */
+  review: Task[];
+  /** Günü geçmiş: öğrencinin yapma fırsatı olmadığı görev plana girmez. Koç gününü değiştirirse atanabilir. */
+  past: Task[];
+  /** Başka haftaların taslakları; yerinde kalır. */
+  elsewhere: Task[];
+}
+
+export function weekDrafts(tasks: Task[], studentId: string, week: string, today: string = DEMO_TODAY): WeekDrafts {
+  const out: WeekDrafts = { ready: [], review: [], past: [], elsewhere: [] };
+  const end = addDays(week, 6);
+  for (const t of tasks) {
+    if (t.studentId !== studentId || !t.draft || t.removedAt) continue;
+    out[t.date < week || t.date > end ? "elsewhere" : t.review?.length ? "review" : t.date < today ? "past" : "ready"].push(t);
+  }
+  return out;
 }
 
 /** Dosyayla "değiştir"de silinebilecek görevler: istenenlerden yalnızca bu öğrencinin, koçun eklediği ve kaydı olmayanlar. */

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pencil, Target } from "lucide-react";
 import { useStore, type YksGoal } from "@/state/store";
 import { examsOf } from "@/state/selectors";
-import { EXAM_TYPE_LABEL, maxNet, totalNet } from "@/data/exam-defs";
+import { EXAM_TYPE_LABEL, fullExamLabel, maxNet, totalNet } from "@/data/exam-defs";
 import type { ExamType } from "@/data/types";
 import { formatInt, formatNet } from "@/lib/format";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -204,7 +204,7 @@ export function GoalCard({ studentId = "elif" }: { studentId?: string }) {
               if (avg == null) {
                 return (
                   <li key={x} className="text-meta text-fg-muted">
-                    <span className="font-medium text-fg">{x}</span> · hedef {fmtGoal(target)} net · henüz {x} denemen yok
+                    <span className="font-medium text-fg">{x}</span> · hedef {fmtGoal(target)} net · henüz {fullExamLabel(x)} denemen yok
                   </li>
                 );
               }

@@ -811,3 +811,63 @@ Kuralların hepsi tek tablodadır: `src/state/access.ts`. Ekranlar ve durum depo
 - Şunlar denetim kaydına henüz yazılmaz: askıya alma, koltuk değişikliği, davetin yenilenmesi ve iptali, şablonlar, CSV indirme, koçluğun bitmesi ve koç değişikliği isteği.
 - Kullanım koşulları ve aydınlatma metni örnektir; gerçek kayıt, avukatın onayladığı metinler gelmeden açılmaz.
 - Yalnızca Chromium'da denendi; gerçek iPhone Safari'de denenmedi.
+
+## 23. Öğrencinin haftası, tamamlanma yüzdesi ve branş denemesi (24 Aralık 2026)
+
+Ürün sahibinin dört kararı ve koçun atama hatasının düzeltmesi. **Yeni renk, yazı tipi, token ya da bileşen varyantı eklenmedi;** mevcut `Segmented`, `Banner`, `Checkbox`, `Card`, `ProgressBar` ve `EmptyState` kullanıldı. **Yayın yapılmadı.**
+
+Prototipte sunucu yoktur: bu kurallar ekranların doğru davranmasını sağlar, gerçek koruma değildir. Gerçek üründe aynı kurallar sunucuda uygulanır ve "bugün" sunucudan, Türkiye saatiyle gelir.
+
+### 23.1 Kurallar
+
+| Konu | Kural | Nerede |
+|---|---|---|
+| Öğrencinin haftası | Öğrenci kendi görevini yalnızca içinde bulunduğu haftada (pazartesi–pazar) ekler, düzenler ve siler. Koçu olmayan öğrencide de aynıdır. Durum, sonuç, süre ve not her haftada girilir ve geri alınır | `src/state/task-guard.ts` |
+| Tamamlanma yüzdesi | (tamamlanan + kısmen × 0,5) ÷ günü gelen görev. Günü gelen: geçmiş günlerin bütün görevleri ve bugün işaretlenenler. Bugün bekleyen görev henüz sayılmaz; atlanan görev 0 puanla sayılır | `weekProgress`, `src/state/selectors.ts` |
+| Günü gelen görev yoksa | %0 yerine "—" yazılır ve koçun ortalamasına katılmaz. "Kapalı" yalnızca paylaşım kapalıyken yazar | aynı işlev |
+| Koçun ataması | "Öğrenciye ata" yalnızca ekrandaki haftanın taslaklarını atar. Seçim bekleyen ve günü geçmiş taslak atanmaz | `weekDrafts`, `src/state/task-guard.ts` |
+| Branş denemesi | Tek dersin denemesidir. Genel netlere, ortalamaya, grafiklere, hedefe ve "Net düşüşü" işaretine girmez; kendi dersinde ayrı özetlenir. Kapsamı yazmayan kayıt tam denemedir | `src/data/exam-defs.ts`, `examsOf` |
+| Tek ders girilen deneme | "Tam deneme" seçiliyken yalnızca bir ders doluysa branş denemesi olarak kaydedilir; genel ortalamaya yanlışlıkla girmez. 0 yazılan ders dolu sayılmaz. Öteki dersleri gerçekten boş bırakan, formdaki kutuyla tam deneme olduğunu söyler | `src/components/domain/exam-form.tsx`; `onlySubject`, `src/data/exam-defs.ts` |
+| Türünü değiştirme | Kayıt silinmeden, tek dokunuşla iki yönde de çevrilir ve geri alınır; girilen sayılar değişmez. Birden çok dersi dolu deneme branşa çevrilemez, öteki dersin sonucu kaybolurdu; hiç sonucu olmayan tam deneme de çevrilemez, hangi dersin denemesi olduğu belli değildir. Öğrenci kendi bütün kayıtlarını çevirir; koç, denemeleri görme ve girme izni varken yalnızca koçun girdiği ve kendisinin görebildiği kayıtları | `asBranch`, `asFull`, `exam/coverage`; yetki `canConvertExam`, `src/state/access.ts` |
+
+Ekran ve durum deposu aynı işlevi kullanır: ekranın gösterdiği ile deponun kabul ettiği ayrışmaz.
+
+### 23.2 Ekranlarda ne değişti
+
+| Yer | Ne değişti | Neden |
+|---|---|---|
+| Öğrenci → Plan, özet satırı | Çubuk "6/30 görev"in yanında haftanın tamamını gösterir; yüzde ayrı yazılır: "Bugüne kadar %93" | Aynı hafta burada %22, öteki dört ekranda %93 görünüyordu |
+| Öğrenci → Plan, başka hafta | "Görev ekle" düğmeleri görünmez. Görev varsa tek satır açıklama; boş gelecek haftada "Kendi görevlerini hafta başlayınca ekleyebilirsin" yazar | Her haftaya görev eklenebiliyordu |
+| Öğrenci → görev ayrıntısı | Başka haftadaki kendi görevinde "Düzenle" ve "Görevi sil" yoktur, nedeni yazar. İşaret, sonuç, süre ve not açıktır | Pazar akşamı işaretlemeyi unutan öğrenci kaydını kaybetmesin |
+| Koç → öğrenci özeti | "6/7 görev, 1’i kısmen" | 6/7, yanındaki %93 ile çelişkili görünüyordu |
+| Koç → öğrenci → Plan, "Öğrenciye ata" | Pencere haftayı yazar ("7 Aralık – 13 Aralık haftası"); atanmayan taslakları da sayar: başka haftadakiler, günü geçenler, seçim bekleyenler | Pencere 3 görev derken öteki haftanın taslaklarıyla 5 görev atanıyordu |
+| Öğrenci ve koç → Deneme ekle | TYT ve AYT'de "Tam deneme / Branş denemesi" seçimi. Branşta ders seçilir ve yalnızca onun satırı doldurulur. Seçimin altındaki satır kaydın genel netlere girip girmeyeceğini yazar; "Tam deneme" seçiliyken yalnızca bir ders doluysa branş denemesi olarak kaydedileceğini söyler. Satır değişince ekran okuyucuya bildirilir | Tek dersle girilen deneme son neti 83,75'ten 31,25'e düşürüyordu |
+| Aynı form, tam denemede tek ders doluysa | "Branş denemesi olarak kaydedilir" notu ve "Bu bir tam deneme, öteki dersler boş" kutusu. Not kaydı bekletmez: "Kaydet" tek basışta kaydeder, ardından bildirim türü yazar ve "Çevir" düğmesini gösterir | Yanlışlıkla tam sayılan tek ders bütün ortalamayı bozar; yanlışlıkla branş sayılan ise tek dokunuşla düzelir. Telefonda formdaki not son dersin altında kalabiliyor; bildirim onu her durumda gösterir |
+| Öğrenci ve koç → deneme ayrıntısı | Türü ("TYT tam deneme", "TYT branş denemesi") ve tek dersliyse genel netlere girip girmediği yazar. "Branş denemesine çevir" ya da "Tam denemeye çevir" düğmesi vardır | Yanlış türdeki kaydı düzeltmek için silip yeniden girmek gerekiyordu |
+| Telefonda deneme formu ve ayrıntısı | Alt düğmeler 44 px yüksekliğinde (36 px idi); telefon yan tutulunca ve tablette de öyle. Fareyle kullanılan ekranda değişmedi | Dokunma hedefi |
+| Bütün bildirimlerin düğmesi ("Çevir", "Geri al", "Görevi aç") | Telefonda dokunma alanı 44 px yüksekliğinde (32 px idi); telefon yan tutulunca ve tablette de öyle. Bildirimin boyu, yazının ve çarpının yeri değişmedi. Fareyle kullanılan geniş ekranda 32 px kaldı | Dokunma hedefi |
+| Öğrenci ve koç → Denemeler | Altta "Branş denemeleri": ders başına son net, en yüksek, son 3 ortalama, deneme sayısı ve kayıtlar. Kayıt yoksa bölüm görünmez | Ayrı değerlendirilsin kararı |
+| Boş durumlar ve açıklamalar | "Henüz tam deneme yok", "Son tam deneme", "Son 5 tam deneme" | Bu alanlar branşı saymaz |
+
+### 23.3 Bilerek seçilenler
+
+- **Bugün bekleyen görev bölene girmez.** Girseydi yüzde her sabah düşer, öğrenci gün bitmeden eksik görünürdü.
+- **Kısmen yalnızca yüzdede yarım sayılır.** "6/30 görev" ve gün sayıları tamamlanan görevi sayar; kısmen bunlara girmez.
+- **Koçu olmayan öğrenci de gelecek haftayı önceden hazırlayamaz.** Bağımsız öğrenciye tam yetki veren eski açık kararın (J8) yerine geçer.
+- **Eski tek dersli kayıt kendiliğinden branşa çevrilmez.** Hangi kaydın branş olduğunu yalnızca öğrenci bilir; kaydın ayrıntısı durumu yazar ve tek dokunuşla çevirir.
+- **Var olan kayıt silinmez ve kendiliğinden dönüştürülmez.** Kapsam isteğe bağlı bir alandır; türü yalnızca kullanıcı değiştirir. Hafta kuralı var olan görevi kaldırmaz.
+- **Koç, girdiği denemeyi silemez ama türünü düzeltebilir.** Çevirme hiçbir sayıyı değiştirmez ve geri alınır.
+- **"Çevir"e çift dokunmak çevirmeyi geri almaz.** Telefonda "Geri al", "Çevir"in yerinde açılır; çevirmeden sonraki yarım saniyede gelen basış sayılmaz ve bildirim açık kalır.
+
+### 23.4 Bilinen sınırlar
+
+- Branş, formdaki bölümler kadar ayrılır. TYT'de dört bölüm vardır; "yalnızca TYT fizik" ayrı kaydedilemez.
+- Öğrenci geçmiş haftadaki kendi görevini silemez; notunu boşaltabilir.
+- Öğrenci bu haftanın geçmiş gününde yapmadığı kendi görevini silebilir ve yüzdesi yükselir. Eskiden de böyleydi.
+- "Önceki haftayı kopyala" öğrencinin kendi görevlerini de kopyalar; değişmedi.
+- Kaydedilen denemenin sayıları düzenlenemez; yanlış girilen net için kayıt silinip yeniden eklenir. Eskiden de böyleydi; tür bunun dışındadır.
+- Kayıtta girenin rolü tutulur ("Koç girdi"), hangi koç olduğu tutulmaz. Önceki denemeleri görme izni olan yeni koç, önceki koçun girdiği tek dersli kaydın türünü de değiştirebilir.
+- Telefonda bir bildirim elle kapatılınca sonraki bildirimler kendiliğinden kapanmıyor, elle kapatmak gerekiyor. Eskiden de böyleydi.
+- Bildirimin çarpısı telefonda da 32 px'tir; değişmedi.
+- Geçen haftada görev, günü geçmiş taslak ve günü gelmemiş hafta örnek veride yoktur. Kuralları birim testleri, ekranları `plan-deneme` denetler; tarayıcı testi bunun için sabit günü değiştirir.
+- Testler: `tests/birim/` altında `haftalik-yuzde`, `taslak-atama`, `ogrenci-haftasi`, `brans-denemesi`; tarayıcıda `node tests/plan-deneme.cjs` ve `node tests/bildirim.cjs` (390 ve 1440 px). Yalnızca Chromium'da denendi; gerçek iPhone Safari'de denenmedi.

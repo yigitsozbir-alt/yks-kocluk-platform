@@ -13,14 +13,14 @@ import { formatDayMonth, formatWeekday } from "@/lib/format";
 import { useStore } from "@/state/store";
 import { useToast } from "@/components/ui/toast";
 import { TYPE } from "@/lib/typography";
-import { coachEditConflicts, lockedFields, lockedForCoach, LOCK_TEXT, type CoachTaskEdit } from "@/state/task-guard";
+import { coachEditConflicts, lockedFields, lockedForCoach, LOCK_TEXT, STUDENT_WEEK_TEXT, studentCanEdit, studentCanPlan, type CoachTaskEdit } from "@/state/task-guard";
 import { SubjectDot } from "./subject";
 
 interface Errors {
   topic?: string;
   questions?: string;
   minutes?: string;
-  /** Değişiklik öğrencinin kaydını koruyamadığı için kaydedilmedi (ör. öğrenci bu arada görevi tamamladı). */
+  /** Kayıt kurala uymadığı için yapılmadı (ör. öğrenci bu arada görevi tamamladı ya da görev başka haftada). */
   general?: string;
 }
 
@@ -149,6 +149,8 @@ export function TaskForm({ open, onOpenChange, initial, studentId, days, default
 
   const submit = () => {
     if (hidden) return setErrors({ general: LOCK_TEXT.hidden });
+    // Depo aynı kuralı uygular; önceden denetlenmezse "Görev eklendi" yazıp eklemeyebilirdi.
+    if (mode === "student" && (!studentCanPlan(day) || (initial && !studentCanEdit(initial)))) return setErrors({ general: STUDENT_WEEK_TEXT });
     const e: Errors = {};
     const m = Number(minutes);
     const q = Number(questions);
@@ -223,7 +225,7 @@ export function TaskForm({ open, onOpenChange, initial, studentId, days, default
             ? initial && !initial.draft
               ? "Görev öğrenciye atanmış; kaydettiğin değişikliği planında hemen görür."
               : "Taslak olarak eklenir; öğrenci, planı atadığında görür."
-            : "Kendi eklediğin görevleri istediğin zaman düzenleyebilir ya da silebilirsin."
+            : "Kendi eklediğin görevleri bu hafta içinde düzenleyebilir ya da silebilirsin."
         }
         footer={
           <>
@@ -253,7 +255,7 @@ export function TaskForm({ open, onOpenChange, initial, studentId, days, default
             </Banner>
           ) : null}
           {errors.general ? (
-            <Banner tone="danger" title="Değişiklik kaydedilmedi">
+            <Banner tone="danger" title={initial ? "Değişiklik kaydedilmedi" : "Görev eklenmedi"}>
               {errors.general}
             </Banner>
           ) : null}

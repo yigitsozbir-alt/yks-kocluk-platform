@@ -16,7 +16,7 @@ export { STATUS_LABEL, taskMeta, taskName, taskQty };
 
 export const SOURCE_TEXT = {
   coach: { short: "Koçun atadı", long: "Koçunun atadığı görev — adı, dersi, konusu, süresi ve açıklaması kilitli; durum, sonuç ve kendi notunu girebilirsin." },
-  self: { short: "Kendi görevin", long: "Kendi eklediğin görev — istediğin zaman düzenleyebilir ya da silebilirsin." },
+  self: { short: "Kendi görevin", long: "Kendi eklediğin görev — içinde bulunduğun haftadaysa düzenleyebilir ya da silebilirsin." },
 } as const;
 
 /** Görevin kaynağı: kilit = koç atadı, kalem = kendi görevin. Simge görseldir; ad ekran okuyucuya metin olarak verilir. */

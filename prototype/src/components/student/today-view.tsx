@@ -4,7 +4,7 @@ import Link from "next/link";
 import { memo, startTransition, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, CalendarClock, Info, ListChecks, MessageCircle, NotebookPen, Plus } from "lucide-react";
 import { useStore } from "@/state/store";
-import { CURRENT_WEEK, completionRatio, doneCount, dueSoFar, plannedMinutes, sharedNotes, solvedQuestions, studyMinutes, tasksInWeek, tasksOnDay, unreadCount } from "@/state/selectors";
+import { CURRENT_WEEK, doneCount, plannedMinutes, sharedNotes, solvedQuestions, studyMinutes, tasksInWeek, tasksOnDay, unreadCount, weekProgress } from "@/state/selectors";
 import { DEMO_TODAY, diffDays, greeting, relativeDay, weekDays } from "@/lib/dates";
 import { formatDateLong, formatDayMonth, formatDuration, formatInt, formatPercent, formatTime, formatWeekday, formatWeekdayShort } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -305,7 +305,7 @@ function WeeklySummaryCard({ weekTasks }: { weekTasks: Task[] }) {
     };
   });
   const lastWeek = ELIF_WEEK_HISTORY[ELIF_WEEK_HISTORY.length - 1]!;
-  const soFar = dueSoFar(weekTasks);
+  const { ratio } = weekProgress(weekTasks);
   return (
     <Card>
       <CardHeader title="Bu hafta" description={`${formatDayMonth(days[0]!)} – ${formatDayMonth(days[6]!)}`} action={<Link href="/ogrenci/plan" className="text-meta font-medium text-link hover:underline">Plan</Link>} />
@@ -314,7 +314,7 @@ function WeeklySummaryCard({ weekTasks }: { weekTasks: Task[] }) {
         <dl className="grid grid-cols-3 gap-3 border-t border-line-subtle pt-3 text-meta">
           <div>
             <dt className="text-fg-muted">Tamamlama</dt>
-            <dd className="num mt-0.5 font-semibold text-fg">{formatPercent(completionRatio(soFar))}</dd>
+            <dd className="num mt-0.5 font-semibold text-fg">{ratio !== null ? formatPercent(ratio) : "—"}</dd>
           </div>
           <div>
             <dt className="text-fg-muted">Süre</dt>

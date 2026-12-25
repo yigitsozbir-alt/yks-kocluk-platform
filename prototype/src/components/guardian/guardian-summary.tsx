@@ -6,7 +6,7 @@ import { ArrowRight, Check, ClipboardCheck, Eye, EyeOff, Link2, ShieldQuestion }
 import { useStore } from "@/state/store";
 import { COACHES, ELIF, ELIF_WEEK_HISTORY, GUARDIAN_AYSE } from "@/data/elif";
 import { totalNet } from "@/data/exam-defs";
-import { CURRENT_WEEK, dueSoFar, examsOf, pendingApprovals, tasksInWeek } from "@/state/selectors";
+import { CURRENT_WEEK, examsOf, pendingApprovals, tasksInWeek, weekCompletionSoFar } from "@/state/selectors";
 import { PageHeader } from "@/components/shell/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -28,25 +28,20 @@ const NEVER = ["Koç ile Elif arasındaki mesajlar", "Gün sonu notları ve yans
 const SEE_L1 = ["Haftalık toplam görev tamamlama oranı", "Koçluk ilişkileri: kurum, koç ve durum", "Sizden istenen onaylar", "Ödeyicisi olduğunuz abonelikler"];
 const SEE_L2 = ["Günlük ilerleme (görev sayıları)", "TYT toplam netleri (Elif paylaşırsa)"];
 
-function ratio(tasks: { status: string }[]) {
-  if (!tasks.length) return 0;
-  const done = tasks.filter((t) => t.status === "tamamlandi").length + tasks.filter((t) => t.status === "kismen").length * 0.5;
-  return done / tasks.length;
-}
-
 export function GuardianSummary() {
   const { state, dispatch } = useStore();
   const level = state.guardianLevelPreview;
   const pending = pendingApprovals(state);
   const rels = state.relationships.filter((r) => r.studentId === "elif");
 
+  const thisWeek = weekCompletionSoFar(state, "elif");
+  const lastWeek = ELIF_WEEK_HISTORY[ELIF_WEEK_HISTORY.length - 1]!.completion;
   const weeks: ColumnDatum[] = useMemo(() => {
     const past = ELIF_WEEK_HISTORY.slice(-4).map((w) => ({ label: formatDayMonthShort(w.weekStart), fullLabel: `${formatDayMonth(w.weekStart)} haftası`, value: Math.round(w.completion * 100) }));
-    const now = Math.round(ratio(dueSoFar(tasksInWeek(state, "elif", CURRENT_WEEK))) * 100);
-    return [...past, { label: formatDayMonthShort(CURRENT_WEEK), fullLabel: `${formatDayMonth(CURRENT_WEEK)} haftası (şu ana kadar)`, value: now, current: true }];
-  }, [state]);
-  const thisWeek = weeks[weeks.length - 1]!;
-  const lastWeek = weeks[weeks.length - 2]!;
+    // Günü gelen görev yoksa bu haftanın sütunu çizilmez.
+    if (thisWeek === null) return past;
+    return [...past, { label: formatDayMonthShort(CURRENT_WEEK), fullLabel: `${formatDayMonth(CURRENT_WEEK)} haftası (şu ana kadar)`, value: thisWeek * 100, current: true }];
+  }, [thisWeek]);
   const days = buildDayBars(tasksInWeek(state, "elif", CURRENT_WEEK), CURRENT_WEEK, DEMO_TODAY);
   const tyt = examsOf(state, "elif", "TYT").slice(-8);
   const trend = tyt.map((e) => ({ key: e.id, label: formatDayMonthShort(e.date), value: totalNet(e.sections), detail: e.name }));
@@ -81,8 +76,8 @@ export function GuardianSummary() {
           />
         </div>
         <dl className="grid grid-cols-2 gap-px border-t border-line-subtle bg-line-subtle sm:grid-cols-4">
-          <Stat label="Bu hafta tamamlama" value={formatPercent(thisWeek.value / 100)} sub="şu ana kadar" />
-          <Stat label="Geçen hafta" value={formatPercent(lastWeek.value / 100)} />
+          <Stat label="Bu hafta tamamlama" value={thisWeek !== null ? formatPercent(thisWeek) : "—"} sub={thisWeek !== null ? "şu ana kadar" : "günü gelen görev yok"} />
+          <Stat label="Geçen hafta" value={formatPercent(lastWeek)} />
           <Stat label="Bekleyen onay" value={String(pending.length)} sub={pending.length ? "yanıtınızı bekliyor" : "yok"} warn={pending.length > 0} />
           <Stat label="Etkin koçluk" value={String(rels.filter((r) => r.status === "active").length)} sub={rels.length > 1 ? `${rels.length} ilişkiden` : undefined} />
         </dl>
@@ -122,11 +117,11 @@ export function GuardianSummary() {
             <CardHeader title="Haftalık özet" description="Toplu durum: planlanan görevlerin tamamlanma oranı" />
             <CardBody>
               <p className="text-sm text-fg-secondary">
-                Bu hafta şu ana kadar <strong className="num text-lg font-semibold text-fg">{formatPercent(thisWeek.value / 100)}</strong>
-                <span className="text-fg-muted"> · geçen hafta {formatPercent(lastWeek.value / 100)}</span>
+                Bu hafta şu ana kadar <strong className="num text-lg font-semibold text-fg">{thisWeek !== null ? formatPercent(thisWeek) : "—"}</strong>
+                <span className="text-fg-muted"> · geçen hafta {formatPercent(lastWeek)}</span>
               </p>
               <div className="mt-4">
-                <ColumnBars data={weeks} max={100} format="percent" valueHeader="Tamamlanma oranı" caption="Son 5 haftanın görev tamamlanma oranı" />
+                <ColumnBars data={weeks} max={100} format="percent" valueHeader="Tamamlanma oranı" caption={`Son ${weeks.length} haftanın görev tamamlanma oranı`} />
               </div>
               <p className="mt-4 text-meta text-fg-muted">
                 Haftalık özetin tam içeriği henüz kesin değil. <OpenDecision code="Q-19" note="L1 velinin göreceği haftalık özetin içeriği açık karar (SECURITY §7.6)." />
@@ -148,7 +143,7 @@ export function GuardianSummary() {
                   {trend.length ? (
                     <NetTrendChart data={trend} height={200} label={`TYT toplam net eğilimi: ${trend.map((d) => `${d.label} ${formatNet(d.value)}`).join("; ")}`} />
                   ) : (
-                    <p className="text-sm text-fg-muted">Henüz deneme yok.</p>
+                    <p className="text-sm text-fg-muted">Henüz tam deneme yok.</p>
                   )}
                   <p className="mt-3 text-meta text-fg-muted">Sıralama veya başka öğrencilerle kıyaslama gösterilmez.</p>
                 </CardBody>

@@ -42,7 +42,7 @@ export function NetProgressCard({
   allLink = "/ogrenci/denemeler",
   title = "Net gelişimi",
   headingLevel = 2,
-  emptyDescription = "İlk denemen girildiğinde net gelişimi burada görünür.",
+  emptyDescription = "İlk tam denemen girildiğinde net gelişimi burada görünür.",
 }: {
   studentId?: string;
   /** Bakan kişi: koç yalnızca görebildiği denemelerden oluşan grafiği görür. */
@@ -65,7 +65,7 @@ export function NetProgressCard({
         <EmptyState
           compact
           icon={<ChartLine />}
-          title="Henüz deneme yok"
+          title="Henüz tam deneme yok"
           description={emptyDescription}
           action={allLink ? <Link href={allLink} className={buttonClass("primary", "sm")}>Deneme ekle</Link> : undefined}
         />

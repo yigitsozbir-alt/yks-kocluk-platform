@@ -24,7 +24,7 @@ export interface Task {
   targetQuestions?: number;
   targetMinutes: number;
   status: TaskStatus;
-  /** Görevi kim oluşturdu: koçun atadığı görevin içeriği öğrencide kilitlidir (J8, açık karar). */
+  /** Görevi kim oluşturdu: koçun atadığı görevin içeriği öğrencide kilitlidir. */
   source: "coach" | "self";
   /** Koç editöründe henüz atanmamış taslak görev; öğrenci görmez. */
   draft?: boolean;
@@ -47,10 +47,15 @@ export interface Task {
 
 export type ExamType = "TYT" | "AYT" | "YDT";
 
+/** "brans": tek dersin denemesi. Genel netlere ve ortalamalara girmez, kendi dersinde ayrı gösterilir. */
+export type ExamCoverage = "tam" | "brans";
+
 export interface ExamResult {
   id: string;
   studentId: string;
   type: ExamType;
+  /** Yoksa tam denemedir (eski kayıtlar). */
+  coverage?: ExamCoverage;
   name: string;
   publisher?: string;
   date: string;

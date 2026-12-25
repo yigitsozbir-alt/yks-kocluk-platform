@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { PAYLASIMLAR, iliskiyiDegistir, paylasim, src } from "./_ortak.mjs";
 
 const { initialState, reducer } = await src("state/reducer.ts");
-const { auditOf } = await src("state/selectors.ts");
+const { CURRENT_WEEK, auditOf } = await src("state/selectors.ts");
 const { SCOPE_META } = await src("data/scopes.ts");
 const { DEMO_TODAY } = await src("lib/dates.ts");
 
@@ -25,7 +25,7 @@ const kur = (orgId, yama = {}) => {
 const ISLEMLER = {
   "paylaşımı kapatma": { type: "scope/set", relationshipId: ILISKI, scope: "progress.read", value: "off", requiresGuardian: true, actor: "Elif Aksoy (öğrenci)" },
   "paylaşımı açma isteği": { type: "scope/set", relationshipId: ILISKI, scope: "reflections.read", value: "on", requiresGuardian: true, actor: "Elif Aksoy (öğrenci)" },
-  "taslakları atama": { type: "task/assignDrafts", studentId: "elif" },
+  "taslakları atama": { type: "task/assignDrafts", studentId: "elif", week: CURRENT_WEEK },
   "dosyadan program": { type: "task/import", studentId: "elif", removeIds: [], tasks: [{ ...taslak, id: "dosyadan-1", draft: false }], kind: "xlsx", assigned: 1 },
   "veli onayı": { type: "approval/resolve", id: "ap-1", approve: true },
 };

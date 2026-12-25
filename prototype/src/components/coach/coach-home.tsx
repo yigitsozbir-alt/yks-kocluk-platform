@@ -601,7 +601,7 @@ function StudentCard({ row: r, selected, onClick }: { row: CoachRow; selected: b
           <dl className="mt-3 grid grid-cols-3 gap-3 text-meta">
             <div>
               <dt className="text-fg-muted">Bu hafta</dt>
-              <dd className="num mt-0.5 font-semibold text-fg">{r.completion !== null ? formatPercent(r.completion) : <Closed />}</dd>
+              <dd className="num mt-0.5 font-semibold text-fg">{r.canProgress ? (r.completion !== null ? formatPercent(r.completion) : "—") : <Closed />}</dd>
             </div>
             <div>
               <dt className="text-fg-muted">Son TYT</dt>
@@ -691,13 +691,13 @@ function PreviewPanel({ row: r }: { row: CoachRow }) {
             </section>
           ) : null}
 
-          {r.completion !== null ? (
+          {r.canProgress ? (
             <section aria-labelledby="pv-hafta">
               <div className="mb-2 flex items-baseline justify-between">
                 <h3 id="pv-hafta" className="text-meta font-medium text-fg-secondary">
                   Bu hafta
                 </h3>
-                <span className="num text-meta font-semibold text-fg">{formatPercent(r.completion)}</span>
+                <span className="num text-meta font-semibold text-fg">{r.completion !== null ? formatPercent(r.completion) : "—"}</span>
               </div>
               <WeekBars days={buildDayBars(weekTasks, CURRENT_WEEK, DEMO_TODAY)} height={56} caption={`${r.s.name} bu hafta günlük tamamlama`} />
             </section>
@@ -720,7 +720,7 @@ function PreviewPanel({ row: r }: { row: CoachRow }) {
                 <Sparkline values={r.tytNets} label={`Son ${r.tytNets.length} TYT neti: ${r.tytNets.map((n) => formatNet(n)).join(", ")}`} width={120} height={40} />
               </div>
             ) : (
-              <p className="text-meta text-fg-muted">{r.canExams ? "Henüz deneme yok." : "Deneme sonuçları paylaşıma açık değil."}</p>
+              <p className="text-meta text-fg-muted">{r.canExams ? "Henüz tam deneme yok." : "Deneme sonuçları paylaşıma açık değil."}</p>
             )}
           </section>
 
@@ -865,6 +865,8 @@ function StudentTable({
                           <ProgressBar value={r.completion * 100} label={`${r.s.name} haftalık tamamlama`} size="sm" className="flex-1" tone={r.completion < FLAG_RULES.lowCompletion ? "warning" : "primary"} />
                           <span className="num w-9 text-right text-meta">{formatPercent(r.completion)}</span>
                         </div>
+                      ) : r.canProgress ? (
+                        <span className="text-fg-muted">—</span>
                       ) : (
                         <span className="text-meta">
                           <Closed />

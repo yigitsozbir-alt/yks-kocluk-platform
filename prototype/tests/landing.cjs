@@ -856,6 +856,9 @@ async function deepLinks(browser) {
 
 // ------------------------------------------------------------------------------------------------------------
 // 6. Paket seçici
+/** Koşul en çok 5 saniyede sağlanır mı? Sağlanınca hemen döner. */
+const becomes = (page, fn) => page.waitForFunction(fn, null, { timeout: 5000 }).then(() => true, () => false);
+
 async function picker(browser) {
   for (const [width, height] of [[1440, 900], [390, 844]]) {
     const where = `paket seçici ${width}`;
@@ -884,14 +887,16 @@ async function picker(browser) {
     const s1 = await state();
     if (JSON.stringify(s1.panels) !== '["kocluk"]' || s1.hash !== "#paket-kocluk") fail(where, `tıklama: panel ${s1.panels}, adres ${s1.hash}`);
     if (s1.history !== s0.history) fail(where, `seçim geçmişe kayıt ekledi (${s0.history} → ${s1.history})`);
-    // Radix RadioGroup ok tuşuyla seçimi, tuş basılıyken odak taşınınca yapar (odak bir sonraki görevde taşınır);
-    // keyboard.press tuşu hemen bıraktığı için tuş basılı tutulur.
+    // Radix RadioGroup ok tuşuyla seçimi, odak yeni seçeneğe geldiği anda tuş hâlâ basılıysa yapar; odağı da tuştan sonraki
+    // görevde taşır. Bu yüzden tuş sabit bir süre değil, odak taşınana kadar basılı tutulur: sayfa o anda meşgulse sabit süre
+    // dolar, tuş odaktan önce bırakılmış olur. Bekleme sınırlıdır; odak taşınmazsa ya da seçim onu izlemezse test kalır.
     await page.keyboard.down("ArrowRight");
-    await page.waitForTimeout(60);
+    const moved = await becomes(page, () => [...document.querySelectorAll("[data-family-picker] [role='radio']")].indexOf(document.activeElement) === 2);
     await page.keyboard.up("ArrowRight");
-    await page.waitForTimeout(100);
+    if (!moved) fail(where, "sağ ok: odak üçüncü seçeneğe geçmedi");
+    await becomes(page, () => location.hash === "#paket-kurum");
     const s2 = await state();
-    if (JSON.stringify(s2.panels) !== '["kurum"]' || s2.hash !== "#paket-kurum" || s2.focus !== "radio") fail(where, `sağ ok: panel ${s2.panels}, adres ${s2.hash}, odak ${s2.focus}`);
+    if (JSON.stringify(s2.panels) !== '["kurum"]' || JSON.stringify(s2.checked) !== "[false,false,true]" || s2.hash !== "#paket-kurum" || s2.focus !== "radio") fail(where, `sağ ok: panel ${s2.panels}, seçili ${s2.checked}, adres ${s2.hash}, odak ${s2.focus}`);
     for (const s of [s0, s1, s2]) if (s.price !== "Henüz belirlenmedi") fail(where, `${s.panels[0]}: fiyat "${s.price}"`);
     const ctas = [s0.cta, s1.cta, s2.cta];
     if (JSON.stringify(ctas) !== JSON.stringify(["Öğrenci olarak başla", "Öğrenci olarak başla", "Kurumunu yönet"])) fail(where, `düğmeler: ${ctas.join(" / ")}`);

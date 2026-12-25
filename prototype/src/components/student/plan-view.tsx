@@ -3,7 +3,7 @@
 import { memo, useMemo, useRef, useState } from "react";
 import { CalendarX2, Check, ChevronLeft, ChevronRight, Filter, Lock, PenLine, Plus } from "lucide-react";
 import { useStore } from "@/state/store";
-import { CURRENT_WEEK, completionRatio, doneCount, plannedMinutes, removedTasks, studyMinutes, tasksInWeek } from "@/state/selectors";
+import { CURRENT_WEEK, doneCount, plannedMinutes, removedTasks, studyMinutes, tasksInWeek, weekProgress } from "@/state/selectors";
 import { DEMO_TODAY, addDays, weekDays } from "@/lib/dates";
 import { formatDayMonth, formatDuration, formatPercent, formatWeekday, formatWeekdayShort, dateFromISODay } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -133,8 +133,8 @@ function DayHead({ day, all, compact }: { day: string; all: Task[]; compact?: bo
   );
 }
 
-/** Kilit ve kalem simgelerinin anlamı her zaman görünür (simge tek başına anlam taşımaz). */
-function Legend() {
+/** Kilit ve kalem simgelerinin anlamı her zaman görünür (simge tek başına anlam taşımaz). `editable`: içinde bulunulan hafta. */
+function Legend({ editable }: { editable: boolean }) {
   return (
     <ul className="mb-4 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-fg-secondary" aria-label="Simgelerin anlamı">
       <li className="flex items-center gap-1.5">
@@ -146,7 +146,7 @@ function Legend() {
       <li className="flex items-center gap-1.5">
         <PenLine className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
         <span>
-          <span className="font-medium text-fg">Kendi görevin:</span> düzenleyebilir, silebilirsin
+          <span className="font-medium text-fg">Kendi görevin:</span> {editable ? "düzenleyebilir, silebilirsin" : "durum, sonuç ve not girebilirsin"}
         </span>
       </li>
       <li className="flex items-center gap-1.5">
@@ -179,9 +179,12 @@ export function PlanView() {
   const selectedDay = days.includes(day) ? day : days[0]!;
   const dayTasks = weekTasks.filter((t) => t.date === selectedDay);
   const subjectsInWeek = useMemo(() => SUBJECT_ORDER.filter((s) => allWeek.some((t) => t.subject === s)), [allWeek]);
+  // Öğrenci yalnızca içinde bulunduğu haftayı planlar (bkz. task-guard); öteki haftalarda ekleme yerleri görünmez.
   const isCurrent = week === CURRENT_WEEK;
   const isPast = week < CURRENT_WEEK;
   const filtered = filter !== "all";
+  const progress = weekProgress(allWeek);
+  const doneInWeek = doneCount(allWeek);
 
   const shift = (n: number) => {
     const w = addDays(week, n * 7);
@@ -204,16 +207,18 @@ export function PlanView() {
       description={
         isPast
           ? "Örnek veride yalnızca 7–13 Aralık haftası ayrıntılı olarak bulunuyor."
-          : "Koçun bu haftanın planını henüz atamadı. İstersen kendi görevlerini ekleyerek başlayabilirsin."
+          : isCurrent
+            ? "Koçun bu haftanın planını henüz atamadı. İstersen kendi görevlerini ekleyerek başlayabilirsin."
+            : "Bu haftaya henüz görev atanmadı. Kendi görevlerini hafta başlayınca ekleyebilirsin."
       }
       action={
-        isPast ? (
-          <Button size="sm" variant="outline" onClick={backToThisWeek}>
-            Bu haftaya dön
-          </Button>
-        ) : (
+        isCurrent ? (
           <Button size="sm" onClick={() => openAdd(days[0]!)}>
             <Plus aria-hidden /> Görev ekle
+          </Button>
+        ) : (
+          <Button size="sm" variant="outline" onClick={backToThisWeek}>
+            Bu haftaya dön
           </Button>
         )
       }
@@ -225,17 +230,17 @@ export function PlanView() {
       compact
       icon={<CalendarX2 />}
       title={filtered ? "Bu derste görev yok" : "Bu gün boş"}
-      description={filtered ? "Süzgeci kaldırarak tüm görevleri görebilirsin." : "Dinlenme günü ya da kendi görevini ekleyebilirsin."}
+      description={filtered ? "Süzgeci kaldırarak tüm görevleri görebilirsin." : isCurrent ? "Dinlenme günü ya da kendi görevini ekleyebilirsin." : undefined}
       action={
         filtered ? (
           <Button size="sm" variant="outline" onClick={() => setFilter("all")}>
             Süzgeci kaldır
           </Button>
-        ) : (
+        ) : isCurrent ? (
           <Button size="sm" variant="outline" onClick={() => openAdd(selectedDay)}>
             <Plus aria-hidden /> Görev ekle
           </Button>
-        )
+        ) : undefined
       }
     />
   );
@@ -246,10 +251,13 @@ export function PlanView() {
         title="Plan"
         description="Haftalık programın. Kilitli görevleri koçun atadı; kalemle gösterilenleri sen ekledin."
         actions={
+          // Kutu her haftada durur: telefonda hafta değiştirince üst alan kaymaz.
           <div className="hidden md:block">
-            <Button onClick={() => openAdd()}>
-              <Plus aria-hidden /> Görev ekle
-            </Button>
+            {isCurrent ? (
+              <Button onClick={() => openAdd()}>
+                <Plus aria-hidden /> Görev ekle
+              </Button>
+            ) : null}
           </div>
         }
       />
@@ -270,22 +278,28 @@ export function PlanView() {
         </div>
         {allWeek.length ? (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-meta text-fg-secondary">
-            <span>
-              <span className="num font-semibold text-fg">{doneCount(allWeek)}</span>/{allWeek.length} görev
+            <span className="flex items-center gap-3">
+              <span>
+                <span className="num font-semibold text-fg">{doneInWeek}</span>/{progress.total} görev
+              </span>
+              {/* Çubuk haftanın tamamını, sağdaki yüzde bugüne kadarını gösterir; ikisi ayrı sayıdır. */}
+              <ProgressBar className="w-32" value={doneInWeek} max={progress.total} label="Haftanın görevleri" valueText={`${progress.total} görevden ${doneInWeek} tanesi tamamlandı`} />
             </span>
             <span>
               <span className="num font-semibold text-fg">{formatDuration(studyMinutes(allWeek))}</span> / {formatDuration(plannedMinutes(allWeek))}
             </span>
-            <span className="flex items-center gap-3">
-              <ProgressBar className="w-32" value={completionRatio(allWeek) * 100} label="Haftalık tamamlanma" valueText={formatPercent(completionRatio(allWeek))} />
-              <span className="num font-medium text-fg">{formatPercent(completionRatio(allWeek))}</span>
-            </span>
+            {isCurrent || isPast ? (
+              <span>
+                {isCurrent ? "Bugüne kadar" : "Tamamlama"} <span className="num font-semibold text-fg">{progress.ratio !== null ? formatPercent(progress.ratio) : "—"}</span>
+              </span>
+            ) : null}
           </div>
         ) : null}
       </div>
 
       {allWeek.length ? (
         <>
+          {!isCurrent ? <p className="mb-3 text-meta text-fg-secondary">Görev eklemek ve düzenlemek yalnızca içinde bulunduğun haftada açık.</p> : null}
           <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <Filter className="size-4 shrink-0 text-fg-muted" aria-hidden />
@@ -332,7 +346,7 @@ export function PlanView() {
               />
             </div>
           </div>
-          <Legend />
+          <Legend editable={isCurrent} />
         </>
       ) : null}
 
@@ -360,7 +374,7 @@ export function PlanView() {
                 ) : (
                   <div className="flex items-center justify-between gap-3 px-4 pb-3 text-meta text-fg-muted">
                     <p>{filtered ? "Bu derste görev yok." : "Görev yok."}</p>
-                    {!filtered ? (
+                    {!filtered && isCurrent ? (
                       <Button size="sm" variant="ghost" onClick={() => openAdd(d)} aria-label={`${formatWeekday(d)} gününe görev ekle`}>
                         <Plus aria-hidden /> Ekle
                       </Button>
@@ -402,14 +416,16 @@ export function PlanView() {
                       ) : (
                         <p className="px-1.5 py-3 text-center text-xs text-fg-muted">{filtered ? "Bu derste görev yok" : "Görev yok"}</p>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => openAdd(d)}
-                        className="flex h-8 items-center justify-center gap-1 rounded-lg text-xs text-fg-muted hover:bg-surface hover:text-fg"
-                        aria-label={`${formatWeekday(d)} gününe görev ekle`}
-                      >
-                        <Plus className="size-3.5" aria-hidden /> Ekle
-                      </button>
+                      {isCurrent ? (
+                        <button
+                          type="button"
+                          onClick={() => openAdd(d)}
+                          className="flex h-8 items-center justify-center gap-1 rounded-lg text-xs text-fg-muted hover:bg-surface hover:text-fg"
+                          aria-label={`${formatWeekday(d)} gününe görev ekle`}
+                        >
+                          <Plus className="size-3.5" aria-hidden /> Ekle
+                        </button>
+                      ) : null}
                     </section>
                   );
                 })}
@@ -472,7 +488,7 @@ export function PlanView() {
               ) : (
                 dayEmpty
               )}
-              {dayTasks.length ? (
+              {dayTasks.length && isCurrent ? (
                 <div className="hidden border-t border-line-subtle px-4 py-2 md:block">
                   <Button size="sm" variant="ghost" onClick={() => openAdd(selectedDay)} aria-label={`${formatWeekday(selectedDay)} gününe görev ekle`}>
                     <Plus aria-hidden /> Ekle
@@ -537,9 +553,11 @@ export function PlanView() {
       ) : null}
 
       {/* Telefonda başparmak bölgesinde birincil eylem */}
-      <Button {...ALT_EYLEM} onClick={() => openAdd()} size="lg" className="fixed bottom-[calc(env(safe-area-inset-bottom)+5rem)] right-4 z-20 rounded-full pl-4 pr-5 shadow-lg md:hidden">
-        <Plus aria-hidden /> Görev ekle
-      </Button>
+      {isCurrent ? (
+        <Button {...ALT_EYLEM} onClick={() => openAdd()} size="lg" className="fixed bottom-[calc(env(safe-area-inset-bottom)+5rem)] right-4 z-20 rounded-full pl-4 pr-5 shadow-lg md:hidden">
+          <Plus aria-hidden /> Görev ekle
+        </Button>
+      ) : null}
 
       <TaskSheet
         task={open}
@@ -553,7 +571,7 @@ export function PlanView() {
       <TaskFormHost
         handle={form}
         studentId="elif"
-        days={days}
+        days={weekDays(CURRENT_WEEK)} // bildirimden açılan görev başka haftadayken de düzenlenebilir
         onSaved={(t) => {
           setDay(t.date);
           if (filter !== "all" && filter !== t.subject) setFilter("all");

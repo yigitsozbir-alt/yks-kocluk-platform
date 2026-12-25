@@ -9,7 +9,7 @@ import { iliskiyiDegistir, src } from "./_ortak.mjs";
 const { initialState, reducer } = await src("state/reducer.ts");
 const { hasStudentRecord } = await src("state/task-guard.ts");
 const { DEMO_COACH } = await src("state/access.ts");
-const { examsOf, visibleExams } = await src("state/selectors.ts");
+const { CURRENT_WEEK, examsOf, visibleExams } = await src("state/selectors.ts");
 const { DEMO_TODAY } = await src("lib/dates.ts");
 
 const ILISKI = "rel-elif-burak";
@@ -25,7 +25,7 @@ const not = { ...initialState.notes[0], id: "not-yeni", studentId: "elif" };
 const PLAN = {
   "yeni koç görevi": { type: "task/upsert", task: yeni },
   "toplu ekleme": { type: "task/addMany", tasks: [yeni] },
-  "taslakları atama": { type: "task/assignDrafts", studentId: "elif" },
+  "taslakları atama": { type: "task/assignDrafts", studentId: "elif", week: CURRENT_WEEK },
   "dosyadan program": { type: "task/import", studentId: "elif", removeIds: [], tasks: [yeni], kind: "xlsx", assigned: 0 },
   "düzenleme": { type: "task/coachEdit", id: kayitsiz.id, edit: duzelt(kayitsiz, { topic: "Yeni konu" }) },
   "silme": { type: "task/coachDelete", id: kayitsiz.id },

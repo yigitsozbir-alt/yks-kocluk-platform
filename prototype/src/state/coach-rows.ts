@@ -27,7 +27,7 @@ export interface CoachRow {
   canProgress: boolean;
   canPlan: boolean;
   canMessage: boolean;
-  /** Bu haftanın tamamlama oranı. null: öğrenci ilerlemesini paylaşmıyor. */
+  /** Bu haftanın tamamlama oranı. null: ilerleme kapalı (`canProgress` false) ya da günü gelen görev yok (ekranda "—"). */
   completion: number | null;
   /** Önceki haftaların tamamlama oranları, eskiden yeniye. İlerleme kapalıysa boş. */
   history: number[];

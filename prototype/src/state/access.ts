@@ -8,7 +8,7 @@
  * Prototipte bu denetim yalnızca ekranları doğru tutar. Gerçek üründe aynı tablo sunucuda uygulanır; tarayıcıdaki
  * denetim tek başına koruma sayılmaz.
  */
-import type { Relationship, RelationshipStatus, ScopeKey, ScopeState } from "@/data/types";
+import type { ExamResult, Relationship, RelationshipStatus, ScopeKey, ScopeState } from "@/data/types";
 
 export type Role = "student" | "coach" | "guardian" | "org_admin";
 
@@ -142,6 +142,17 @@ export function can(state: WithRelationships, actor: Actor, action: AccessAction
 export function examsFrom(state: WithRelationships, actor: Actor, studentId: string): string | null {
   if (actor.role !== "coach" || can(state, actor, "history.past_exams", studentId)) return null;
   return relationshipOf(state, studentId, actor.id)?.since ?? null;
+}
+
+/**
+ * Denemenin türünü (tam ya da branş) kim değiştirebilir? Öğrenci bütün kayıtlarınınkini. Koç yalnızca kendi girdiği
+ * kaydınkini, denemeleri görme ve deneme girme izni sürdükçe, görebildiği günler içinde; öğrencinin girdiği kayda dokunamaz.
+ */
+export function canConvertExam(state: WithRelationships, actor: Actor, exam: Pick<ExamResult, "studentId" | "date" | "enteredBy">): boolean {
+  if (!can(state, actor, "exams.read", exam.studentId) || !can(state, actor, "exams.write", exam.studentId)) return false;
+  if (actor.role !== "coach") return true;
+  const from = examsFrom(state, actor, exam.studentId);
+  return exam.enteredBy === "coach" && (from === null || exam.date >= from);
 }
 
 /** Öğrencinin koçlarından biri bunu görebiliyor mu? Öğrenciye "Koçun görüyor" diyen yerler bunu sorar. */

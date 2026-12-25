@@ -10,6 +10,7 @@ import { TERMS_VERSION } from "@/lib/terms";
 import { COACHES, ELIF_NOTES, ELIF_REFLECTIONS, ELIF, ELIF_GOAL, ORG_KAVSAK } from "@/data/elif";
 import { ALL_EXAMS, ALL_RELATIONSHIPS, ALL_TASKS, ALL_THREADS, EXTRA_DATA, EXTRA_IDS } from "@/data/roster";
 import { AUTO_SCOPES } from "@/data/matching";
+import { asBranch, asFull, branchSection, isBranch } from "@/data/exam-defs";
 import { COACH_INVITATIONS, COACH_NOTE_RETENTION_LABEL, GUARDIAN_APPROVALS, INITIAL_SEATS, MEMBERS, MEMBER_INVITATIONS, ORG_STUDENTS, ORG_STUDENT_INVITATIONS, RETENTION_ITEMS, ROLE_LABEL, TEMPLATES, AUDIT_EVENTS } from "@/data/org";
 import { SCOPE_META } from "@/data/scopes";
 import type {
@@ -31,8 +32,8 @@ import type {
 } from "@/data/types";
 import type { OrgStudentRow, RetentionItem } from "@/data/org";
 import type { ExamType } from "@/data/types";
-import { can, DEMO_COACH, examsFrom, relationshipOf, scopeState, withScope, type AccessAction, type Actor } from "./access";
-import { applyCoachAction, importRemovableIds, lockedForCoach, type CoachTaskAction } from "./task-guard";
+import { can, canConvertExam, DEMO_COACH, DEMO_STUDENT, examsFrom, relationshipOf, scopeState, withScope, type AccessAction, type Actor } from "./access";
+import { applyCoachAction, applyMark, applyStudentSave, importRemovableIds, lockedForCoach, studentCanEdit, weekDrafts, type CoachTaskAction, type StudentRecord } from "./task-guard";
 
 export interface OrgSettings {
   name: string;
@@ -191,19 +192,25 @@ export const initialState: State = {
 };
 
 export type Action =
+  // Öğrencinin işlemleri: içerik yalnızca bu haftadaki kendi görevinde, işaret bilgisi her haftada değişir (bkz. task-guard).
+  // Koçun yeni taslağı ve silmeyi geri alması da "task/upsert" ile gelir; onlar plan iznine bağlıdır, hafta kuralına değil.
   | { type: "task/upsert"; task: Task }
-  | { type: "task/patch"; id: string; patch: Partial<Task> }
+  | { type: "task/patch"; id: string; patch: Partial<StudentRecord> }
   | { type: "task/delete"; id: string }
   // Koçun işlemleri: öğrencinin kaydını hiçbir koşulda silmez ya da değiştirmez (bkz. task-guard).
   | CoachTaskAction
   | { type: "task/addMany"; tasks: Task[] }
-  | { type: "task/assignDrafts"; studentId: string }
+  /** `week`: koçun baktığı haftanın pazartesisi. Öteki haftaların taslakları yerinde kalır. */
+  | { type: "task/assignDrafts"; studentId: string; week: string }
   /** Dosyadan program: `removeIds` (aynı haftaların bekleyen koç görevleri) kalkar, `tasks` eklenir — tek adımda. */
   | { type: "task/import"; studentId: string; removeIds: string[]; tasks: Task[]; kind: "xlsx" | "csv" | "pdf"; assigned: number }
   | { type: "exam/add"; exam: ExamResult }
   | { type: "exam/delete"; id: string }
   /** Silinen denemeyi olduğu gibi geri getirir. Kayıt eylemle verilmez; bu yoldan yeni deneme girilemez. */
   | { type: "exam/restore"; id: string }
+  /** Kaydın türünü değiştirir (tam ya da branş); girilen sayılar aynen kalır. `subject`: branşa çevrilirken dersi. */
+  | { type: "exam/coverage"; id: string; coverage: "tam"; by: "student" | "coach" }
+  | { type: "exam/coverage"; id: string; coverage: "brans"; subject: string; by: "student" | "coach" }
   | { type: "message/send"; threadId: string; from: "student" | "coach"; text: string }
   | { type: "thread/read"; threadId: string; by: "student" | "coach" }
   | { type: "reflection/save"; reflection: Reflection }
@@ -318,15 +325,20 @@ export function reducer(state: State, action: Action): State {
   const next = { ...state, seq: state.seq + 1 };
   switch (action.type) {
     case "task/upsert": {
-      const exists = state.tasks.some((t) => t.id === action.task.id);
+      const cur = state.tasks.find((t) => t.id === action.task.id);
       // Yeni koç görevi plan izni ister. Var olan görevin yeniden yazılması öğrencinin "Geri al"ıdır; koçun iznine bağlı değildir.
-      if (!exists && action.task.source === "coach" && !coachMay(state, "plans.manage", action.task.studentId)) return state;
-      return { ...next, tasks: exists ? state.tasks.map((t) => (t.id === action.task.id ? action.task : t)) : [...state.tasks, action.task] };
+      const fromCoach = !cur && action.task.source === "coach";
+      if (fromCoach && !coachMay(state, "plans.manage", action.task.studentId)) return state;
+      const task = fromCoach ? action.task : applyStudentSave(cur, action.task);
+      if (!task) return state;
+      return { ...next, tasks: cur ? state.tasks.map((t) => (t === cur ? task : t)) : [...state.tasks, task] };
     }
     case "task/patch":
-      return { ...next, tasks: state.tasks.map((t) => (t.id === action.id ? { ...t, ...action.patch } : t)) };
-    case "task/delete":
-      return { ...next, tasks: state.tasks.filter((t) => t.id !== action.id) };
+      return { ...next, tasks: state.tasks.map((t) => (t.id === action.id ? applyMark(t, action.patch) : t)) };
+    case "task/delete": {
+      const cur = state.tasks.find((t) => t.id === action.id);
+      return cur && studentCanEdit(cur) ? { ...next, tasks: state.tasks.filter((t) => t !== cur) } : state;
+    }
     case "task/coachEdit":
     case "task/coachDelete":
     case "task/coachRemove":
@@ -339,16 +351,16 @@ export function reducer(state: State, action: Action): State {
       return tasks === state.tasks ? state : { ...next, tasks };
     }
     case "task/addMany":
-      if (action.tasks.some((t) => t.source === "coach" && !coachMay(state, "plans.manage", t.studentId))) return state;
+      if (action.tasks.some((t) => (t.source === "coach" ? !coachMay(state, "plans.manage", t.studentId) : !studentCanEdit(t)))) return state;
       return { ...next, tasks: [...state.tasks, ...action.tasks] };
     case "task/assignDrafts": {
       if (!coachMay(state, "plans.manage", action.studentId)) return state;
-      // Seçim bekleyen (review) taslaklar atanmaz; koç düzeltene kadar taslakta kalır.
-      const ready = (t: Task) => t.studentId === action.studentId && !!t.draft && !t.review?.length;
-      if (!state.tasks.some(ready)) return state;
+      // Yalnızca o haftanın atanabilir taslakları. Seçim bekleyen (review) ve günü geçmiş taslaklar koç düzeltene kadar taslakta kalır.
+      const ready = new Set(weekDrafts(state.tasks, action.studentId, action.week).ready);
+      if (!ready.size) return state;
       return {
         ...next,
-        tasks: state.tasks.map((t) => (ready(t) ? { ...t, draft: false } : t)),
+        tasks: state.tasks.map((t) => (ready.has(t) ? { ...t, draft: false } : t)),
         audit: logged(state, relationshipOf(state, action.studentId, DEMO_COACH.id)?.orgId, { actor: "Burak Aydın", action: "Haftalık plan atandı", target: `${action.studentId === "elif" ? "Elif Aksoy" : "Öğrenci"} · taslak görevler`, category: "iliski", result: "basarili" }),
       };
     }
@@ -376,6 +388,8 @@ export function reducer(state: State, action: Action): State {
       };
     }
     case "exam/add": {
+      // Branş kaydı tek ve geçerli bir dersten oluşur. Tam denemeye ek kural yoktur.
+      if (isBranch(action.exam) && !branchSection(action.exam)) return state;
       if (action.exam.enteredBy === "coach") {
         // Koç, göremeyeceği kadar eski bir denemeyi de giremez.
         const from = examsFrom(state, DEMO_COACH, action.exam.studentId);
@@ -388,6 +402,12 @@ export function reducer(state: State, action: Action): State {
       return { ...next, deletedExams: [...state.deletedExams, action.id] };
     case "exam/restore":
       return state.deletedExams.includes(action.id) ? { ...next, deletedExams: state.deletedExams.filter((id) => id !== action.id) } : state;
+    case "exam/coverage": {
+      const cur = state.exams.find((e) => e.id === action.id);
+      if (!cur || state.deletedExams.includes(cur.id) || !canConvertExam(state, action.by === "coach" ? DEMO_COACH : DEMO_STUDENT, cur)) return state;
+      const exam = action.coverage === "brans" ? asBranch(cur, action.subject) : asFull(cur);
+      return exam ? { ...next, exams: state.exams.map((e) => (e === cur ? exam : e)) } : state;
+    }
     case "message/send": {
       const thread = state.threads.find((th) => th.id === action.threadId);
       if (!thread || !can(state, threadActor(thread, action.from), "messages.write", thread.studentId, thread.coachId)) return state;

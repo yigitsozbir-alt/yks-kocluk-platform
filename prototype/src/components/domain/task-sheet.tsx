@@ -15,6 +15,7 @@ import { formatDayMonth, formatDuration, formatNet, formatWeekday } from "@/lib/
 import { SubjectChip } from "./subject";
 import { STATUS_LABEL, SOURCE_TEXT, taskName } from "./task-row";
 import { useStore } from "@/state/store";
+import { STUDENT_WEEK_TEXT, studentCanEdit } from "@/state/task-guard";
 import { useToast } from "@/components/ui/toast";
 
 const toInt = (s: string) => {
@@ -34,9 +35,9 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 /**
- * Görev ayrıntısı. İki bölüm: "Görev bilgileri" (koçun atadığı görevde kilitli) ve "Senin alanların"
- * (durum, D/Y/B, gerçek süre, kendi notun — her zaman düzenlenebilir). Kilit arayüz kuralıdır; prototipte
- * gerçek yetkilendirme yoktur (J8).
+ * Görev ayrıntısı. İki bölüm: "Görev bilgileri" (koçun atadığı görevde ve başka haftadaki kendi görevinde kilitli) ve "Senin alanların"
+ * (durum, D/Y/B, gerçek süre, kendi notun — her zaman düzenlenebilir). Kilidi durum deposu da uygular (task-guard);
+ * prototipte gerçek yetkilendirme yoktur.
  */
 export function TaskSheet({ task, open, onOpenChange, onEdit, coachName = "Burak Aydın" }: { task: Task | null; open: boolean; onOpenChange: (v: boolean) => void; onEdit?: (t: Task) => void; coachName?: string }) {
   const { dispatch } = useStore();
@@ -62,6 +63,7 @@ export function TaskSheet({ task, open, onOpenChange, onEdit, coachName = "Burak
 
   if (!task) return null;
   const coach = task.source === "coach";
+  const editable = studentCanEdit(task);
   const isQuestion = !!task.targetQuestions && task.type !== "deneme";
   const showResults = isQuestion && (status === "tamamlandi" || status === "kismen");
   const net = calcNet({ d: toInt(d), y: toInt(y), b: toInt(b) });
@@ -107,7 +109,7 @@ export function TaskSheet({ task, open, onOpenChange, onEdit, coachName = "Burak
         description={`${SUBJECTS[task.subject].name} · ${TASK_TYPES[task.type].label}`}
         footer={
           <>
-            {!coach ? (
+            {editable ? (
               <Button variant="ghost" onClick={remove} className="text-danger! hover:text-danger! sm:mr-auto">
                 <Trash2 aria-hidden /> Görevi sil
               </Button>
@@ -133,7 +135,7 @@ export function TaskSheet({ task, open, onOpenChange, onEdit, coachName = "Burak
               <h3 id="gorev-bilgileri" className="text-sm font-semibold text-fg">
                 Görev bilgileri
               </h3>
-              {coach ? (
+              {!editable ? (
                 <span className="inline-flex items-center gap-1 text-xs text-fg-muted">
                   <Lock className="size-3.5" aria-hidden /> Kilitli
                 </span>
@@ -173,6 +175,8 @@ export function TaskSheet({ task, open, onOpenChange, onEdit, coachName = "Burak
                 </Link>
                 .
               </p>
+            ) : !editable ? (
+              <p className="mt-2.5 text-meta leading-relaxed text-fg-secondary">{STUDENT_WEEK_TEXT}</p>
             ) : null}
           </section>
 

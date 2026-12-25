@@ -1,7 +1,7 @@
 import { DEMO_TODAY, daysSince, newestFirst, weekStart, addDays } from "@/lib/dates";
-import { calcNet, totalNet } from "@/data/exam-defs";
+import { EXAM_SECTIONS, calcNet, isBranch, totalNet, type ExamSection } from "@/data/exam-defs";
 import type { RosterEntry } from "@/data/roster";
-import type { AuditEvent, CoachNote, ExamResult, ExamType, Invitation, Task, Thread } from "@/data/types";
+import type { AuditEvent, CoachNote, ExamCoverage, ExamResult, ExamType, Invitation, Task, Thread } from "@/data/types";
 import { can, examsFrom, type Actor } from "./access";
 import type { AccountCtx, ConsentRecord, State } from "./reducer";
 import { hasStudentRecord } from "./task-guard";
@@ -85,14 +85,47 @@ export function dueSoFar<T extends { date: string; status: string }>(tasks: T[])
   return tasks.filter((t) => t.date < DEMO_TODAY || (t.date === DEMO_TODAY && t.status !== "bekliyor"));
 }
 
-/** Bu hafta, bugüne kadar planlanmış görevlerin tamamlanma oranı (koç listesindeki metrik). */
-export function weekCompletionSoFar(state: State, studentId: string): number {
-  return completionRatio(dueSoFar(tasksInWeek(state, studentId, CURRENT_WEEK)));
+/** Bir haftanın ilerlemesi. `done` ve `partial` yalnızca günü gelen görevlerden sayılır. */
+export interface WeekProgress {
+  total: number;
+  due: number;
+  done: number;
+  partial: number;
+  /** (done + partial × 0,5) ÷ due. null: günü gelen görev yok; ekran "—" yazar, ortalamaya katılmaz. */
+  ratio: number | null;
 }
 
-export function examsOf(state: State, studentId: string, type?: ExamType): ExamResult[] {
+/**
+ * Haftalık yüzdenin tek tanımı; öğrenci, koç ve veli ekranları bunu kullanır. Bir haftanın plandaki görevlerini alır.
+ * Geçmiş haftada bütün görevler sayılır; gelecek haftada günü gelen görev olmadığı için yüzde yoktur.
+ */
+export function weekProgress(weekTasks: Task[]): WeekProgress {
+  const due = dueSoFar(weekTasks);
+  return { total: weekTasks.length, due: due.length, done: doneCount(due), partial: due.filter((t) => t.status === "kismen").length, ratio: due.length ? completionRatio(due) : null };
+}
+
+const ONES = ["", "i", "si", "ü", "ü", "i", "sı", "si", "i", "u"];
+const TENS = ["", "u", "si", "u", "ı", "si", "ı", "i", "i", "ı"];
+
+/** Yüzdenin yanındaki sayı: "6/7 görev, 1’i kısmen". Kısmen yapılanı söylemezse 6/7 ile %93 çelişkili görünürdü. */
+export function progressLabel(p: WeekProgress): string {
+  if (!p.due) return "Günü gelen görev yok";
+  const suffix = ONES[p.partial % 10] || TENS[Math.floor(p.partial / 10) % 10] || "ü";
+  return `${p.done}/${p.due} görev${p.partial ? `, ${p.partial}’${suffix} kısmen` : ""}`;
+}
+
+/** Bu haftanın yüzdesi (koç listesindeki ve veli özetindeki ölçü). null: günü gelen görev yok. */
+export function weekCompletionSoFar(state: State, studentId: string): number | null {
+  return weekProgress(tasksInWeek(state, studentId, CURRENT_WEEK)).ratio;
+}
+
+/**
+ * Öğrencinin denemeleri, tarih sırasıyla. `coverage` verilmezse yalnızca tam denemeler gelir: net, ortalama, grafik ve
+ * "Net düşüşü" hesapları tek dersin denemesini kendiliğinden dışarıda bırakır. Branş denemeleri açıkça istenir.
+ */
+export function examsOf(state: State, studentId: string, type?: ExamType, coverage: ExamCoverage = "tam"): ExamResult[] {
   return state.exams
-    .filter((e) => e.studentId === studentId && (!type || e.type === type) && !state.deletedExams.includes(e.id))
+    .filter((e) => e.studentId === studentId && (!type || e.type === type) && isBranch(e) === (coverage === "brans") && !state.deletedExams.includes(e.id))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -100,10 +133,10 @@ export function examsOf(state: State, studentId: string, type?: ExamType): ExamR
  * Bakan kişinin görebildiği denemeler. Ekranlar denemeleri buradan alır; `examsOf` izin sormaz.
  * Koç, "ilişki öncesi denemeler" açık değilse yalnızca ilişkinin başladığı günden sonraki denemeleri görür.
  */
-export function visibleExams(state: State, viewer: Actor, studentId: string, type?: ExamType): ExamResult[] {
+export function visibleExams(state: State, viewer: Actor, studentId: string, type?: ExamType, coverage?: ExamCoverage): ExamResult[] {
   if (!can(state, viewer, "exams.read", studentId)) return [];
   const from = examsFrom(state, viewer, studentId);
-  const list = examsOf(state, studentId, type);
+  const list = examsOf(state, studentId, type, coverage);
   return from === null ? list : list.filter((e) => e.date >= from);
 }
 
@@ -125,6 +158,27 @@ export function examSummary(list: ExamResult[]): ExamSummary {
 export function sectionNet(exam: ExamResult, key: string): number {
   const s = exam.sections[key];
   return s ? calcNet(s) : 0;
+}
+
+export interface BranchSummary {
+  section: ExamSection;
+  /** Eskiden yeniye. */
+  exams: ExamResult[];
+  last: number;
+  best: number;
+  avg3: number;
+}
+
+/** Bakan kişinin görebildiği branş denemeleri, derse göre. Her ders kendi içinde özetlenir; kaydı olmayan ders gelmez. */
+export function branchSummary(state: State, viewer: Actor, studentId: string, type: ExamType): BranchSummary[] {
+  const list = visibleExams(state, viewer, studentId, type, "brans");
+  return EXAM_SECTIONS[type].flatMap((section) => {
+    const exams = list.filter((e) => e.sections[section.key]);
+    if (!exams.length) return [];
+    const nets = exams.map((e) => sectionNet(e, section.key));
+    const recent = nets.slice(-3);
+    return [{ section, exams, last: nets[nets.length - 1]!, best: Math.max(...nets), avg3: recent.reduce((a, b) => a + b, 0) / recent.length }];
+  });
 }
 
 export function unreadCount(thread: Thread, by: "student" | "coach"): number {

@@ -1,6 +1,6 @@
 {
  "aciklama": "Ana sayfadaki cihaz çerçevelerinde gösterilen gerçek panel ekranları (örnek veri). Üreten: scripts/ekran-goruntuleri.mjs",
- "yapi": "lDaWtodgHrexl2t-lNbFu",
+ "yapi": "AeGsSttMjji-o43g_Qp3P",
  "ekranlar": [
   {
    "id": "bugun",
@@ -60,33 +60,33 @@
      "ad": "plan-acik-390.avif",
      "genislik": 390,
      "yukseklik": 844,
-     "bayt": 19551,
+     "bayt": 19848,
      "kalite": 56,
-     "sha256": "39f35d44bc5dc11ab5893346bf654bf987efc233506231c0a8d8f861f7fa63f9"
+     "sha256": "b4d44da46189101a7cae0759adf70cec1a712e26269c0661469607ddfee39cb0"
     },
     {
      "ad": "plan-acik-390.webp",
      "genislik": 390,
      "yukseklik": 844,
-     "bayt": 28122,
+     "bayt": 28302,
      "kalite": 80,
-     "sha256": "e9074b56fce2d4f5ca3b182db1eb0e75e13fa0b967336c16483bd44c7671724d"
+     "sha256": "6a7c47f4a9fe7d48144ac78c37ee7934ff2fa5322a251999a7ef9df41f109b35"
     },
     {
      "ad": "plan-acik-780.avif",
      "genislik": 780,
      "yukseklik": 1688,
-     "bayt": 37187,
+     "bayt": 37466,
      "kalite": 56,
-     "sha256": "a4f67ce9611c8a81933ef61bae2189a52917c95d8b3648c8bce3ed5168bb96af"
+     "sha256": "c4331eb6ea07096a8fbb085d8b72314828341db27f7eca33f2abfb1158e0a679"
     },
     {
      "ad": "plan-acik-780.webp",
      "genislik": 780,
      "yukseklik": 1688,
-     "bayt": 61162,
+     "bayt": 62256,
      "kalite": 80,
-     "sha256": "01e3d924b4ea00c76964ac86112ad7718cae4b5c7c9e863dd2267fa36413a3bd"
+     "sha256": "dc7d183aa7a1739b5e6d4cfeee82ecac7f25a8adb750dedf62201f12470634b1"
     }
    ]
   },
@@ -412,33 +412,33 @@
      "ad": "koc-ogrenci-acik-480.avif",
      "genislik": 480,
      "yukseklik": 300,
-     "bayt": 9232,
+     "bayt": 9241,
      "kalite": 56,
-     "sha256": "7b092cb46107bbbc5b63df1e0e601f7d2b9cd9cfdbcd1b1a4ef9f28e44f8dc4f"
+     "sha256": "1a0e0ededf19ff188a7b82718dd1d3de864713a10d3d82a392605a32184b438d"
     },
     {
      "ad": "koc-ogrenci-acik-480.webp",
      "genislik": 480,
      "yukseklik": 300,
-     "bayt": 11912,
+     "bayt": 11948,
      "kalite": 80,
-     "sha256": "0c3a8ebbf8aca8e52d2cf7cb7b46d6e8c02c9d55e95a81a96494e147c9cf9fe7"
+     "sha256": "98f93e601933ef8f3052972b253c44da8c9740cae33a492fd762d988406badcb"
     },
     {
      "ad": "koc-ogrenci-acik-960.avif",
      "genislik": 960,
      "yukseklik": 600,
-     "bayt": 27126,
+     "bayt": 27241,
      "kalite": 56,
-     "sha256": "4b763c3cd78e57b3aad601a20721b7beb0a3c62290b9a52ffa30b312a70d75fc"
+     "sha256": "7cf1bc7d7c5b0e06ec3884400c5120303f94dd2fccb6026dce38b853b5227295"
     },
     {
      "ad": "koc-ogrenci-acik-960.webp",
      "genislik": 960,
      "yukseklik": 600,
-     "bayt": 36998,
+     "bayt": 37192,
      "kalite": 80,
-     "sha256": "68ecbb358b996a2bc3f6d068795352c1ccac32a69259187ece49e3dd3d83a386"
+     "sha256": "8476a994f2c04899f8a202727f6425930acb952ce6bbf32ed3864333d68c7acf"
     }
    ]
   },
@@ -544,33 +544,33 @@
      "ad": "plan-koyu-390.avif",
      "genislik": 390,
      "yukseklik": 844,
-     "bayt": 19949,
+     "bayt": 20226,
      "kalite": 56,
-     "sha256": "b159dd2c75ff09ad51cb765cd19d5ce845551dd3f74a659a2152c73061833591"
+     "sha256": "3641ccfa4429e80c29f687d02e633ff5528be87be1b13d44e6e728b91350e95c"
     },
     {
      "ad": "plan-koyu-390.webp",
      "genislik": 390,
      "yukseklik": 844,
-     "bayt": 26960,
+     "bayt": 27398,
      "kalite": 80,
-     "sha256": "884126221be3af8d9ba6cfe7891eb30980f013677614897559f1ddb204c9ec26"
+     "sha256": "933f47efabdf9c44146f2db15ee08a4dbf441ccbec0edb6cc02e13f0443e91f5"
     },
     {
      "ad": "plan-koyu-780.avif",
      "genislik": 780,
      "yukseklik": 1688,
-     "bayt": 35199,
+     "bayt": 35833,
      "kalite": 56,
-     "sha256": "9133ca74bc9d03574ce9c388e98df80945c5da5eb7794e073b439e13b9856d7a"
+     "sha256": "6ee9e9aba7a647686befb849560b366b95bdcbe71e411a588c4f6b2e25ea83d8"
     },
     {
      "ad": "plan-koyu-780.webp",
      "genislik": 780,
      "yukseklik": 1688,
-     "bayt": 58300,
+     "bayt": 59386,
      "kalite": 80,
-     "sha256": "0f5ab8f6891afc98b9c84843be698070d3f00a0c144c114ca34eb63cafcba1cf"
+     "sha256": "f2963d4eceb2606b9b3f9f43ffe902cfc2d38779badcb1da8e08b0786a716bdc"
     }
    ]
   },
@@ -896,33 +896,33 @@
      "ad": "koc-ogrenci-koyu-480.avif",
      "genislik": 480,
      "yukseklik": 300,
-     "bayt": 9365,
+     "bayt": 9429,
      "kalite": 56,
-     "sha256": "cfdedf672f755ba56ca2ef4feef2c8d0de46fafc6b8d4c0f0d23f6f88c3d031b"
+     "sha256": "bb126e66131cf07e84612f071afac064beaa662af45cb753d041ecb7f7c709e5"
     },
     {
      "ad": "koc-ogrenci-koyu-480.webp",
      "genislik": 480,
      "yukseklik": 300,
-     "bayt": 11574,
+     "bayt": 11648,
      "kalite": 80,
-     "sha256": "190088361e96be83495e0c624292a0649e1acff4a9079b4af1a9d6aa011b2a70"
+     "sha256": "1cdb49b9fd8f725315d668238bb6b7857e0822b81d5f2373c453f9f339141e77"
     },
     {
      "ad": "koc-ogrenci-koyu-960.avif",
      "genislik": 960,
      "yukseklik": 600,
-     "bayt": 27570,
+     "bayt": 27772,
      "kalite": 56,
-     "sha256": "ea041c73e530e724b382f31f1a3766caa6244b308aa24c01b6e6a54ee2ecaac3"
+     "sha256": "207c835e9ff9f7baa5321cf49d325be50732736e4b24288d41455bd9b52a7f56"
     },
     {
      "ad": "koc-ogrenci-koyu-960.webp",
      "genislik": 960,
      "yukseklik": 600,
-     "bayt": 36298,
+     "bayt": 36498,
      "kalite": 80,
-     "sha256": "ca5fd7181a66e472fc9fb0ad50684b5d79257ea09022bb6fb302f024cea15a5b"
+     "sha256": "2e455764189c3a330adfabed68e9763e770452cf79ed3eb668c92aacd6b8e335"
     }
    ]
   },

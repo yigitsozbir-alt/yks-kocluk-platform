@@ -1,7 +1,7 @@
 "use client";
 import { Toast as T } from "radix-ui";
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
 export type ToastTone = "success" | "info" | "warning" | "danger";
@@ -10,7 +10,8 @@ export interface ToastOptions {
   title: string;
   description?: string;
   tone?: ToastTone;
-  action?: { label: string; onClick: () => void };
+  /** Basılınca bildirim kapanır; `onClick` içinde `preventDefault` çağrılırsa açık kalır. */
+  action?: { label: string; onClick: (e: MouseEvent) => void };
   duration?: number;
 }
 
@@ -73,6 +74,9 @@ function useBottomClearance(active: boolean) {
   return active ? bottom : null;
 }
 
+/** Bildirimdeki düğmenin dokunma alanı telefonda 44 px'tir. Eksi kenar boşluğu farkı geri alır: bildirimin boyu ve yazının yeri değişmez. */
+const ACTION_PHONE = "max-md:-my-1.5 max-md:h-control-lg pointer-coarse:-my-1.5 pointer-coarse:h-control-lg";
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Item[]>([]);
   const bottom = useBottomClearance(items.length > 0);
@@ -104,7 +108,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </div>
             {it.action ? (
               <T.Action altText={it.action.label} asChild>
-                <button type="button" onClick={it.action.onClick} className="h-8 shrink-0 rounded-md px-2.5 text-meta font-semibold text-link hover:bg-hover">
+                <button type="button" onClick={it.action.onClick} className={cn("h-8 shrink-0 rounded-md px-2.5 text-meta font-semibold text-link hover:bg-hover", ACTION_PHONE)}>
                   {it.action.label}
                 </button>
               </T.Action>

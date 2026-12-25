@@ -3,9 +3,9 @@
 import { useMemo, useState } from "react";
 import { ChartLine, ChevronRight, Plus, Table2, Trash2, TrendingDown, TrendingUp, UserRound } from "lucide-react";
 import { useStore } from "@/state/store";
-import { DEMO_STUDENT, type Actor } from "@/state/access";
-import { sectionNet, visibleExams } from "@/state/selectors";
-import { EXAM_SECTIONS, EXAM_TYPE_LABEL, calcNet, maxNet, totalNet } from "@/data/exam-defs";
+import { canConvertExam, DEMO_STUDENT, type Actor } from "@/state/access";
+import { branchSummary, sectionNet, visibleExams, type BranchSummary } from "@/state/selectors";
+import { EXAM_SECTIONS, EXAM_TYPE_LABEL, calcNet, fullExamLabel, hasBranch, isBranch, maxNet, onlySubject, totalNet } from "@/data/exam-defs";
 import type { ExamResult, ExamType } from "@/data/types";
 import { formatDateShort, formatDayMonthShort, formatNet, formatSignedNet, formatDateLong } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -22,7 +22,7 @@ import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { NetTrendChart } from "@/components/charts/net-trend";
 import { Sparkline } from "@/components/charts/sparkline";
-import { ExamForm } from "@/components/domain/exam-form";
+import { BTN_PHONE, ExamForm, useConvertExam } from "@/components/domain/exam-form";
 
 function Delta({ value, suffix }: { value: number | null; suffix?: string }) {
   if (value === null) return <span className="text-meta text-fg-muted">—</span>;
@@ -36,32 +36,52 @@ function Delta({ value, suffix }: { value: number | null; suffix?: string }) {
 }
 
 function ExamDetailSheet({ exam, onOpenChange, viewer = DEMO_STUDENT, canDelete = true, readOnlyNote }: { exam: ExamResult | null; onOpenChange: (v: boolean) => void; viewer?: Actor; canDelete?: boolean; readOnlyNote?: string }) {
-  const { dispatch } = useStore();
+  const { state, dispatch } = useStore();
   const toast = useToast();
+  const convert = useConvertExam(viewer.role === "coach" ? "coach" : "student");
   const [confirm, setConfirm] = useState(false);
   if (!exam) return null;
-  const sections = EXAM_SECTIONS[exam.type];
+  const branch = isBranch(exam);
+  const only = branch ? null : onlySubject(exam); // tam deneme ama yalnızca bu ders dolu
+  const canConvert = (branch || !!only) && canConvertExam(state, viewer, exam);
+  const sections = EXAM_SECTIONS[exam.type].filter((s) => !branch || exam.sections[s.key]);
   const [student, coach] = viewer.role === "coach" ? ["Öğrenci girdi", "Koç girdi"] : ["Sen girdin", "Koçun girdi"];
   return (
     <Sheet open={!!exam} onOpenChange={onOpenChange}>
       <SheetContent
         title={exam.name}
-        description={`${EXAM_TYPE_LABEL[exam.type]} · ${formatDateLong(exam.date)}${exam.publisher ? ` · ${exam.publisher}` : ""}`}
+        description={`${branch ? `${exam.type} branş denemesi` : `${EXAM_TYPE_LABEL[exam.type]}${hasBranch(exam.type) ? " tam deneme" : ""}`} · ${formatDateLong(exam.date)}${exam.publisher ? ` · ${exam.publisher}` : ""}`}
         footer={
-          canDelete ? (
-            <Button variant="ghost" className="text-danger hover:text-danger sm:mr-auto" onClick={() => setConfirm(true)}>
-              <Trash2 aria-hidden /> Kaydı sil
-            </Button>
+          canDelete || canConvert ? (
+            <>
+              {canDelete ? (
+                <Button variant="ghost" className={cn("text-danger hover:text-danger sm:mr-auto", BTN_PHONE)} onClick={() => setConfirm(true)}>
+                  <Trash2 aria-hidden /> Kaydı sil
+                </Button>
+              ) : null}
+              {canConvert ? (
+                <Button
+                  variant="secondary"
+                  className={BTN_PHONE}
+                  onClick={(e) => {
+                    convert(exam, e);
+                    onOpenChange(false);
+                  }}
+                >
+                  {branch ? "Tam denemeye çevir" : "Branş denemesine çevir"}
+                </Button>
+              ) : null}
+            </>
           ) : undefined
         }
       >
         <div className="flex flex-col gap-5">
           <div className="flex items-end justify-between rounded-lg bg-subtle px-4 py-3">
             <div>
-              <p className="text-meta text-fg-muted">Toplam net</p>
+              <p className="text-meta text-fg-muted">{branch ? "Net" : "Toplam net"}</p>
               <p className="num text-2xl font-semibold text-fg">{formatNet(totalNet(exam.sections))}</p>
             </div>
-            <p className="num text-meta text-fg-muted">en çok {maxNet(exam.type)}</p>
+            <p className="num text-meta text-fg-muted">en çok {branch ? sections[0]?.questions : maxNet(exam.type)}</p>
           </div>
           <Table label={`${exam.name} ders sonuçları`}>
             <thead>
@@ -91,6 +111,7 @@ function ExamDetailSheet({ exam, onOpenChange, viewer = DEMO_STUDENT, canDelete 
               })}
             </tbody>
           </Table>
+          {branch || only ? <p className="text-sm text-fg-secondary">{only ? `Yalnızca ${only.label} dolu; tam deneme olduğu için genel netlere ve ortalamalara girer.` : "Branş denemesi olduğu için genel netlere ve ortalamalara girmez."}</p> : null}
           <p className="flex items-center gap-1.5 text-meta text-fg-muted">
             <UserRound className="size-3.5" aria-hidden />
             Kaynak: {exam.enteredBy === "coach" ? `${coach} (deneme girme izni olduğu dönemde)` : student}
@@ -101,7 +122,7 @@ function ExamDetailSheet({ exam, onOpenChange, viewer = DEMO_STUDENT, canDelete 
           <DialogContent
             size="sm"
             title="Deneme kaydı silinsin mi?"
-            description={`“${exam.name}” grafiklerden ve listeden kaldırılır. Prototipte bu işlem yalnızca bu sekmede geçerlidir.`}
+            description={`“${exam.name}” ${branch ? "branş denemelerinden" : "grafiklerden ve listeden"} kaldırılır. Prototipte bu işlem yalnızca bu sekmede geçerlidir.`}
             footer={
               <>
                 <DialogClose asChild>
@@ -128,6 +149,68 @@ function ExamDetailSheet({ exam, onOpenChange, viewer = DEMO_STUDENT, canDelete 
   );
 }
 
+/** Dokunulabilir deneme satırı: telefondaki "Önceki denemeler" ve her genişlikte branş kayıtları. */
+function ExamRow({ exam, onOpen }: { exam: ExamResult; onOpen: (e: ExamResult) => void }) {
+  return (
+    <button type="button" onClick={() => onOpen(exam)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-subtle">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-fg">{exam.name}</span>
+        <span className="num block text-meta text-fg-muted">
+          {formatDateShort(exam.date)}
+          {exam.enteredBy === "coach" ? " · koç girdi" : ""}
+        </span>
+      </span>
+      <span className="num text-sm font-semibold text-fg">{formatNet(totalNet(exam.sections))}</span>
+      <ChevronRight className="size-4 text-fg-muted" aria-hidden />
+    </button>
+  );
+}
+
+/** Branş denemeleri, derse göre. Yukarıdaki genel netlerden ayrıdır; kayıt yoksa bölüm hiç görünmez. */
+function BranchSection({ type, groups, onOpen }: { type: ExamType; groups: BranchSummary[]; onOpen: (e: ExamResult) => void }) {
+  if (!groups.length) return null;
+  return (
+    <section aria-labelledby={`brans-${type}`} className="flex flex-col gap-3">
+      <div>
+        <h2 id={`brans-${type}`} className="text-body font-semibold text-fg">
+          Branş denemeleri
+        </h2>
+        <p className="mt-0.5 text-meta text-fg-muted">Tek dersin denemeleri. Genel netlere ve ortalamalara girmez.</p>
+      </div>
+      {groups.map(({ section, exams, last, best, avg3 }) => (
+        <Card key={section.key} className="overflow-hidden">
+          <div className="flex flex-col gap-3 border-b border-line-subtle p-4">
+            <h3 className="text-sm font-medium text-fg">{section.label}</h3>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+              {[
+                { k: "Son net", v: formatNet(last), of: ` / ${section.questions}` },
+                { k: "En yüksek", v: formatNet(best) },
+                { k: "Son 3 ortalama", v: formatNet(avg3) },
+                { k: "Deneme sayısı", v: String(exams.length) },
+              ].map((x) => (
+                <div key={x.k} className="flex flex-col gap-0.5">
+                  <dt className="text-meta text-fg-muted">{x.k}</dt>
+                  <dd className="num text-body font-semibold text-fg">
+                    {x.v}
+                    {x.of ? <span className="text-sm font-normal text-fg-muted">{x.of}</span> : null}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <ul aria-label={`${section.label} branş denemeleri`} className="divide-y divide-line-subtle">
+            {[...exams].reverse().map((e) => (
+              <li key={e.id}>
+                <ExamRow exam={e} onOpen={onOpen} />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ))}
+    </section>
+  );
+}
+
 /** Bir sınav türünün denemeleri. Koç da aynı paneli görür; yalnızca görebildiği denemelerle (`viewer`). */
 export function ExamTypePanel({ type, studentId, viewer = DEMO_STUDENT, onAdd, onOpen }: { type: ExamType; studentId: string; viewer?: Actor; onAdd?: () => void; onOpen: (e: ExamResult) => void }) {
   const { state } = useStore();
@@ -144,22 +227,27 @@ export function ExamTypePanel({ type, studentId, viewer = DEMO_STUDENT, onAdd, o
 
   const chartData = useMemo(() => list.map((e) => ({ key: e.id, label: formatDayMonthShort(e.date), value: totalNet(e.sections), detail: e.name })), [list]);
 
+  const branches = <BranchSection type={type} groups={branchSummary(state, viewer, studentId, type)} onOpen={onOpen} />;
+
   if (!list.length) {
     return (
-      <Card>
-        <EmptyState
-          icon={<ChartLine />}
-          title={viewer.role === "coach" ? `Henüz ${type} denemesi yok` : `Henüz ${type} denemen yok`}
-          description={viewer.role === "coach" ? `Koçluk süresince girilen ${type} denemeleri burada görünür.` : type === "YDT" ? "Yabancı dil sınavına giriyorsan YDT denemelerini buraya ekleyebilirsin. Alanın Sayısal olduğu için bu bölüm isteğe bağlıdır." : "İlk denemeni eklediğinde net eğilimin ve ders bazında gelişimin burada görünür."}
-          action={
-            onAdd ? (
-              <Button size="sm" onClick={onAdd}>
-                <Plus aria-hidden /> {type} denemesi ekle
-              </Button>
-            ) : undefined
-          }
-        />
-      </Card>
+      <div className="flex flex-col gap-6">
+        <Card>
+          <EmptyState
+            icon={<ChartLine />}
+            title={viewer.role === "coach" ? `Henüz ${fullExamLabel(type)} denemesi yok` : `Henüz ${fullExamLabel(type)} denemen yok`}
+            description={viewer.role === "coach" ? `Koçluk süresince girilen ${type} denemeleri burada görünür.` : type === "YDT" ? "Yabancı dil sınavına giriyorsan YDT denemelerini buraya ekleyebilirsin. Alanın Sayısal olduğu için bu bölüm isteğe bağlıdır." : "İlk tam denemeni eklediğinde net eğilimin ve ders bazında gelişimin burada görünür."}
+            action={
+              onAdd ? (
+                <Button size="sm" onClick={onAdd}>
+                  <Plus aria-hidden /> {type} denemesi ekle
+                </Button>
+              ) : undefined
+            }
+          />
+        </Card>
+        {branches}
+      </div>
     );
   }
 
@@ -308,23 +396,15 @@ export function ExamTypePanel({ type, studentId, viewer = DEMO_STUDENT, onAdd, o
           <ul className="divide-y divide-line-subtle md:hidden">
             {[...list].reverse().map((e) => (
               <li key={e.id}>
-                <button type="button" onClick={() => onOpen(e)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-subtle">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-fg">{e.name}</span>
-                    <span className="num block text-meta text-fg-muted">
-                      {formatDateShort(e.date)}
-                      {e.enteredBy === "coach" ? " · koç girdi" : ""}
-                    </span>
-                  </span>
-                  <span className="num text-sm font-semibold text-fg">{formatNet(totalNet(e.sections))}</span>
-                  <ChevronRight className="size-4 text-fg-muted" aria-hidden />
-                </button>
+                <ExamRow exam={e} onOpen={onOpen} />
               </li>
             ))}
           </ul>
         </Card>
-        {last ? <p className="text-xs text-fg-muted">Son giriş: {last.name}. Puan ve sıralama tahmini bu önizlemede yok.</p> : null}
+        {last ? <p className="text-xs text-fg-muted">{hasBranch(type) ? "Son tam deneme" : "Son deneme"}: {last.name}. Puan ve sıralama tahmini bu önizlemede yok.</p> : null}
       </section>
+
+      {branches}
     </div>
   );
 }
