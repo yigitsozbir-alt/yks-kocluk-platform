@@ -13,7 +13,7 @@ import { formatDayMonth, formatDuration, formatNet, formatWeekday } from "@/lib/
 import { useStore } from "@/state/store";
 import { SubjectChip } from "@/components/domain/subject";
 import { STATUS_LABEL, taskName } from "@/components/domain/task-row";
-import { LOCK_TEXT, coachCanEdit, coachRemoveKind, lockedForCoach } from "@/state/task-guard";
+import { LOCK_TEXT, coachCanEdit, coachCanPlan, coachRemoveKind, lockedForCoach } from "@/state/task-guard";
 
 const STATUS_TONE = { bekliyor: "neutral", tamamlandi: "success", kismen: "warning", atlandi: "neutral" } as const;
 const BTN_PHONE = "max-sm:h-control-lg max-sm:min-h-control-lg";
@@ -102,7 +102,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 /**
  * Koçun Plan ekranındaki görev ayrıntısı. Görev bilgileri, durum ve (ilerleme paylaşımı açıksa) öğrencinin girdiği sonuç.
  * Düzenlenebilir görevde (koçun eklediği, tamamlanmamış) "Görevi düzenle" ve onaylı sil ya da plandan kaldır;
- * plandan kaldırılmış görevde "Plana geri al"; ötekilerde nedenini söyleyen salt okunur görünüm.
+ * plandan kaldırılmış görevde "Plana geri al"; ötekilerde ve geçmiş haftada nedenini söyleyen salt okunur görünüm.
  * İlerleme paylaşımı kapalıysa durum yazılmaz ve öğrencinin kayıt girdiği görev bütünüyle salt okunur olur.
  * Koç tamamlanma durumunu ve öğrencinin girdiği hiçbir alanı değiştiremez.
  */
@@ -129,6 +129,7 @@ export function CoachTaskSheet({
   const hidden = lockedForCoach(task, progress);
   const editable = coachCanEdit(task) && !hidden;
   const removed = !!task.removedAt;
+  const past = !coachCanPlan(task.date);
   const draft = !!task.draft;
   const name = taskName(task) || "Konu yazılmamış";
   const editLabel = draft ? (task.review?.length ? "Taslağı düzelt" : "Taslağı düzenle") : "Görevi düzenle";
@@ -142,8 +143,13 @@ export function CoachTaskSheet({
     toast({ title: "Görev plana geri alındı", description: name, tone: "success" });
   };
 
-  const explain =
-    task.source === "self"
+  const explain = past
+    ? removed
+      ? "Görev plandan kaldırıldı ve haftası geçti; plana geri alınamaz. Öğrencinin girdiği kayıt korunuyor."
+      : draft
+        ? "Taslak atanmadan haftası geçti. Öğrenci bu taslağı görmedi; taslak değiştirilemez ve atanamaz."
+        : LOCK_TEXT.pastWeek
+    : task.source === "self"
       ? `Bu görevi ${studentName} kendisi ekledi. Yalnızca görüntüleyebilirsin; düzenlemek ya da silmek öğrencinin elinde.`
       : removed
         ? "Görev plandan kaldırıldı. Öğrencinin girdiği kayıt korunuyor; görev planda ve haftalık sayılarda yer almıyor."
@@ -175,7 +181,7 @@ export function CoachTaskSheet({
                   <Pencil aria-hidden /> {editLabel}
                 </Button>
               </>
-            ) : removed && task.source === "coach" ? (
+            ) : removed && task.source === "coach" && !past ? (
               <>
                 <SheetClose asChild>
                   <Button variant="secondary" className={`sm:mr-auto ${BTN_PHONE}`}>

@@ -221,10 +221,10 @@ async function scenario(vp) {
     await closeProgress(); // kurumdaki koçlukta
     // Öğrenci kurumdaki koçluğu bitirir; sistem ona bireysel çalıştığı bir koç atar ve velisi onaylar.
     await visit("/ogrenci/koclarim");
-    await act(page.getByRole("button", { name: "İlişkiyi bitir" }).first());
+    await act(page.getByRole("button", { name: "Koçluğu bitir" }).first());
     const end = await opened();
     await act(end.getByRole("checkbox"));
-    await act(end.getByRole("button", { name: "İlişkiyi bitir" }));
+    await act(end.getByRole("button", { name: "Koçluğu bitir" }));
     await closed();
     await act(page.getByRole("button", { name: "Bana koç atansın" }));
     await page.getByText("Veli onayı bekliyor").first().waitFor({ timeout: 6000 });
@@ -444,10 +444,10 @@ async function scenario(vp) {
   // ---------------------------------------------------------------- L) Biten koçluk
   await step("L biten koçluk", async () => {
     await go("/ogrenci/koclarim");
-    await act(page.getByRole("button", { name: "İlişkiyi bitir" }).first());
+    await act(page.getByRole("button", { name: "Koçluğu bitir" }).first());
     const end = await opened();
     await act(end.getByRole("checkbox"));
-    await act(end.getByRole("button", { name: "İlişkiyi bitir" }));
+    await act(end.getByRole("button", { name: "Koçluğu bitir" }));
     await closed();
     await visit("/koc/ogrenciler/elif");
     const seen = await main();
@@ -569,10 +569,10 @@ async function scenario(vp) {
     const card = () => page.getByRole("article").first();
     await visit("/ogrenci/koclarim");
     const running = await text(card());
-    await act(page.getByRole("button", { name: "İlişkiyi bitir" }).first());
+    await act(page.getByRole("button", { name: "Koçluğu bitir" }).first());
     const end = await opened();
     await act(end.getByRole("checkbox"));
-    await act(end.getByRole("button", { name: "İlişkiyi bitir" }));
+    await act(end.getByRole("button", { name: "Koçluğu bitir" }));
     await closed();
     await act(page.getByRole("button", { name: "Bana koç atansın" }));
     await page.getByText("Veli onayı bekliyor").first().waitFor({ timeout: 6000 });

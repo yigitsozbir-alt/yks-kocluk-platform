@@ -8,7 +8,7 @@ import { DEMO_NOW, DEMO_TODAY } from "@/lib/dates";
 import { NOTICE_VERSION } from "@/lib/notice";
 import { TERMS_VERSION } from "@/lib/terms";
 import { COACHES, ELIF_NOTES, ELIF_REFLECTIONS, ELIF, ELIF_GOAL, ORG_KAVSAK } from "@/data/elif";
-import { ALL_EXAMS, ALL_RELATIONSHIPS, ALL_TASKS, ALL_THREADS, EXTRA_DATA, EXTRA_IDS } from "@/data/roster";
+import { ALL_EXAMS, ALL_RELATIONSHIPS, ALL_TASKS, ALL_THREADS, EXTRA_DATA, EXTRA_IDS, findStudent } from "@/data/roster";
 import { AUTO_SCOPES } from "@/data/matching";
 import { asBranch, asFull, branchSection, isBranch } from "@/data/exam-defs";
 import { COACH_INVITATIONS, COACH_NOTE_RETENTION_LABEL, GUARDIAN_APPROVALS, INITIAL_SEATS, MEMBERS, MEMBER_INVITATIONS, ORG_STUDENTS, ORG_STUDENT_INVITATIONS, RETENTION_ITEMS, ROLE_LABEL, TEMPLATES, AUDIT_EVENTS } from "@/data/org";
@@ -18,6 +18,7 @@ import type {
   CoachChange,
   CoachChangeReason,
   CoachNote,
+  EndedBy,
   ExamResult,
   GuardianApproval,
   Invitation,
@@ -32,8 +33,10 @@ import type {
 } from "@/data/types";
 import type { OrgStudentRow, RetentionItem } from "@/data/org";
 import type { ExamType } from "@/data/types";
-import { can, canConvertExam, DEMO_COACH, DEMO_STUDENT, examsFrom, relationshipOf, scopeState, withScope, type AccessAction, type Actor } from "./access";
-import { applyCoachAction, applyMark, applyStudentSave, importRemovableIds, lockedForCoach, studentCanEdit, weekDrafts, type CoachTaskAction, type StudentRecord } from "./task-guard";
+import { can, canConvertExam, coachingOf, DEMO_COACH, DEMO_STUDENT, examsFrom, relationshipOf, scopeState, taskLocked, withScope, type AccessAction, type Actor } from "./access";
+import { endedRelationship, endInputErrors, type EndInput } from "./relationship-end";
+import { coachTasks } from "./selectors";
+import { applyCoachAction, applyMark, applyStudentSave, coachCanPlan, importRemovableIds, lockedForCoach, studentCanEdit, weekDrafts, type CoachTaskAction, type StudentRecord } from "./task-guard";
 
 export interface OrgSettings {
   name: string;
@@ -128,6 +131,8 @@ export interface State {
   acceptingStudents: boolean;
   /** Koçun ana ekranında kapattığı "Yeni öğrenci atandı" uyarıları (ilişki kimlikleri). Yalnızca bellekte. */
   dismissedAutoNotices: string[];
+  /** Öğrencinin kapattığı "koçluk sona erdi" duyuruları: biten koçlukların kimlikleri. */
+  dismissedEndNotices: string[];
   /** Öğrencinin "Koçumu değiştir" kayıtları (neden ve not koça gösterilmez). Yalnızca bellekte. */
   coachChanges: CoachChange[];
   /**
@@ -183,6 +188,7 @@ export const initialState: State = {
   guardianLevelPreview: "L1",
   acceptingStudents: true,
   dismissedAutoNotices: [],
+  dismissedEndNotices: [],
   coachChanges: [],
   coachScale: "base",
   deletionRequests: {},
@@ -193,7 +199,8 @@ export const initialState: State = {
 
 export type Action =
   // Öğrencinin işlemleri: içerik yalnızca bu haftadaki kendi görevinde, işaret bilgisi her haftada değişir (bkz. task-guard).
-  // Koçun yeni taslağı ve silmeyi geri alması da "task/upsert" ile gelir; onlar plan iznine bağlıdır, hafta kuralına değil.
+  // Koçluğu biten koçun görevinde hiçbiri uygulanmaz (bkz. access.ts, taskLocked).
+  // Koçun yeni taslağı ve silmeyi geri alması da "task/upsert" ile gelir; bunlar plan iznine bağlıdır ve geçmiş haftaya yazılmaz.
   | { type: "task/upsert"; task: Task }
   | { type: "task/patch"; id: string; patch: Partial<StudentRecord> }
   | { type: "task/delete"; id: string }
@@ -215,7 +222,10 @@ export type Action =
   | { type: "thread/read"; threadId: string; by: "student" | "coach" }
   | { type: "reflection/save"; reflection: Reflection }
   | { type: "scope/set"; relationshipId: string; scope: ScopeKey; value: "on" | "off"; requiresGuardian: boolean; actor: string }
+  /** Öğrenci koçluğunu bitirir; onay bekleyeni de. */
   | { type: "relationship/end"; relationshipId: string }
+  /** Koç, süren koçluğunu gerekçesiyle bitirir. Girdi eksikse hiçbir şey olmaz (bkz. relationship-end). */
+  | ({ type: "relationship/coachEnd"; relationshipId: string } & EndInput)
   /** Öğrenci "Bana koç atansın" dedi; seçilen koçla ilişki kurulur. 18 yaşından küçükse veli onayı bekler. */
   | { type: "relationship/autoAssign"; studentId: string; studentFirstName: string; coachId: string; coachName: string; minor: boolean }
   /**
@@ -228,6 +238,7 @@ export type Action =
   | { type: "coachChange/withdraw"; id: string }
   | { type: "coach/accepting"; value: boolean }
   | { type: "coach/dismissAutoNotice"; relationshipId: string }
+  | { type: "student/dismissEndNotice"; relationshipId: string }
   | { type: "approval/resolve"; id: string; approve: boolean }
   /** Notun yazılma anını durum verir. */
   | { type: "note/add"; note: Omit<CoachNote, "createdAt" | "editedAt"> }
@@ -312,11 +323,55 @@ function dropPendingFor(approvals: GuardianApproval[], relationshipId: string): 
   return approvals.filter((a) => !(a.relationshipId === relationshipId && a.status === "pending"));
 }
 
+/**
+ * Koçluğu bitirmenin tek yolu; öğrencinin, koçun, "Koçumu değiştir"in ve velinin reddinin ortak adımı. Koçluk kaydı ve
+ * ona bağlı bekleyen istekler birlikte değişir. Görev, deneme, not ve mesajlara dokunulmaz: kilitlenmeleri koçluğun
+ * bitmiş olmasından gelir.
+ *
+ * Kurum aracılığıyla kurulan koçlukta kurum yalnızca koçluğun bittiğini ve kimin bitirdiğini görür; neden ve not kurumun
+ * listesine de denetim kaydına da yazılmaz. Kurumun listesi ayrı bir kayıttır: yalnızca bu öğrencinin bu koçtaki satırı biter.
+ */
+function endCoaching(state: State, rel: Relationship, by: EndedBy, input?: EndInput): Pick<State, "relationships" | "approvals" | "coachChanges" | "orgStudents" | "audit"> {
+  const ended = endedRelationship(rel, by, nowIso(), input);
+  const student = findStudent(rel.studentId)?.name ?? "Öğrenci";
+  const coach = COACHES[rel.coachId]?.name ?? "Koç";
+  const byCoach = by === "coach";
+  return {
+    relationships: state.relationships.map((r) => (r === rel ? ended : r)),
+    approvals: dropPendingFor(state.approvals, rel.id),
+    coachChanges: state.coachChanges.map((c) => (c.relationshipId === rel.id && c.status === "pending" ? { ...c, status: "withdrawn" } : c)),
+    orgStudents: rel.orgId === ORG_ID ? state.orgStudents.map((s) => (s.id === rel.studentId && s.coachId === rel.coachId ? { ...s, status: "ended" } : s)) : state.orgStudents,
+    // Velinin reddi kendi olayını yazar (bkz. approval/resolve).
+    audit:
+      by === "guardian"
+        ? state.audit
+        : logged(state, rel.orgId, {
+            actor: byCoach ? coach : student,
+            action: byCoach ? "İlişki koç tarafından bitirildi" : "İlişki öğrenci tarafından bitirildi",
+            target: byCoach ? student : coach,
+            category: "iliski",
+            result: "basarili",
+          }),
+  };
+}
+
 /*
  * Yetki denetimi burada ikinci kez yapılır: ekran düğmeyi gizlemeyi unutsa da izinsiz işlem uygulanmaz ve aynı durum
  * döner. Prototipte koç panelini tek bir örnek koç kullanır; koçun işlemleri onun adına denetlenir.
  */
 const coachMay = (state: State, action: AccessAction, studentId: string) => can(state, DEMO_COACH, action, studentId);
+
+/** Koçun bu iş için izinli olduğu süren koçluğu; izin yoksa yoktur. */
+const coachingFor = (state: State, action: AccessAction, studentId: string) => (coachMay(state, action, studentId) ? relationshipOf(state, studentId, DEMO_COACH.id) : undefined);
+
+/** Koçun yeni görevi ya da notu, yazıldığı koçluğun kimliğini alır. Başka bir koçluğun kaydı bu koçluğa geçemez (null). */
+function inCoaching<T extends { relationshipId?: string }>(rel: Relationship | undefined, rec: T): T | null {
+  if (!rel || (rec.relationshipId && rec.relationshipId !== rel.id)) return null;
+  return rec.relationshipId ? rec : { ...rec, relationshipId: rel.id };
+}
+
+/** Koçun yeni görevi: plan izni açık olmalı ve gün geçmiş haftaya düşmemeli. Uymuyorsa null. */
+const newCoachTask = (state: State, t: Task): Task | null => (coachCanPlan(t.date) ? inCoaching(coachingFor(state, "plans.manage", t.studentId), t) : null);
 
 /** Sohbetin iki tarafından biri: işlem, sohbetin kendi öğrencisi ya da kendi koçu adına yapılır. */
 const threadActor = (th: Thread, side: "student" | "coach"): Actor => ({ role: side, id: side === "student" ? th.studentId : th.coachId });
@@ -326,15 +381,18 @@ export function reducer(state: State, action: Action): State {
   switch (action.type) {
     case "task/upsert": {
       const cur = state.tasks.find((t) => t.id === action.task.id);
+      if (cur && taskLocked(state, cur)) return state;
       // Yeni koç görevi plan izni ister. Var olan görevin yeniden yazılması öğrencinin "Geri al"ıdır; koçun iznine bağlı değildir.
       const fromCoach = !cur && action.task.source === "coach";
-      if (fromCoach && !coachMay(state, "plans.manage", action.task.studentId)) return state;
-      const task = fromCoach ? action.task : applyStudentSave(cur, action.task);
+      const task = fromCoach ? newCoachTask(state, action.task) : applyStudentSave(cur, action.task);
       if (!task) return state;
       return { ...next, tasks: cur ? state.tasks.map((t) => (t === cur ? task : t)) : [...state.tasks, task] };
     }
-    case "task/patch":
-      return { ...next, tasks: state.tasks.map((t) => (t.id === action.id ? applyMark(t, action.patch) : t)) };
+    case "task/patch": {
+      const cur = state.tasks.find((t) => t.id === action.id);
+      if (!cur || taskLocked(state, cur)) return state;
+      return { ...next, tasks: state.tasks.map((t) => (t === cur ? applyMark(t, action.patch) : t)) };
+    }
     case "task/delete": {
       const cur = state.tasks.find((t) => t.id === action.id);
       return cur && studentCanEdit(cur) ? { ...next, tasks: state.tasks.filter((t) => t !== cur) } : state;
@@ -344,19 +402,23 @@ export function reducer(state: State, action: Action): State {
     case "task/coachRemove":
     case "task/coachRestore": {
       const cur = state.tasks.find((t) => t.id === action.id);
-      if (!cur || !coachMay(state, "plans.manage", cur.studentId)) return state;
+      const rel = cur && coachingFor(state, "plans.manage", cur.studentId);
+      // Koç yalnızca bu koçluğun görevine dokunur; önceki koçluğunki, koçu aynı kişi olsa da kapalıdır.
+      if (!cur || !rel || coachingOf(state, cur) !== rel) return state;
       if (action.type !== "task/coachRestore" && lockedForCoach(cur, coachMay(state, "progress.read", cur.studentId))) return state;
       // Kaydı koruyamayan işlem hiç uygulanmaz; arayüz aynı denetimi önceden yapar ve nedenini söyler.
       const tasks = applyCoachAction(state.tasks, action);
       return tasks === state.tasks ? state : { ...next, tasks };
     }
-    case "task/addMany":
-      if (action.tasks.some((t) => (t.source === "coach" ? !coachMay(state, "plans.manage", t.studentId) : !studentCanEdit(t)))) return state;
-      return { ...next, tasks: [...state.tasks, ...action.tasks] };
+    case "task/addMany": {
+      const tasks = action.tasks.map((t) => (t.source === "coach" ? newCoachTask(state, t) : studentCanEdit(t) ? t : null)).filter((t) => t !== null);
+      if (tasks.length !== action.tasks.length) return state;
+      return { ...next, tasks: [...state.tasks, ...tasks] };
+    }
     case "task/assignDrafts": {
       if (!coachMay(state, "plans.manage", action.studentId)) return state;
       // Yalnızca o haftanın atanabilir taslakları. Seçim bekleyen (review) ve günü geçmiş taslaklar koç düzeltene kadar taslakta kalır.
-      const ready = new Set(weekDrafts(state.tasks, action.studentId, action.week).ready);
+      const ready = new Set(weekDrafts(coachTasks(state, DEMO_COACH, action.studentId), action.studentId, action.week).ready);
       if (!ready.size) return state;
       return {
         ...next,
@@ -365,20 +427,21 @@ export function reducer(state: State, action: Action): State {
       };
     }
     case "task/import": {
-      if (!coachMay(state, "plans.manage", action.studentId)) return state;
+      const rel = coachingFor(state, "plans.manage", action.studentId);
       // Aynı içe aktarma ikinci kez gelirse (çift tık, yeniden gönderme) hiçbir şey değişmez: görev kimlikleri önizlemeye özgüdür.
       const ids = new Set(state.tasks.map((t) => t.id));
       if (action.tasks.some((t) => ids.has(t.id))) return state;
       // Görevler yalnızca seçili öğrenciye eklenir; kaldırılacaklar da yalnızca onun görevlerinden seçilir.
-      if (action.tasks.some((t) => t.studentId !== action.studentId)) return state;
+      const tasks = action.tasks.map((t) => (t.studentId === action.studentId ? newCoachTask(state, t) : null)).filter((t) => t !== null);
+      if (!rel || tasks.length !== action.tasks.length) return state;
       // Öğrencinin kaydı olan görev (işaret, sonuç, süre ya da not) dosyayla değiştirilirken de silinmez.
-      const remove = importRemovableIds(state.tasks, action.studentId, action.removeIds);
+      const remove = importRemovableIds(coachTasks(state, DEMO_COACH, action.studentId), action.studentId, action.removeIds);
       const who = action.studentId === "elif" ? "Elif Aksoy" : "Öğrenci";
       const what = action.kind === "pdf" ? "PDF" : action.kind === "csv" ? "CSV" : "Excel";
       return {
         ...next,
-        tasks: [...state.tasks.filter((t) => !remove.has(t.id)), ...action.tasks],
-        audit: logged(state, relationshipOf(state, action.studentId, DEMO_COACH.id)?.orgId, {
+        tasks: [...state.tasks.filter((t) => !remove.has(t.id)), ...tasks],
+        audit: logged(state, rel.orgId, {
           actor: "Burak Aydın",
           action: action.assigned ? "Dosyadan program atandı" : "Dosyadan program taslağa eklendi",
           target: `${who} · ${what} dosyası · ${action.tasks.length} görev${remove.size ? `, ${remove.size} görev değişti` : ""}`,
@@ -479,13 +542,17 @@ export function reducer(state: State, action: Action): State {
         }),
       };
     }
-    case "relationship/end":
-      return {
-        ...next,
-        relationships: state.relationships.map((r) => (r.id === action.relationshipId ? { ...r, status: "ended" } : r)),
-        approvals: dropPendingFor(state.approvals, action.relationshipId),
-        coachChanges: state.coachChanges.map((c) => (c.relationshipId === action.relationshipId && c.status === "pending" ? { ...c, status: "withdrawn" } : c)),
-      };
+    // Koçluk bir kez biter: ilk bitiş geçerlidir, sonraki istek hiçbir şeyi değiştirmez.
+    case "relationship/end": {
+      const rel = state.relationships.find((r) => r.id === action.relationshipId && r.status !== "ended");
+      if (!rel || !can(state, { role: "student", id: rel.studentId }, "relationship.end", rel.studentId, rel.coachId)) return state;
+      return { ...next, ...endCoaching(state, rel, "student") };
+    }
+    case "relationship/coachEnd": {
+      const rel = state.relationships.find((r) => r.id === action.relationshipId);
+      if (!rel || coachingFor(state, "relationship.end", rel.studentId) !== rel || Object.keys(endInputErrors(action)).length) return state;
+      return { ...next, ...endCoaching(state, rel, "coach", action) };
+    }
     case "relationship/autoAssign": {
       if (state.relationships.some((r) => r.studentId === action.studentId && r.coachId === action.coachId && r.status !== "ended")) return state;
       const id = `rel-${action.studentId}-${action.coachId}-${state.seq}`;
@@ -549,12 +616,13 @@ export function reducer(state: State, action: Action): State {
         status: "done",
         toCoachId: action.toCoachId,
       };
-      const approvals = dropPendingFor(state.approvals, old.id);
+      const ended = endCoaching(state, old, "student");
       return {
         ...next,
-        relationships: [...state.relationships.map((r) => (r.id === old.id ? { ...r, status: "ended" as const } : r)), rel],
-        approvals: action.minor ? [approval, ...approvals] : approvals,
-        coachChanges: [change, ...state.coachChanges],
+        ...ended,
+        relationships: [...ended.relationships, rel],
+        approvals: action.minor ? [approval, ...ended.approvals] : ended.approvals,
+        coachChanges: [change, ...ended.coachChanges],
       };
     }
     case "coachChange/request": {
@@ -581,6 +649,8 @@ export function reducer(state: State, action: Action): State {
       return { ...next, acceptingStudents: action.value };
     case "coach/dismissAutoNotice":
       return state.dismissedAutoNotices.includes(action.relationshipId) ? state : { ...next, dismissedAutoNotices: [...state.dismissedAutoNotices, action.relationshipId] };
+    case "student/dismissEndNotice":
+      return state.dismissedEndNotices.includes(action.relationshipId) ? state : { ...next, dismissedEndNotices: [...state.dismissedEndNotices, action.relationshipId] };
     case "approval/resolve": {
       const ap = state.approvals.find((a) => a.id === action.id);
       // Onay bir kez sonuçlanır: yanıtlanmış ya da öğrencinin geri çektiği istek yeniden sonuçlandırılamaz.
@@ -588,6 +658,9 @@ export function reducer(state: State, action: Action): State {
       const resolved: GuardianApproval = { ...ap, status: action.approve ? "approved" : "declined", resolvedAt: nowIso() };
       const apRel = state.relationships.find((r) => r.id === ap.relationshipId);
       const approvals = state.approvals.map((a) => (a.id === ap.id ? resolved : a));
+      const audit = logged(state, apRel?.orgId, { actor: "Ayşe Aksoy (veli)", action: action.approve ? "Veli onayı verildi" : "Veli onayı reddedildi", target: ap.title, category: "iliski", result: "basarili" });
+      // Reddedilen koçluk başlamadan biter.
+      if (ap.kind === "relationship_activation" && !action.approve && apRel?.status === "pending_guardian") return { ...next, ...endCoaching({ ...state, approvals }, apRel, "guardian"), audit };
       return {
         ...next,
         // Reddedilen koçluk kurulmaz; ona bağlı öteki bekleyen istekler de kalkar.
@@ -596,21 +669,23 @@ export function reducer(state: State, action: Action): State {
           ap.relationshipId && ap.scope
             ? state.relationships.map((r) => (r.id === ap.relationshipId && ap.scope ? withScope(r, ap.scope, action.approve ? "on" : "off") : r))
             : ap.relationshipId && ap.kind === "relationship_activation"
-              ? // Koçluk ilişkisi onayı: onaylanınca ilişki o gün başlar, reddedilince kurulmaz (yalnızca bekleyen ilişki için).
-                state.relationships.map((r) => (r.id === ap.relationshipId && r.status === "pending_guardian" ? { ...r, ...(action.approve ? { status: "active" as const, since: DEMO_TODAY } : { status: "ended" as const }) } : r))
+              ? // Koçluk ilişkisi onayı: onaylanan ilişki o gün başlar (yalnızca bekleyen ilişki için).
+                state.relationships.map((r) => (r.id === ap.relationshipId && r.status === "pending_guardian" ? { ...r, status: "active" as const, since: DEMO_TODAY } : r))
               : state.relationships,
-        audit: logged(state, apRel?.orgId, { actor: "Ayşe Aksoy (veli)", action: action.approve ? "Veli onayı verildi" : "Veli onayı reddedildi", target: ap.title, category: "iliski", result: "basarili" }),
+        audit,
       };
     }
     case "note/add": {
       const text = action.note.text.trim();
-      if (!coachMay(state, "notes.share", action.note.studentId) || text.length < NOTE_MIN) return state;
-      return { ...next, notes: [{ ...action.note, text, createdAt: nowIso() }, ...state.notes] };
+      const note = inCoaching(coachingFor(state, "notes.share", action.note.studentId), action.note);
+      if (!note || text.length < NOTE_MIN) return state;
+      return { ...next, notes: [{ ...note, text, createdAt: nowIso() }, ...state.notes] };
     }
     case "note/edit": {
       const note = state.notes.find((n) => n.id === action.id);
       const text = action.text.trim();
-      if (!note || !coachMay(state, "notes.share", note.studentId) || text.length < NOTE_MIN) return state;
+      const rel = note && coachingFor(state, "notes.share", note.studentId);
+      if (!note || !rel || coachingOf(state, note) !== rel || text.length < NOTE_MIN) return state;
       if (text === note.text && action.visibility === note.visibility) return state;
       // "Düzeltildi" yalnızca metin değişince yazılır; notu paylaşmak ya da özele almak düzeltme değildir.
       const edited: CoachNote = { ...note, visibility: action.visibility, ...(text === note.text ? {} : { text, editedAt: nowIso() }) };
@@ -686,7 +761,8 @@ export function reducer(state: State, action: Action): State {
     case "orgStudent/reassign": {
       const row = state.orgStudents.find((s) => s.id === action.id);
       const coach = activeCoach(state, action.coachId);
-      if (!row || !coach || row.coachId === coach.id) return state;
+      // Biten koçluk devredilmez: yeni koç, yeni bir davetle başlar.
+      if (!row || !coach || row.status === "ended" || row.coachId === coach.id) return state;
       return {
         ...next,
         orgStudents: state.orgStudents.map((s) => (s.id === row.id ? { ...s, coachId: coach.id } : s)),

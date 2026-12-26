@@ -8,7 +8,8 @@
 import { memo, startTransition, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Check, Download, FileUp, Pencil, Plus, Trash2, TriangleAlert, X } from "lucide-react";
 import { useStore } from "@/state/store";
-import { CURRENT_WEEK } from "@/state/selectors";
+import { DEMO_COACH } from "@/state/access";
+import { CURRENT_WEEK, coachTasks } from "@/state/selectors";
 import { hasStudentRecord } from "@/state/task-guard";
 import { awaiting, dotted, weekExportTasks } from "@/state/week-export";
 import { SUBJECTS, SUBJECT_ORDER, TASK_TYPES } from "@/data/subjects";
@@ -25,7 +26,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { SubjectChip } from "@/components/domain/subject";
-import { STATUS_LABEL, taskName } from "@/components/domain/task-row";
+import { STATUS_LABEL, taskName, taskRecord } from "@/components/domain/task-row";
 import { cn } from "@/lib/cn";
 import { DEMO_TODAY, addDays, weekDays, weekStart } from "@/lib/dates";
 import { formatDayMonthShort, formatDuration, formatWeekday, formatWeekdayShort } from "@/lib/format";
@@ -306,7 +307,8 @@ export function ProgramUploadDialog({ progress, open, onOpenChange, studentId, n
   };
 
   // Önizleme satırları yalnızca girdileri değişince yeniden hesaplanır: "Seçim uygulanıyor" gibi durum değişiklikleri satırları yeniden çizdirmez.
-  const tasks = state.tasks;
+  // Karşılaştırma yalnızca koçun görebildiği görevlerle yapılır: önceki koçluğun görevi "zaten planda" diye ele verilmez.
+  const tasks = useMemo(() => coachTasks(state, DEMO_COACH, studentId), [state, studentId]);
   const { replaceable, removeIds, preview } = useMemo(() => {
     // Düzeltmeler uygulanmış satırlar
     const effective = (result?.rows ?? []).map((row, i) => {
@@ -316,7 +318,7 @@ export function ProgramUploadDialog({ progress, open, onOpenChange, studentId, n
     const weeks = new Set(effective.map((p) => weekStart(p.row.date ?? firstDay)));
     const replaceable = result
       ? // Yalnızca öğrencinin hiçbir şey girmediği görevler değiştirilebilir: işaret, sonuç, süre ya da not olan görev kalır.
-        tasks.filter((t) => t.studentId === studentId && t.source === "coach" && !t.removedAt && !hasStudentRecord(t) && t.date >= DEMO_TODAY && weeks.has(weekStart(t.date)))
+        tasks.filter((t) => t.source === "coach" && !t.removedAt && !hasStudentRecord(t) && t.date >= DEMO_TODAY && weeks.has(weekStart(t.date)))
       : [];
     const removeIds = replaceable.length && mode === "replace" ? replaceable.map((t) => t.id) : [];
 
@@ -325,7 +327,7 @@ export function ProgramUploadDialog({ progress, open, onOpenChange, studentId, n
     if (result && lib) {
       const removed = new Set(removeIds);
       const plan = new Map<string, Task>();
-      for (const t of tasks) if (t.studentId === studentId && !t.removedAt && !removed.has(t.id)) plan.set(lib.taskKey(t), t);
+      for (const t of tasks) if (!t.removedAt && !removed.has(t.id)) plan.set(lib.taskKey(t), t);
       const seen = new Map<string, number>();
       for (const p of effective) {
         // Karşılaştırma, görevin plana yazılacağı biçimle yapılır (günü belli olmayan ilk güne, dersi belli olmayan "genel" olarak konur);
@@ -340,7 +342,7 @@ export function ProgramUploadDialog({ progress, open, onOpenChange, studentId, n
       }
     }
     return { replaceable, removeIds, preview };
-  }, [result, lib, fixes, include, tasks, studentId, mode, firstDay, progress]);
+  }, [result, lib, fixes, include, tasks, mode, firstDay, progress]);
   const onInclude = useCallback((i: number, v: boolean) => setInclude((s) => ({ ...s, [i]: v })), []);
   const onEdit = useCallback((i: number) => setEditing(i), []);
   const included = preview.filter((p) => p.include);
@@ -957,12 +959,13 @@ interface RowErrors {
   m?: string;
 }
 
-/** Haftanın görevleri satır satır. Taslaklar yerinde düzenlenir; "Satır ekle" yeni taslak açar. */
+/** Haftanın görevleri satır satır. Taslaklar yerinde düzenlenir; "Satır ekle" yeni taslak açar. Geçmiş haftada ikisi de yoktur. */
 export function WeekTable({
   progress,
   tasks,
   start,
   studentId,
+  readOnly,
   onOpenTask,
   onRemoveTask,
 }: {
@@ -971,6 +974,8 @@ export function WeekTable({
   tasks: Task[];
   start: string;
   studentId: string;
+  /** Geçmiş hafta: satır eklenmez ve düzenlenmez; öğrencinin girdiği kayıt satırda görünür. */
+  readOnly: boolean;
   onOpenTask?: (t: Task) => void;
   /** Taslağın çöp kutusu: onay penceresini açar (useCoachTaskRemoval). */
   onRemoveTask: (t: Task) => void;
@@ -1025,7 +1030,7 @@ export function WeekTable({
       <ul aria-label="Haftanın görevleri" className="divide-y divide-line-subtle">
         {sorted.length === 0 && fresh.length === 0 ? <li className="px-4 py-4 text-sm text-fg-muted">Bu hafta görev yok. “Satır ekle” ile başla ya da dosyadan yükle.</li> : null}
         {sorted.map((t) =>
-          editing.has(t.id) ? (
+          editing.has(t.id) && !readOnly ? (
             <EditRow
               key={t.id}
               initial={{
@@ -1041,10 +1046,10 @@ export function WeekTable({
               onSave={(d) => save(t, t.id, d)}
             />
           ) : (
-            <ReadRow key={t.id} task={t} progress={progress} onOpen={onOpenTask ? () => onOpenTask(t) : undefined} onEdit={() => setEditing((s) => new Set(s).add(t.id))} onDelete={() => onRemoveTask(t)} />
+            <ReadRow key={t.id} task={t} progress={progress} readOnly={readOnly} onOpen={onOpenTask ? () => onOpenTask(t) : undefined} onEdit={() => setEditing((s) => new Set(s).add(t.id))} onDelete={() => onRemoveTask(t)} />
           ),
         )}
-        {fresh.map((k) => (
+        {(readOnly ? [] : fresh).map((k) => (
           <EditRow
             key={k}
             isNew
@@ -1055,16 +1060,18 @@ export function WeekTable({
           />
         ))}
       </ul>
-      <div className="border-t border-line-subtle px-3 py-2.5 lg:px-4">
-        <Button ref={addRef} variant="ghost" size="sm" onClick={() => setFresh((f) => [...f, `yeni-${Date.now()}`])} disabled={!selectable.length}>
-          <Plus aria-hidden /> Satır ekle
-        </Button>
-      </div>
+      {readOnly ? null : (
+        <div className="border-t border-line-subtle px-3 py-2.5 lg:px-4">
+          <Button ref={addRef} variant="ghost" size="sm" onClick={() => setFresh((f) => [...f, `yeni-${Date.now()}`])} disabled={!selectable.length}>
+            <Plus aria-hidden /> Satır ekle
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
 
-function StatusCell({ t, progress }: { t: Task; progress: boolean }) {
+function StatusCell({ t, progress, readOnly }: { t: Task; progress: boolean; readOnly: boolean }) {
   if (t.review?.length)
     return (
       <Badge tone="warning" size="sm">
@@ -1077,24 +1084,36 @@ function StatusCell({ t, progress }: { t: Task; progress: boolean }) {
         Taslak
       </Badge>
     );
-  if (t.source === "self")
-    return (
+  const own =
+    t.source === "self" ? (
       <Badge tone="outline" size="sm">
         Öğrencinin
       </Badge>
-    );
+    ) : null;
+  // İçinde bulunulan haftada öğrencinin kendi görevinin yalnızca kaynağı yazar; geçmiş haftada durumu da yazar.
+  if (own && !readOnly) return own;
   if (!progress)
     return (
-      <span className="text-meta text-fg-muted">
-        Durum kapalı<span className="sr-only"> (paylaşım açık değil)</span>
-      </span>
+      own ?? (
+        <span className="text-meta text-fg-muted">
+          Durum kapalı<span className="sr-only"> (paylaşım açık değil)</span>
+        </span>
+      )
     );
-  return <span className={cn("text-meta", t.status === "tamamlandi" ? "text-success" : t.status === "atlandi" ? "text-danger" : "text-fg-secondary")}>{STATUS_LABEL[t.status]}</span>;
+  const status = <span className={cn("text-meta", t.status === "tamamlandi" ? "text-success" : t.status === "atlandi" ? "text-danger" : "text-fg-secondary")}>{STATUS_LABEL[t.status]}</span>;
+  return own ? (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      {status} {own}
+    </span>
+  ) : (
+    status
+  );
 }
 
-function ReadRow({ task: t, progress, onOpen, onEdit, onDelete }: { task: Task; progress: boolean; onOpen?: () => void; onEdit: () => void; onDelete: () => void }) {
+function ReadRow({ task: t, progress, readOnly, onOpen, onEdit, onDelete }: { task: Task; progress: boolean; readOnly: boolean; onOpen?: () => void; onEdit: () => void; onDelete: () => void }) {
   const name = taskName(t) || "Konu yazılmamış";
-  const actions = t.draft ? (
+  const record = readOnly && progress ? taskRecord(t) : "";
+  const actions = t.draft && !readOnly ? (
     <div className="relative z-10 flex shrink-0 justify-end">
       <IconButton size="sm" className="max-sm:size-control-lg" label={t.review?.length ? `${name}: düzelt` : `${name}: düzenle`} icon={<Pencil />} onClick={onEdit} />
       <IconButton size="sm" className="max-sm:size-control-lg" label={`${name}: taslağı sil`} icon={<Trash2 />} onClick={onDelete} />
@@ -1129,11 +1148,12 @@ function ReadRow({ task: t, progress, onOpen, onEdit, onDelete }: { task: Task; 
       <span className="hidden min-w-0 lg:block">
         <span className="block text-sm text-fg [overflow-wrap:anywhere]">{nameEl}</span>
         {t.title ? <span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">{t.topic}</span> : null}
+        {record ? <span className="num block text-xs text-fg-secondary">{record}</span> : null}
       </span>
       <span className="hidden text-sm tabular-nums text-fg-secondary lg:block">{t.targetQuestions ? `${t.targetQuestions} soru` : "—"}</span>
       <span className="hidden text-sm tabular-nums text-fg-secondary lg:block">{awaiting(t, "Süre") ? "—" : formatDuration(t.targetMinutes)}</span>
       <span className="hidden lg:block">
-        <StatusCell t={t} progress={progress} />
+        <StatusCell t={t} progress={progress} readOnly={readOnly} />
       </span>
       <span className="hidden lg:block">{actions}</span>
       {/* Telefon: iki satırlık özet */}
@@ -1144,10 +1164,11 @@ function ReadRow({ task: t, progress, onOpen, onEdit, onDelete }: { task: Task; 
               {formatWeekdayShort(t.date)} {formatDayMonthShort(t.date)}
             </span>
             {awaiting(t, "Ders") ? null : <SubjectChip id={t.subject} />}
-            <StatusCell t={t} progress={progress} />
+            <StatusCell t={t} progress={progress} readOnly={readOnly} />
           </p>
           <p className="mt-1 text-sm text-fg [overflow-wrap:anywhere]">{nameEl}</p>
           <p className="text-xs text-fg-muted">{[awaiting(t, "Tür") ? "Tür seçilmedi" : TASK_TYPES[t.type].short, t.targetQuestions ? `${t.targetQuestions} soru` : "", awaiting(t, "Süre") ? "süre seçilmedi" : formatDuration(t.targetMinutes)].filter(Boolean).join(" · ")}</p>
+          {record ? <p className="num text-xs text-fg-secondary">{record}</p> : null}
         </div>
         {actions}
       </div>

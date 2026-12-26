@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pencil, Target } from "lucide-react";
 import { useStore, type YksGoal } from "@/state/store";
+import { activeCoaching } from "@/state/access";
 import { examsOf } from "@/state/selectors";
 import { EXAM_TYPE_LABEL, fullExamLabel, maxNet, totalNet } from "@/data/exam-defs";
 import type { ExamType } from "@/data/types";
@@ -36,7 +37,7 @@ const parseNum = (s: string) => {
 };
 
 function GoalDialog({ open, onOpenChange, goal }: { open: boolean; onOpenChange: (v: boolean) => void; goal: YksGoal }) {
-  const { dispatch } = useStore();
+  const { state, dispatch } = useStore();
   const toast = useToast();
   const [exams, setExams] = useState<ExamType[]>(goal.exams);
   const [university, setUniversity] = useState(goal.university);
@@ -84,7 +85,7 @@ function GoalDialog({ open, onOpenChange, goal }: { open: boolean; onOpenChange:
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         title="Hedefini düzenle"
-        description="Hedefini sen belirlersin; koçun da görür. Uygulama sıralama veya yerleşme tahmini yapmaz."
+        description={`Hedefini sen belirlersin${activeCoaching(state, "elif") ? "; koçun da görür" : ""}. Uygulama sıralama veya yerleşme tahmini yapmaz.`}
         footer={
           <>
             <Button variant="outline" onClick={() => onOpenChange(false)}>

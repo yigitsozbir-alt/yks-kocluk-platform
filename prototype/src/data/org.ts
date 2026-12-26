@@ -3,7 +3,7 @@
  * davetler, denetim kaydı ve veli onayları. Gerçek bir kurumla ilgisi yoktur.
  */
 import { addDays, DEMO_TODAY } from "@/lib/dates";
-import { ROSTER, hashSeed, rng } from "./roster";
+import { ALL_RELATIONSHIPS, ROSTER, hashSeed, rng } from "./roster";
 import type { AuditEvent, GuardianApproval, Invitation, Member, Relationship, Template } from "./types";
 
 export const MEMBERS: Member[] = [
@@ -51,7 +51,8 @@ function buildOrgStudents(): OrgStudentRow[] {
     field: s.field,
     status: s.relationshipStatus,
     billing: "org_pays",
-    since: "2026-09-01",
+    // Koçun ve öğrencinin gördüğü gün.
+    since: ALL_RELATIONSHIPS.find((r) => r.studentId === s.id && r.coachId === "burak")!.since,
     lastActivity: s.lastActivity,
   }));
   const load: [string, number][] = [

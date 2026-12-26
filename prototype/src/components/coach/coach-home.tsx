@@ -28,7 +28,8 @@ import {
   X,
 } from "lucide-react";
 import { useStore } from "@/state/store";
-import { CURRENT_WEEK, FLAG_RULES, tasksInWeek, type Flag, type FlagKind } from "@/state/selectors";
+import { DEMO_COACH } from "@/state/access";
+import { CURRENT_WEEK, FLAG_RULES, coachTasks, tasksInWeek, type Flag, type FlagKind } from "@/state/selectors";
 import { PageHeader } from "@/components/shell/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -647,7 +648,7 @@ function Closed() {
 
 function PreviewPanel({ row: r }: { row: CoachRow }) {
   const { state } = useStore();
-  const weekTasks = r.canProgress ? tasksInWeek(state, r.s.id, CURRENT_WEEK) : [];
+  const weekTasks = tasksInWeek({ tasks: coachTasks(state, DEMO_COACH, r.s.id, "progress.read") }, r.s.id, CURRENT_WEEK);
   return (
     <aside aria-label={`${r.s.name} önizlemesi`} className="sticky top-20 hidden rounded-card border border-line-subtle bg-surface shadow-card lg:block">
       <div className="flex items-start gap-3 border-b border-line-subtle p-4">

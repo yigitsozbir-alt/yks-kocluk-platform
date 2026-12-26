@@ -13,7 +13,7 @@ import { formatDayMonth, formatWeekday } from "@/lib/format";
 import { useStore } from "@/state/store";
 import { useToast } from "@/components/ui/toast";
 import { TYPE } from "@/lib/typography";
-import { coachEditConflicts, lockedFields, lockedForCoach, LOCK_TEXT, STUDENT_WEEK_TEXT, studentCanEdit, studentCanPlan, type CoachTaskEdit } from "@/state/task-guard";
+import { coachCanPlan, coachEditConflicts, lockedFields, lockedForCoach, LOCK_TEXT, STUDENT_WEEK_TEXT, studentCanEdit, studentCanPlan, type CoachTaskEdit } from "@/state/task-guard";
 import { SubjectDot } from "./subject";
 
 interface Errors {
@@ -151,6 +151,7 @@ export function TaskForm({ open, onOpenChange, initial, studentId, days, default
     if (hidden) return setErrors({ general: LOCK_TEXT.hidden });
     // Depo aynı kuralı uygular; önceden denetlenmezse "Görev eklendi" yazıp eklemeyebilirdi.
     if (mode === "student" && (!studentCanPlan(day) || (initial && !studentCanEdit(initial)))) return setErrors({ general: STUDENT_WEEK_TEXT });
+    if (mode === "coach" && !current && !coachCanPlan(day)) return setErrors({ general: LOCK_TEXT.pastTarget });
     const e: Errors = {};
     const m = Number(minutes);
     const q = Number(questions);

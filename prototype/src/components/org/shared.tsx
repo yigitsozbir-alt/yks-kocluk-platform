@@ -6,7 +6,7 @@ import type { BadgeTone } from "@/components/ui/badge";
 
 export const REL_STATUS: Record<RelationshipStatus, { label: string; tone: BadgeTone; hint: string }> = {
   active: { label: "Etkin", tone: "success", hint: "Koltuk atanmış, ilişki sürüyor." },
-  pending_seat: { label: "Koltuk bekliyor", tone: "warning", hint: "Öğrenci kabul etti; koltuk açılınca etkinleşir." },
+  pending_seat: { label: "Koltuk bekliyor", tone: "warning", hint: "Öğrenci kabul etti; koltuk eklenince etkinleşir." },
   pending_guardian: { label: "Veli onayı bekliyor", tone: "info", hint: "Öğrenci reşit değil; veli onaylayınca etkinleşir. Koltuk tüketmez." },
   ended: { label: "Sona erdi", tone: "neutral", hint: "İlişki bitti; koltuk boşaldı." },
 };

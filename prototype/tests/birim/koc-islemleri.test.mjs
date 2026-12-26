@@ -1,13 +1,13 @@
 /**
  * Koçun yazma işlemleri de aynı yetki tablosuna uyar: ekran düğmeyi gizlemeyi unutsa bile işlem uygulanmaz.
- * Öğrencinin kendi kayıtları üzerindeki işlemleri ilişkinin durumundan etkilenmez.
+ * Öğrencinin kendi görevleri ilişkinin durumundan etkilenmez; koçun görevleri koçluk bitince öğrenciye de kilitlenir.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { iliskiyiDegistir, src } from "./_ortak.mjs";
 
 const { initialState, reducer } = await src("state/reducer.ts");
-const { hasStudentRecord } = await src("state/task-guard.ts");
+const { hasStudentRecord, importRemovableIds } = await src("state/task-guard.ts");
 const { DEMO_COACH } = await src("state/access.ts");
 const { CURRENT_WEEK, examsOf, visibleExams } = await src("state/selectors.ts");
 const { DEMO_TODAY } = await src("lib/dates.ts");
@@ -106,14 +106,20 @@ test("koç notu yalnızca etkin ilişkide eklenir", () => {
   }
 });
 
-test("öğrenci, ilişki bitse de kendi kayıtlarını işaretler, geri alır ve kendi görevini ekler", () => {
+test("öğrenci, ilişki bitince koçun görevini işaretleyemez; kendi görevini ekler, işaretler ve geri alır", () => {
+  const dene = (durum, t) => {
+    const isaretli = reducer(durum, { type: "task/patch", id: t.id, patch: { status: "tamamlandi" } });
+    assert.equal(isaretli.tasks.find((x) => x.id === t.id).status, "tamamlandi");
+    assert.equal(reducer(isaretli, { type: "task/upsert", task: t }).tasks.find((x) => x.id === t.id).status, "bekliyor");
+  };
   const bitmis = kur("ended");
-  const isaretli = reducer(bitmis, { type: "task/patch", id: kayitsiz.id, patch: { status: "tamamlandi" } });
-  assert.equal(isaretli.tasks.find((t) => t.id === kayitsiz.id).status, "tamamlandi");
-  const geri = reducer(isaretli, { type: "task/upsert", task: kayitsiz });
-  assert.equal(geri.tasks.find((t) => t.id === kayitsiz.id).status, "bekliyor");
-  const kendi = reducer(bitmis, { type: "task/upsert", task: { ...yeni, id: "kendi-1", source: "self", draft: false } });
-  assert.equal(kendi.tasks.length, bitmis.tasks.length + 1);
+  assert.equal(reducer(bitmis, { type: "task/patch", id: kayitsiz.id, patch: { status: "tamamlandi" } }), bitmis);
+  assert.equal(reducer(bitmis, { type: "task/upsert", task: { ...kayitsiz, status: "tamamlandi" } }), bitmis);
+  dene(initialState, kayitsiz);
+  const kendi = { ...yeni, id: "kendi-1", source: "self", draft: false, relationshipId: undefined };
+  const eklendi = reducer(bitmis, { type: "task/upsert", task: kendi });
+  assert.equal(eklendi.tasks.length, bitmis.tasks.length + 1);
+  dene(eklendi, kendi);
 });
 
 test("ilerleme kapalıyken öğrencinin kaydı olan göreve koç dokunamaz; kaydı olmayan görev düzenlenir ve silinir", () => {
@@ -127,6 +133,20 @@ test("ilerleme kapalıyken öğrencinin kaydı olan göreve koç dokunamaz; kayd
   }
   assert.notEqual(reducer(kapali, PLAN["düzenleme"]), kapali);
   assert.notEqual(reducer(kapali, PLAN["silme"]), kapali);
+});
+
+test("öğrencinin girdiği tek bir bilgi de kayıttır: koç o görevi silemez, dosya onu değiştirmez; kaldırılan görevde kayıt durur", () => {
+  const KAYIT = { işaret: { status: "atlandi" }, sonuç: { result: { d: 1, y: 0, b: 0 } }, süre: { actualMinutes: 5 }, not: { note: "Yarın bakacağım" } };
+  const at = "2026-12-09T09:00:00.000Z";
+  assert.equal(hasStudentRecord({ ...kayitsiz, note: "   " }), false, "boş not kayıt değildir");
+  for (const [ad, yama] of Object.entries(KAYIT)) {
+    const t = { ...kayitsiz, ...yama };
+    const durum = { ...initialState, tasks: initialState.tasks.map((x) => (x.id === t.id ? t : x)) };
+    assert.equal(hasStudentRecord(t), true, ad);
+    assert.equal(reducer(durum, { type: "task/coachDelete", id: t.id }), durum, `${ad}: silinmez`);
+    assert.equal(importRemovableIds(durum.tasks, "elif", [t.id]).size, 0, `${ad}: dosya değiştirmez`);
+    assert.deepEqual(reducer(durum, { type: "task/coachRemove", id: t.id, at }).tasks.find((x) => x.id === t.id), { ...t, removedAt: at }, `${ad}: kaldırılınca kayıt durur`);
+  }
 });
 
 test("ilerleme kapatılmadan önce kaldırılan görev geri alınabilir", () => {

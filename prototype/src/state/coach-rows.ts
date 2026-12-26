@@ -5,9 +5,10 @@
 import { FULL_ROSTER, type RosterEntry } from "@/data/roster";
 import type { Relationship, StudentProfile, Thread } from "@/data/types";
 import { totalNet } from "@/data/exam-defs";
+import { weekStart } from "@/lib/dates";
 import { can, DEMO_COACH, relationshipOf } from "./access";
 import type { State } from "./reducer";
-import { examSummary, riskFlags, unreadCount, visibleExams, weekCompletionSoFar, type Flag } from "./selectors";
+import { coachTasks, examSummary, pastWeeks, riskFlags, unreadCount, visibleExams, weekCompletionSoFar, type Flag } from "./selectors";
 
 export const COACH_ID = DEMO_COACH.id;
 
@@ -29,7 +30,7 @@ export interface CoachRow {
   canMessage: boolean;
   /** Bu haftanın tamamlama oranı. null: ilerleme kapalı (`canProgress` false) ya da günü gelen görev yok (ekranda "—"). */
   completion: number | null;
-  /** Önceki haftaların tamamlama oranları, eskiden yeniye. İlerleme kapalıysa boş. */
+  /** Koçluğun sürdüğü önceki haftaların tamamlama oranları, eskiden yeniye. İlerleme kapalıysa boş. */
   history: number[];
   /** Öğrencinin son etkinliği. null: öğrenci ilerlemesini paylaşmıyor ya da koçluk başlamadı. */
   activityAt: string | null;
@@ -50,6 +51,7 @@ export function buildRow(state: State, entry: RosterEntry): CoachRow {
   const rel = found?.status === "ended" ? undefined : found;
   const active = rel?.status === "active";
   const canProgress = may("progress.read");
+  const tasks = canProgress ? coachTasks(state, DEMO_COACH, id, "progress.read") : [];
   const canRead = may("messages.read");
   const tyt = visibleExams(state, DEMO_COACH, id, "TYT");
   const { lastNet, delta } = examSummary(tyt);
@@ -66,8 +68,8 @@ export function buildRow(state: State, entry: RosterEntry): CoachRow {
     canProgress,
     canPlan: may("plans.manage"),
     canMessage: !!thread && may("messages.write"),
-    completion: canProgress ? weekCompletionSoFar(state, id) : null,
-    history: canProgress ? entry.weekHistory.map((w) => w.completion) : [],
+    completion: canProgress ? weekCompletionSoFar({ tasks }, id) : null,
+    history: canProgress && rel ? pastWeeks({ tasks, relationships: state.relationships }, id, entry.weekHistory.filter((w) => w.weekStart >= weekStart(rel.since))).map((w) => w.completion) : [],
     activityAt: canProgress ? entry.lastActivity : null,
     lastNet,
     delta,

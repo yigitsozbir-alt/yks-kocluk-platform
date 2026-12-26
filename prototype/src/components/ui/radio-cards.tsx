@@ -11,9 +11,9 @@ export interface RadioCardOption<V extends string> {
 }
 
 /** Kart görünümlü radyo grubu (rol seçimi, enerji ölçeği vb.). Ok tuşlarıyla gezilir. */
-export function RadioCards<V extends string>({ value, onValueChange, options, label, columns = "grid-cols-1 sm:grid-cols-2", className, compact, describedBy }: { value: V | ""; onValueChange: (v: V) => void; options: RadioCardOption<V>[]; label: string; columns?: string; className?: string; compact?: boolean; describedBy?: string }) {
+export function RadioCards<V extends string>({ value, onValueChange, options, label, columns = "grid-cols-1 sm:grid-cols-2", className, compact, describedBy, required }: { value: V | ""; onValueChange: (v: V) => void; options: RadioCardOption<V>[]; label: string; columns?: string; className?: string; compact?: boolean; describedBy?: string; required?: boolean }) {
   return (
-    <RadioGroup.Root value={value} onValueChange={(v) => onValueChange(v as V)} aria-label={label} aria-describedby={describedBy} className={cn("grid gap-2", columns, className)}>
+    <RadioGroup.Root value={value} onValueChange={(v) => onValueChange(v as V)} aria-label={label} aria-describedby={describedBy} required={required} className={cn("grid gap-2", columns, className)}>
       {options.map((o) => (
         <RadioGroup.Item
           key={o.value}

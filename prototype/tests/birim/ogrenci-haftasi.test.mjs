@@ -1,7 +1,8 @@
 /**
  * Öğrenci kendi görevlerini yalnızca içinde bulunduğu haftada ekler, düzenler ve siler. İşaret bilgisi (durum, sonuç,
- * süre, not) her haftada açıktır ve "Geri al" çalışır. Koçun görevinin içeriği öğrencinin yolundan değişmez; koçun
- * kendi işlemleri hafta kuralına bağlı değildir. Kural koçu olan ve olmayan öğrencide aynıdır.
+ * süre, not) her haftada açıktır ve "Geri al" çalışır. Koçun görevinin içeriği öğrencinin yolundan değişmez. Koç, bu
+ * haftadan sonrasına da görev koyabilir; onun geçmiş hafta kuralı gecmis-haftalar.test.mjs içindedir. Kendi görevlerinin
+ * kuralı koçu olan ve olmayan öğrencide aynıdır; koçluğu bitmiş koçun görevi ise bütünüyle kilitlidir (kocluk-bitisi.test.mjs).
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -95,10 +96,13 @@ test("geri alma, koçun bu arada yaptığı değişikliği bozmaz", () => {
   assert.deepEqual([geri.status, geri.topic, geri.removedAt], ["bekliyor", "Koçun yeni konusu", "2026-12-08T12:00:00.000Z"]);
 });
 
-test("koçluk bittikten sonra ve koçu hiç yokken de aynı kural geçerlidir", () => {
+test("koçluk bittikten sonra ve koçu hiç yokken de kendi görevlerinde aynı kural geçerlidir", () => {
   const temel = ile(kocun("g", DEMO_TODAY), kendi("k", DEMO_TODAY));
-  for (const durum of [iliskiyiDegistir(temel, "rel-elif-burak", { status: "ended" }), { ...temel, relationships: temel.relationships.filter((r) => r.studentId !== "elif") }]) {
-    assert.deepEqual(duz(kaydet(isaretle(durum, "g", SONUC), bul(durum, "g")).tasks), duz(durum.tasks), "işaretini geri alır");
+  const bitmis = iliskiyiDegistir(temel, "rel-elif-burak", { status: "ended" });
+  assert.equal(isaretle(bitmis, "g", SONUC), bitmis, "biten koçluğun görevi işaretlenmez");
+  assert.equal(kaydet(bitmis, { ...bul(bitmis, "g"), status: "tamamlandi" }), bitmis, "biten koçluğun görevi geri alma yoluyla da değişmez");
+  for (const durum of [bitmis, { ...temel, relationships: temel.relationships.filter((r) => r.studentId !== "elif") }]) {
+    assert.deepEqual(duz(kaydet(isaretle(durum, "k", SONUC), bul(durum, "k")).tasks), duz(durum.tasks), "işaretini geri alır");
     assert.deepEqual(duz(kaydet(sil(durum, "k"), bul(durum, "k")).tasks), duz(durum.tasks), "sildiğini geri alır");
     assert.equal(kaydet(durum, kendi("yeni", PAZAR)).tasks.length, durum.tasks.length + 1);
     assert.equal(kaydet(durum, kendi("yeni", gun(7))), durum, "gelecek hafta kapalı");
@@ -107,7 +111,7 @@ test("koçluk bittikten sonra ve koçu hiç yokken de aynı kural geçerlidir", 
 });
 
 test("koç gelecek haftaya taslak ekler, toplu ekler ve sildiği taslağı geri alır", () => {
-  const taslak = kocun("t", gun(9), { draft: true });
+  const taslak = kocun("t", gun(9), { draft: true, relationshipId: "rel-elif-burak" });
   const eklendi = kaydet(initialState, taslak);
   assert.equal(bul(eklendi, "t"), taslak);
   const silindi = reducer(eklendi, { type: "task/coachDelete", id: "t" });

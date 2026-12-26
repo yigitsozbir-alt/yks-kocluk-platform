@@ -62,17 +62,20 @@ export function OrgOverview() {
       <PageHeader title="Genel bakış" description={`${state.orgSettings.name} · Kurum paketi (örnek). Öğrenci içeriği değil, toplu ve isimsiz göstergeler.`} />
 
       <div className="space-y-3">
-        {seats.free === 0 && seats.pendingSeat > 0 ? (
+        {seats.pendingSeat > 0 ? (
           <Banner
             tone="warning"
-            title={`Koltukların tamamı dolu (${seats.used}/${seats.total})`}
+            title={seats.free ? `${seats.pendingSeat} öğrenci koltuk bekliyor` : `Koltukların tamamı dolu (${seats.used}/${seats.total})`}
             action={
               <Button asChild size="sm" variant="secondary">
                 <Link href="/kurum/faturalama#koltuklar">Koltukları yönet</Link>
               </Button>
             }
           >
-            {seats.pendingSeat} öğrenci daveti kabul etti ve koltuk bekliyor. Mevcut ilişkiler etkilenmez. <OpenDecision code="Q-07" note="pending_seat durumunda en fazla ne kadar beklenebileceği açık." />
+            {seats.free
+              ? `${seats.free} koltuk boş (${seats.used}/${seats.total}). Prototipte boşalan koltuk bekleyen öğrenciye kendiliğinden verilmez; koltuk ekleyince sırayla etkinleşirler.`
+              : `${seats.pendingSeat} öğrenci daveti kabul etti ve koltuk bekliyor. Mevcut ilişkiler etkilenmez.`}{" "}
+            <OpenDecision code="Q-07" note="pending_seat durumunda en fazla ne kadar beklenebileceği açık." />
           </Banner>
         ) : null}
         {unassigned.length ? (

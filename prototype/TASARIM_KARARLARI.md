@@ -805,10 +805,9 @@ Kuralların hepsi tek tablodadır: `src/state/access.ts`. Ekranlar ve durum depo
 ### 22.5 Bilinen sınırlar
 
 - Kayıttaki "Ürün haberleri e-postayla gelsin" kutusu ayarlardan kapatılabileceğini yazar; hesap sayfasında böyle bir ayar henüz yok.
-- Koçluk bitince koçun atadığı görevler öğrencide hâlâ kilitli görünür. Bitirme penceresi kilidin kalkacağını söyler; koçun da koçluğu bitirebilmesiyle birlikte düzeltilecek.
 - Öğrenci formunda hedefler için “koçun da görür” yazar; koç ekranları örnek öğrencinin hedefini kendi verisinden okuduğu için değişiklik oraya yansımaz.
 - Koç devri, öğrencinin kendi ekranındaki koç adını değiştirmez; kurum ve öğrenci örnek verisi ayrıdır.
-- Şunlar denetim kaydına henüz yazılmaz: askıya alma, koltuk değişikliği, davetin yenilenmesi ve iptali, şablonlar, CSV indirme, koçluğun bitmesi ve koç değişikliği isteği.
+- Şunlar denetim kaydına henüz yazılmaz: askıya alma, koltuk değişikliği, davetin yenilenmesi ve iptali, şablonlar, CSV indirme ve koç değişikliği isteği.
 - Kullanım koşulları ve aydınlatma metni örnektir; gerçek kayıt, avukatın onayladığı metinler gelmeden açılmaz.
 - Yalnızca Chromium'da denendi; gerçek iPhone Safari'de denenmedi.
 
@@ -822,7 +821,7 @@ Prototipte sunucu yoktur: bu kurallar ekranların doğru davranmasını sağlar,
 
 | Konu | Kural | Nerede |
 |---|---|---|
-| Öğrencinin haftası | Öğrenci kendi görevini yalnızca içinde bulunduğu haftada (pazartesi–pazar) ekler, düzenler ve siler. Koçu olmayan öğrencide de aynıdır. Durum, sonuç, süre ve not her haftada girilir ve geri alınır | `src/state/task-guard.ts` |
+| Öğrencinin haftası | Öğrenci kendi görevini yalnızca içinde bulunduğu haftada (pazartesi–pazar) ekler, düzenler ve siler. Koçu olmayan öğrencide de aynıdır. Durum, sonuç, süre ve not her haftada girilir ve geri alınır; koçluğu biten koçun görevleri bunun dışındadır (§24) | `src/state/task-guard.ts` |
 | Tamamlanma yüzdesi | (tamamlanan + kısmen × 0,5) ÷ günü gelen görev. Günü gelen: geçmiş günlerin bütün görevleri ve bugün işaretlenenler. Bugün bekleyen görev henüz sayılmaz; atlanan görev 0 puanla sayılır | `weekProgress`, `src/state/selectors.ts` |
 | Günü gelen görev yoksa | %0 yerine "—" yazılır ve koçun ortalamasına katılmaz. "Kapalı" yalnızca paylaşım kapalıyken yazar | aynı işlev |
 | Koçun ataması | "Öğrenciye ata" yalnızca ekrandaki haftanın taslaklarını atar. Seçim bekleyen ve günü geçmiş taslak atanmaz | `weekDrafts`, `src/state/task-guard.ts` |
@@ -871,3 +870,60 @@ Ekran ve durum deposu aynı işlevi kullanır: ekranın gösterdiği ile deponun
 - Bildirimin çarpısı telefonda da 32 px'tir; değişmedi.
 - Geçen haftada görev, günü geçmiş taslak ve günü gelmemiş hafta örnek veride yoktur. Kuralları birim testleri, ekranları `plan-deneme` denetler; tarayıcı testi bunun için sabit günü değiştirir.
 - Testler: `tests/birim/` altında `haftalik-yuzde`, `taslak-atama`, `ogrenci-haftasi`, `brans-denemesi`; tarayıcıda `node tests/plan-deneme.cjs` ve `node tests/bildirim.cjs` (390 ve 1440 px). Yalnızca Chromium'da denendi; gerçek iPhone Safari'de denenmedi.
+
+## 24. Koçluğun geçmişi ve bitişi (25 Aralık 2026)
+
+Koç geçmiş haftaları okur, koçluğu bitirebilir; biten koçluğun kayıtları kilitli ve okunur kalır. **Yeni renk, yazı tipi, token ya da bileşen varyantı eklenmedi;** mevcut `Section`, `Dialog`, `RadioCards`, `Field`, `Checkbox`, `Banner`, `Sheet` ve `EmptyState` kullanıldı. **Yayın yapılmadı.**
+
+Prototipte sunucu yoktur: bu kurallar ekranların doğru davranmasını sağlar, gerçek koruma değildir. Gerçek üründe aynı kurallar sunucuda uygulanır; bitiş zamanı ve "bugün" sunucudan gelir.
+
+### 24.1 Kurallar
+
+| Konu | Kural | Nerede |
+|---|---|---|
+| Görevin koçluğu | Koçun atadığı her görev ve yazdığı her not, yazıldığı koçluğun kimliğini taşır. Koç yalnızca bu koçluğun görevlerini ve öğrencinin, koçluk başladığından beri kendine eklediklerini görür; aynı koçla yeniden başlamak yeni bir koçluktur | `coachingOf`, `src/state/access.ts`; `coachTasks`, `src/state/selectors.ts` |
+| Koçun geçmiş haftaları | Koçluğun başladığı haftaya kadar açılır ve yalnızca okunur: görev eklenmez, düzenlenmez, kaldırılmaz, atanmaz. Durum, sonuç, süre ve not "Görev ilerlemesi" paylaşımı açıkken görünür | `coachCanPlan`, `src/state/task-guard.ts` |
+| Koçluğu bitirme | Öğrenci ve koç bitirebilir; "Koçumu değiştir" eski koçluğu aynı yoldan bitirir. Koç bir neden seçer; "Başka bir neden" kısa açıklama ister. Geri alınmaz; yeniden çalışmak yeni davet ister | `endInputErrors`, `src/state/relationship-end.ts`; `endCoaching`, `src/state/reducer.ts` |
+| Biten koçluğun görevleri | Hepsi kilitlenir: geçmiş haftalar, bu hafta ve sonrası. Öğrenci okur; durumu, sonucu, süreyi ve notu değiştiremez, "Geri al" da değiştirmez. Hiçbir kayıt silinmez. Öğrencinin kendi görevleri kilitlenmez | `taskLocked`, `src/state/access.ts` |
+| Haftalık sayılar | Bitiş gününe ve sonrasına kalan bekleyen koç görevi sayılmaz: öğrenci onu artık yapamaz. İşaretlenen her görev, girilen her sonuç ve önceki günlerin görevleri sayılmaya devam eder | `countedTasks`, `src/state/selectors.ts` |
+| Geçmiş haftanın yüzdesi | Haftanın görevleri kayıtlıysa onlardan hesaplanır: sonradan işaretlenen görev öğrencide, koçta ve velide aynı yüzdeyi verir. Görevi bulunmayan haftada örnek yüzde kalır | `pastWeeks`, `src/state/selectors.ts` |
+| Başlamadan biten koçluk | Onay ya da koltuk beklerken vazgeçilen ve velinin onaylamadığı koçluk "Başlamadı" diye yazılır; hiçbir görevin ya da notun koçluğu sayılmaz | `neverStarted`, `src/state/relationship-end.ts`; `coachingOf`, `src/state/access.ts` |
+| Neden ve not | Yalnızca öğrenci okur. Veli ve kurum görmez, denetim kaydına yazılmaz | `endedRelationship`, `src/state/relationship-end.ts` |
+| Kurum | Öğrencinin satırı "Sona erdi" olur, bir koltuk boşalır, denetim kaydına kimin bitirdiği yazılır. Biten satır başka koça devredilmez | `endCoaching`, `src/state/reducer.ts` |
+
+### 24.2 Ekranlarda ne değişti
+
+| Yer | Ne değişti | Neden |
+|---|---|---|
+| Koç → öğrenci → Plan | "Önceki hafta" ve "Sonraki hafta" okları. Geçmiş haftada ekleme, düzenleme ve atama düğmeleri yoktur, nedeni yazar; "Excel’e aktar" kalır. Koçluğun başladığı haftada ok durur ve başlangıç tarihini söyler | Koç yalnızca bu haftayı ve sonrakini görebiliyordu |
+| Aynı yer, "Excel’e aktar" | Bildirim, öğrencinin kendi eklediği kaç görevin dosyada olmadığını söyler | Dosyaya yalnızca koçun görevleri girer; sayı ekrandakinden az görünüyordu |
+| Aynı yer, geçmiş hafta | Üstte tamamlama, çalışma süresi ve çözülen soru; görevin altında "Net 12,50; 1 sa çalıştı; not var". Görev açılınca doğru, yanlış, boş ve not | Öğrencinin planındaki kayıtla aynı |
+| Koç → öğrenci → Kapsam | Sekmenin sonunda "Koçluğu bitir". Pencere ne olacağını tek tek yazar, neden ve onay kutusu ister, dışarı basınca kapanmaz; atanmamış taslak varsa sayısını söyler | Koçluğu yalnızca öğrenci bitirebiliyordu |
+| Öğrenci → Bugün | Koç bitirdiyse kapatılana kadar duran duyuru: kim bitirdi, nedeni, notu, görevlerin kilitlendiği | Öğrenci bunu koçu kaybolunca değil, ilk açtığı ekranda öğrenir |
+| Öğrenci → Plan ve Bugün | Biten koçluğun görevi kilit simgesiyle durur, işaretlenemez. Açılınca girilen kayıt okunur; alan ve "Kaydet" yoktur. Kaç görevin sayılmadığı yazar | Yanlışlıkla değişmesin, kaybolmuş sanılmasın |
+| Öğrenci → Bugün, koçun mesajı | Kart, süren koçluklardan okunmamış mesajı olanı gösterir | İki koçla çalışan öğrenci ilk koçunun mesajını göremiyordu |
+| Öğrenci → Plan, görev ayrıntısı, hedef, profil | Süren koçluk yoksa metinler "koçun görür" demez; plan başlığı "eski koçun" der | Koçu olmayan öğrenciye yanlış bilgi veriyordu |
+| Öğrenci → Koçlarım, başlamamış koçluk | Pencere koçluğun henüz başlamadığını yazar, görev kilidinden söz etmez; satırda "Başlamadı" kalır | Süren bir koçluk bitiyormuş gibi anlatılıyordu |
+| Öğrenci → Koçlarım | Biten koçluğun satırında tarihleri, kimin bitirdiği, nedeni ve notu. Düğmenin adı "Koçluğu bitir" ("İlişkiyi bitir" idi); pencere görevlerin kilitleneceğini söyler | Aynı işin adı iki panelde aynı |
+| Kurum → Öğrenciler, Faturalama, Denetim kaydı | "Sona erdi" satırı, boşalan koltuk ve "İlişki koç tarafından bitirildi" ya da "İlişki öğrenci tarafından bitirildi" olayı | Kurum, biten koçluğu sürüyor sanıyordu |
+| Kurum → Genel bakış, İlişkiler, Davetler, Faturalama | Koltuk boşaldığında kaçının boş olduğu ve bekleyen öğrencinin koltuk eklenince etkinleştiği yazar. Satırdaki başlangıç günü koçluğun günüdür | Uyarı koltuk boşalınca kayboluyor, öğrenci beklemeye devam ediyordu |
+
+### 24.3 Bilerek seçilenler
+
+- **Kilit bitiş anında başlar ve bütün haftaları kapsar.** Öğrenci o koçun bu haftaki görevini de işaretleyemez; aynı işi yapmak isterse kendi görevini ekler.
+- **Neden listesi kısa ve tarafsızdır.** Öğrenci okur ve reşit olmayabilir; pencere nota sağlık, aile ya da ödeme bilgisi yazılmamasını hatırlatır.
+- **Öğrencinin kendi bitirdiği koçluk ona duyurulmaz;** Koçlarım'da "Koçluğu sen sona erdirdin" yazar.
+- **Biten koçluğun taslakları** öğrenciye gitmez ve silinmez.
+- **Koçun mesaj listesinde** öğrencinin adı ve "İlişki sona erdi" kalır; yazışma kapalıdır.
+- **Aynı koçla yeniden başlanırsa** yazışma kaldığı yerden sürer; önceki görevler, notlar ve denemeler koça kapalı kalır.
+
+### 24.4 Bilinen sınırlar
+
+- Kurum öğrenciyi başka koça devredince, koçu askıya alınca, çıkarınca ya da rolünü değiştirince eski koçun erişimi henüz kapanmaz; yeni koça da açılmaz. Kurum paneli gerçek kullanıcıya açılmadan düzeltilmesi gerekir.
+- Boşalan koltuk, koltuk bekleyen öğrenciyi kendiliğinden etkinleştirmez; ekran bunu söyler.
+- Öğrenci bitirince koça bildirim gitmez.
+- Koç bir görevi kaldırır ve bildirim ekrandayken koçluğu bitirirse, bildirimdeki "Geri al" bir şey yapmaz.
+- Veli → Onaylar, biten koçluğun onayında da "Rızayı geri çek" düğmesini gösterir.
+- Koçluk kimliği yazılmamış eski görev, kendi gününe kadar en son başlayan koçluğa sayılır.
+- Örnek veride yalnızca geçen hafta (30 Kasım – 6 Aralık) doludur; daha eski haftalar boştur.
+- Testler: `tests/birim/` altında `kocluk-kaydi`, `kocluk-bitisi`, `gecmis-haftalar`, `kilitli-gorevler`; tarayıcıda `node tests/kocluk.cjs` (390 ve 1440 px). Yalnızca Chromium'da denendi; gerçek iPhone Safari'de denenmedi.

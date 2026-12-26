@@ -79,7 +79,7 @@ export function RelationshipsView() {
             <CardHeader
               title={`Koltuk bekleyenler (${pendingSeat.length})`}
               icon={<Armchair />}
-              description={`Koltuk: ${seats.used}/${seats.total}. Öğrenci kabul etti; koltuk açılınca sırayla etkinleşir.`}
+              description={`Koltuk: ${seats.used}/${seats.total}. Öğrenci kabul etti; koltuk eklenince sırayla etkinleşir.`}
               action={
                 pendingSeat.length ? (
                   <Button asChild size="sm" variant="secondary">
@@ -91,7 +91,7 @@ export function RelationshipsView() {
             <CardBody>
               <PendingList rows={pendingSeat} empty="Koltuk bekleyen ilişki yok." />
               <p className="mt-3 text-meta text-fg-muted">
-                Koltuk açılana kadar öğrenci beklemede kalır. <OpenDecision code="Q-07" note="pending_seat bekleme süresi ve etkin ilişki sınırları açık karar." />
+                Koltuk eklenene kadar öğrenci beklemede kalır. <OpenDecision code="Q-07" note="pending_seat bekleme süresi ve etkin ilişki sınırları açık karar." />
               </p>
             </CardBody>
           </Card>

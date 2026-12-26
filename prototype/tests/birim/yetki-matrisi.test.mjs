@@ -25,6 +25,7 @@ const EYLEMLER = [
   "export.tasks",
   "calendar.read",
   "calendar.write",
+  "relationship.end",
 ];
 const HEPSI = EYLEMLER;
 const haric = (...x) => EYLEMLER.filter((e) => !x.includes(e));
@@ -58,7 +59,7 @@ function dene(ad, state, kim, evet, { coachId = "koc", studentId = "ogr" } = {})
 /* ---------------- Koç ---------------- */
 
 /** Etkin ilişkide hiçbir paylaşıma bağlı olmayan işler. */
-const KOC_TABAN = ["notes.share", "calendar.read", "calendar.write"];
+const KOC_TABAN = ["notes.share", "calendar.read", "calendar.write", "relationship.end"];
 
 test("koç, ilişki etkin ve bütün paylaşımlar açık: hepsini yapabilir", () => {
   dene("etkin/hepsi açık", durum(iliski("active", paylasim("on"))), KOC, HEPSI);
@@ -133,14 +134,15 @@ const KENDI = ["profile.read", "plans.manage", "progress.read", "exams.read", "e
 
 test("öğrenci kendi verisini her durumda görür; koç notu yazamaz", () => {
   dene("ilişki yok", durum(), OGRENCI, KENDI);
-  for (const s of ["pending_guardian", "pending_seat", "ended"])
-    for (const deger of ["on", "off", "pending_guardian"]) dene(`${s}/hepsi ${deger}`, durum(iliski(s, paylasim(deger))), OGRENCI, [...KENDI, "messages.read"]);
+  // Onay bekleyen koçluğundan vazgeçebilir; bitmiş olanı yeniden bitiremez.
+  for (const [s, ek] of [["pending_guardian", ["relationship.end"]], ["pending_seat", ["relationship.end"]], ["ended", []]])
+    for (const deger of ["on", "off", "pending_guardian"]) dene(`${s}/hepsi ${deger}`, durum(iliski(s, paylasim(deger))), OGRENCI, [...KENDI, "messages.read", ...ek]);
 });
 
 test("öğrenci yalnızca etkin ilişkide ve mesaj paylaşımı açıkken yazar; okumak hep açıktır", () => {
-  dene("etkin/mesaj açık", durum(iliski("active", paylasim("off", { messages: "on" }))), OGRENCI, [...KENDI, "messages.read", "messages.write"]);
-  dene("etkin/mesaj kapalı", durum(iliski("active", paylasim("on", { messages: "off" }))), OGRENCI, [...KENDI, "messages.read"]);
-  dene("etkin/mesaj veli onayında", durum(iliski("active", paylasim("on", { messages: "pending_guardian" }))), OGRENCI, [...KENDI, "messages.read"]);
+  dene("etkin/mesaj açık", durum(iliski("active", paylasim("off", { messages: "on" }))), OGRENCI, [...KENDI, "messages.read", "messages.write", "relationship.end"]);
+  dene("etkin/mesaj kapalı", durum(iliski("active", paylasim("on", { messages: "off" }))), OGRENCI, [...KENDI, "messages.read", "relationship.end"]);
+  dene("etkin/mesaj veli onayında", durum(iliski("active", paylasim("on", { messages: "pending_guardian" }))), OGRENCI, [...KENDI, "messages.read", "relationship.end"]);
 });
 
 test("öğrenci başka öğrencinin hiçbir verisine ulaşamaz", () => {

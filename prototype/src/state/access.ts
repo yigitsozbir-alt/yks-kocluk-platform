@@ -8,7 +8,8 @@
  * Prototipte bu denetim yalnızca ekranları doğru tutar. Gerçek üründe aynı tablo sunucuda uygulanır; tarayıcıdaki
  * denetim tek başına koruma sayılmaz.
  */
-import type { ExamResult, Relationship, RelationshipStatus, ScopeKey, ScopeState } from "@/data/types";
+import type { CoachNote, ExamResult, Relationship, RelationshipStatus, ScopeKey, ScopeState, Task } from "@/data/types";
+import { isoDay } from "@/lib/dates";
 
 export type Role = "student" | "coach" | "guardian" | "org_admin";
 
@@ -30,7 +31,8 @@ export type AccessAction =
   | "notes.share"
   | "export.tasks"
   | "calendar.read"
-  | "calendar.write";
+  | "calendar.write"
+  | "relationship.end";
 
 /**
  * Neden "hayır"?
@@ -52,10 +54,12 @@ interface Rule {
 }
 
 const ACTIVE = ["active"] as const;
+const OPEN = ["active", "pending_guardian", "pending_seat"] as const;
 const EVER = ["active", "pending_guardian", "pending_seat", "ended"] as const;
 
 const RULES: Record<Role, Partial<Record<AccessAction, Rule>>> = {
-  // Öğrenci kendi verisini her zaman görür. Eski koçuyla yazışmasını okur ama yeni mesaj yazamaz.
+  // Öğrenci kendi verisini her zaman görür. Eski koçuyla yazışmasını okur ama yeni mesaj yazamaz. Koçluğunu, onay
+  // beklerken de bitirebilir.
   student: {
     "profile.read": {},
     "messages.read": { rel: EVER },
@@ -68,6 +72,7 @@ const RULES: Record<Role, Partial<Record<AccessAction, Rule>>> = {
     "reflections.read": {},
     "export.tasks": {},
     "calendar.read": {},
+    "relationship.end": { rel: OPEN },
   },
   // Koç yalnızca ilişki etkinken ve öğrencinin açtığı kadarını görür. İlişki bitince hepsi hemen kapanır.
   // Koçluk başlamadan (örneğin veli onayı beklerken) öğrencinin yalnızca adını bilir.
@@ -85,6 +90,7 @@ const RULES: Record<Role, Partial<Record<AccessAction, Rule>>> = {
     "export.tasks": { rel: ACTIVE, scopes: ["plans.manage"] },
     "calendar.read": { rel: ACTIVE },
     "calendar.write": { rel: ACTIVE },
+    "relationship.end": { rel: ACTIVE },
   },
   // Veli ve kurum yöneticisi öğrencinin tek tek kayıtlarına bu yoldan ulaşamaz; kendi ekranları özet gösterir.
   guardian: {},
@@ -105,13 +111,23 @@ interface WithRelationships {
   relationships: readonly Relationship[];
 }
 
+/** En son başlayan; aynı gün başlayanlardan sonra yazılan. */
+const latest = (list: readonly Relationship[]) => list.reduce<Relationship | undefined>((best, r) => (!best || r.since >= best.since ? r : best), undefined);
+
 /** Öğrenci ile koç arasındaki geçerli ilişki: varsa sürmekte olan, yoksa en son biten. */
 export function relationshipOf(state: WithRelationships, studentId: string, coachId: string): Relationship | undefined {
   const all = state.relationships.filter((r) => r.studentId === studentId && r.coachId === coachId);
   const open = all.filter((r) => r.status !== "ended");
-  const pool = open.length ? open : all;
-  return pool.reduce<Relationship | undefined>((best, r) => (!best || r.since >= best.since ? r : best), undefined);
+  return latest(open.length ? open : all);
 }
+
+/** Öğrencinin süren koçluğu; birden çoksa en son başlayan. Öğrenciye "koçun" diyen yerler koçu buradan alır. */
+export function activeCoaching(state: WithRelationships, studentId: string): Relationship | undefined {
+  return latest(state.relationships.filter((r) => r.studentId === studentId && r.status === "active"));
+}
+
+/** Kurum aracılığıyla kurulan koçluk. Bağımsız koçta kurum kimliği "<koç>-solo" biçimindedir. */
+export const viaOrg = (rel: Relationship) => !rel.orgId.endsWith("-solo");
 
 /** İzin var mı, yoksa neden yok? Mesajlarda öğrenci için `coachId` gerekir; koç yalnızca kendi ilişkisi üzerinden sorabilir. */
 export function access(state: WithRelationships, actor: Actor, action: AccessAction, studentId: string, coachId?: string): Access {
@@ -159,6 +175,30 @@ export function canConvertExam(state: WithRelationships, actor: Actor, exam: Pic
 export function coachAccess(state: WithRelationships, studentId: string, action: AccessAction): Access {
   const all = state.relationships.filter((r) => r.studentId === studentId).map((r) => access(state, { role: "coach", id: r.coachId }, action, studentId));
   return all.find((a) => a.ok) ?? all.find((a) => a.reason === "scope_pending") ?? all[0] ?? deny("none");
+}
+
+/* ---------------- Kaydın koçluğu ---------------- */
+
+/** Koç görevi ya da koç notu. Kaydın günü: görevde görevin günü, notta yazıldığı gün. */
+type CoachingRecord = Pick<Task, "studentId" | "relationshipId" | "date"> | Pick<CoachNote, "studentId" | "relationshipId" | "createdAt">;
+
+/**
+ * Kaydı yazan koçluk. Kimliği yazılı olmayan eski kayıt, kendi gününe kadar en son başlamış koçluğa sayılır; hiç
+ * başlamamış koçluk (onay bekleyen ya da başlamadan biten) aday değildir. Yalnızca tarihe bakmak yetmez: biten
+ * koçluğun koçu gelecek haftaya da görev atamış olabilir.
+ */
+export function coachingOf(state: WithRelationships, rec: CoachingRecord): Relationship | undefined {
+  if (rec.relationshipId) return state.relationships.find((r) => r.id === rec.relationshipId);
+  const day = "date" in rec ? rec.date : isoDay(new Date(rec.createdAt));
+  return latest(state.relationships.filter((r) => r.studentId === rec.studentId && r.since <= day && (r.status === "active" || (r.status === "ended" && !r.neverStarted))));
+}
+
+/**
+ * Koçluğu biten koçun görevi, haftası ne olursa olsun öğrenci için de kilitlidir (kullanıcı kararı, 25.12.2026):
+ * işaretlenmez, değişmez, silinmez; geçmiş kaydı olarak okunur. Öğrencinin kendi görevi kilitlenmez.
+ */
+export function taskLocked(state: WithRelationships, t: Pick<Task, "source" | "studentId" | "relationshipId" | "date">): boolean {
+  return t.source === "coach" && coachingOf(state, t)?.status === "ended";
 }
 
 /* ---------------- Paylaşım ayarının kendisi (izin kararı değil) ---------------- */

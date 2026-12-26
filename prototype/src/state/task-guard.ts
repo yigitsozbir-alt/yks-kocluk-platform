@@ -8,6 +8,8 @@ import { addDays, DEMO_TODAY, weekStart } from "@/lib/dates";
  * alanlara yazmaz, onları silmez ya da anlamını değiştirmez. Değişiklik kaydı koruyamıyorsa işlem yapılmaz.
  * Arayüz aynı denetimi önceden yapar ve nedenini alanın yanında söyler; depo (reducer) da ayrıca uygular.
  * Kural arayüz ve prototip deposu kuralıdır; prototipte gerçek yetkilendirme yoktur.
+ *
+ * Koç geçmiş haftaları yalnızca okur (kullanıcı kararı, 25.12.2026): oraya görev koyamaz, oradaki görevi değiştiremez.
  */
 
 /** Öğrenci bu görevde bir şey girdi mi: durum işareti, sonuç, çalışma süresi ya da not. */
@@ -15,9 +17,14 @@ export function hasStudentRecord(t: Task): boolean {
   return t.status !== "bekliyor" || !!t.result || t.actualMinutes != null || !!t.note?.trim();
 }
 
-/** Koç düzenleyebilir: kendi eklediği, tamamlanmamış (bekliyor, kısmen, atlandı) ve plandan kaldırılmamış görev. */
-export function coachCanEdit(t: Task): boolean {
-  return t.source === "coach" && t.status !== "tamamlandi" && !t.removedAt;
+/** Koç bu güne görev koyabilir ve bu günün görevini değiştirebilir mi: gün, içinde bulunulan haftada ya da sonrasında mı. */
+export function coachCanPlan(day: string, today: string = DEMO_TODAY): boolean {
+  return day >= weekStart(today);
+}
+
+/** Koç düzenleyebilir: kendi eklediği, tamamlanmamış (bekliyor, kısmen, atlandı), plandan kaldırılmamış, geçmiş haftada olmayan görev. */
+export function coachCanEdit(t: Task, today: string = DEMO_TODAY): boolean {
+  return t.source === "coach" && t.status !== "tamamlandi" && !t.removedAt && coachCanPlan(t.date, today);
 }
 
 /**
@@ -78,6 +85,8 @@ export const LOCK_TEXT = {
   completed: "Öğrenci bu görevi tamamladı. Tamamlanan görev düzenlenemez; değişikliğin kaydedilmedi.",
   removed: "Görev plandan kaldırıldı; değişikliğin kaydedilmedi.",
   notCoach: "Bu görevi öğrenci ekledi; yalnızca görüntüleyebilirsin.",
+  pastWeek: "Geçmiş haftanın görevi yalnızca görüntülenir; düzenlenemez ve silinemez.",
+  pastTarget: "Geçmiş haftaya görev konamaz; bu haftadan ya da sonrasından bir gün seç.",
   hidden: "Bu görev değiştirilemez: öğrencinin kaydı korunuyor. Görev ilerlemesi paylaşımı açık olmadığı için kaydı göremezsin.",
 } as const;
 
@@ -87,12 +96,14 @@ export const LOCK_TEXT = {
  */
 export function coachEditConflicts(current: Task, edit: CoachTaskEdit): EditConflict[] {
   if (current.source !== "coach") return [{ field: "task", message: LOCK_TEXT.notCoach }];
+  if (!coachCanPlan(current.date)) return [{ field: "task", message: LOCK_TEXT.pastWeek }];
   if (current.status === "tamamlandi") return [{ field: "task", message: LOCK_TEXT.completed }];
   if (current.removedAt) return [{ field: "task", message: LOCK_TEXT.removed }];
   const lock = lockedFields(current);
   const why = current.status !== "bekliyor" ? LOCK_TEXT.marked : LOCK_TEXT.result;
   const out: EditConflict[] = [];
   if (lock.date && edit.date !== current.date) out.push({ field: "date", message: why });
+  else if (!coachCanPlan(edit.date)) out.push({ field: "date", message: LOCK_TEXT.pastTarget });
   if (lock.subject && edit.subject !== current.subject) out.push({ field: "subject", message: why });
   if (lock.type && edit.type !== current.type) out.push({ field: "type", message: why });
   if (lock.questionsFloor != null && (edit.targetQuestions ?? 0) < lock.questionsFloor) out.push({ field: "questions", message: LOCK_TEXT.questions });
@@ -131,10 +142,11 @@ export type CoachTaskAction =
  * - Düzenleme: yalnızca koçun alanları; çakışma varsa (bkz. coachEditConflicts) hiç uygulanmaz.
  * - Silme: yalnızca öğrencinin kaydı olmayan koç görevi. Kaydı olan görev silinmez, "kaldır" ile plandan kaldırılır.
  * - Kaldırma: koçun düzenleyebildiği görev; kayıt yerinde kalır, removedAt yazılır. Geri alma removedAt'i siler.
+ * - Geçmiş haftadaki göreve hiçbiri uygulanmaz.
  */
 export function applyCoachAction(tasks: Task[], action: CoachTaskAction): Task[] {
   const cur = tasks.find((t) => t.id === action.id);
-  if (!cur) return tasks;
+  if (!cur || !coachCanPlan(cur.date)) return tasks;
   switch (action.type) {
     case "task/coachEdit":
       if (coachEditConflicts(cur, action.edit).length) return tasks;
@@ -154,7 +166,8 @@ export function applyCoachAction(tasks: Task[], action: CoachTaskAction): Task[]
 /*
  * Öğrencinin kendi haftası. Öğrenci kendi görevlerini yalnızca içinde bulunduğu haftada (pazartesi–pazar) ekler, düzenler
  * ve siler. İşaret bilgisi her haftada açıktır: pazar akşamı işaretlemeyi unutan öğrenci kaydını kaybetmez. Kural koçu
- * olan ve olmayan öğrencide aynıdır; koçun işlemlerine uygulanmaz.
+ * olan ve olmayan öğrencide aynıdır; koçun işlemlerine uygulanmaz (onlarınki: coachCanPlan). Koçluğu biten koçun görevi
+ * ise öğrenci için de bütünüyle kilitlidir (bkz. access.ts, taskLocked).
  */
 
 /** Öğrencinin işaret bilgisi: kendi görevinde de koçun görevinde de, hangi hafta olursa olsun öğrenci değiştirir. */
@@ -219,8 +232,8 @@ export function weekDrafts(tasks: Task[], studentId: string, week: string, today
   return out;
 }
 
-/** Dosyayla "değiştir"de silinebilecek görevler: istenenlerden yalnızca bu öğrencinin, koçun eklediği ve kaydı olmayanlar. */
+/** Dosyayla "değiştir"de silinebilecek görevler: istenenlerden yalnızca bu öğrencinin, koçun eklediği, kaydı olmayan ve geçmiş haftada olmayanlar. */
 export function importRemovableIds(tasks: Task[], studentId: string, removeIds: string[]): Set<string> {
   const ask = new Set(removeIds);
-  return new Set(tasks.filter((t) => ask.has(t.id) && t.studentId === studentId && t.source === "coach" && !hasStudentRecord(t)).map((t) => t.id));
+  return new Set(tasks.filter((t) => ask.has(t.id) && t.studentId === studentId && t.source === "coach" && coachCanPlan(t.date) && !hasStudentRecord(t)).map((t) => t.id));
 }

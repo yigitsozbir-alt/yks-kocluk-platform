@@ -4,11 +4,12 @@ import Link from "next/link";
 import { memo, startTransition, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, CalendarClock, Info, ListChecks, MessageCircle, NotebookPen, Plus } from "lucide-react";
 import { useStore } from "@/state/store";
-import { CURRENT_WEEK, doneCount, plannedMinutes, sharedNotes, solvedQuestions, studyMinutes, tasksInWeek, tasksOnDay, unreadCount, weekProgress } from "@/state/selectors";
+import { activeCoaching, coachingOf, taskLocked } from "@/state/access";
+import { CURRENT_WEEK, countedTasks, doneCount, pastWeeks, plannedMinutes, sharedNotes, solvedQuestions, studyMinutes, tasksInWeek, tasksOnDay, threadFor, unreadCount, weekProgress } from "@/state/selectors";
 import { DEMO_TODAY, diffDays, greeting, relativeDay, weekDays } from "@/lib/dates";
 import { formatDateLong, formatDayMonth, formatDuration, formatInt, formatPercent, formatTime, formatWeekday, formatWeekdayShort } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { ELIF, ELIF_UPCOMING_EXAM, ELIF_WEEK_HISTORY, YKS_SAMPLE_DATE, COACH_BURAK } from "@/data/elif";
+import { COACHES, ELIF, ELIF_UPCOMING_EXAM, ELIF_WEEK_HISTORY, YKS_SAMPLE_DATE } from "@/data/elif";
 import { SUBJECTS } from "@/data/subjects";
 import type { SubjectId, Task } from "@/data/types";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -27,19 +28,20 @@ import { TaskFormHost, type TaskFormHandle } from "@/components/domain/task-form
 import { SubjectIcon, subjectStyle } from "@/components/domain/subject";
 import { ReflectionCard } from "@/components/domain/reflection-card";
 import { NetProgressCard } from "@/components/domain/net-progress";
+import { EndedCoachingNotice } from "./ended-coaching";
 import { GoalCard } from "./goal-card";
 
 /**
- * Görev tamamlama/geri alma. Dönen işlevin kimliği sabittir (güncel görev listesi ref'ten okunur);
+ * Görev tamamlama/geri alma. Dönen işlevin kimliği sabittir (güncel durum ref'ten okunur);
  * böylece memo'lu `TaskRow`/`PlanCard` satırları her işaretlemede yeniden oluşturulmaz (Faz 1.3, INP).
  */
 export function useTaskToggle() {
   const { dispatch, state } = useStore();
   const toast = useToast();
-  const tasksRef = useRef(state.tasks);
+  const stateRef = useRef(state);
   useLayoutEffect(() => {
-    tasksRef.current = state.tasks;
-  }, [state.tasks]);
+    stateRef.current = state;
+  }, [state]);
   return useCallback((t: Task) => {
     const prev = t;
     const nextStatus = t.status === "tamamlandi" ? "bekliyor" : "tamamlandi";
@@ -48,7 +50,7 @@ export function useTaskToggle() {
     startTransition(() => {
       dispatch({ type: "task/patch", id: t.id, patch: { status: nextStatus, actualMinutes: nextStatus === "tamamlandi" ? (t.actualMinutes ?? t.targetMinutes) : undefined } });
     });
-    const sameDay = tasksRef.current.filter((x) => x.studentId === t.studentId && x.date === t.date && !x.draft && !x.removedAt);
+    const sameDay = countedTasks(stateRef.current, tasksOnDay(stateRef.current, t.studentId, t.date));
     const allDone = nextStatus === "tamamlandi" && sameDay.every((x) => x.id === t.id || x.status === "tamamlandi");
     toast({
       title: allDone ? "Günün tüm görevleri tamam" : nextStatus === "tamamlandi" ? "Görev tamamlandı" : "Görev yeniden bekliyor",
@@ -58,11 +60,10 @@ export function useTaskToggle() {
   }, [dispatch, toast]);
 }
 
-function TodayHero({ tasks, weekTasks }: { tasks: Task[]; weekTasks: Task[] }) {
+function TodayHero({ tasks, weekTasks, solved }: { tasks: Task[]; weekTasks: Task[]; solved: number }) {
   const done = doneCount(tasks);
   const minutes = studyMinutes(tasks);
   const planned = plannedMinutes(tasks);
-  const solved = solvedQuestions(tasks);
   const targetQ = tasks.reduce((s, t) => s + (t.type !== "deneme" ? (t.targetQuestions ?? 0) : 0), 0);
   const weekDone = doneCount(weekTasks);
   const pct = tasks.length ? done / tasks.length : 0;
@@ -107,20 +108,26 @@ function TodayHero({ tasks, weekTasks }: { tasks: Task[]; weekTasks: Task[] }) {
   );
 }
 
+/**
+ * Süren koçlukların okunmamış mesajı, yoksa son notu. Koçluğu biten koçun mesajı ve notu kendi sayfalarında durur, burada
+ * öne çıkmaz.
+ */
 function CoachMessageCard() {
   const { state } = useStore();
-  const thread = state.threads.find((t) => t.id === "th-elif");
+  const running = state.relationships.filter((r) => r.studentId === "elif" && r.status === "active");
+  const thread = running.map((r) => threadFor(state, "elif", r.coachId)).find((t) => t && unreadCount(t, "student") > 0);
+  const coach = thread && COACHES[thread.coachId];
   const unread = thread ? unreadCount(thread, "student") : 0;
   const lastCoach = thread ? [...thread.messages].reverse().find((m) => m.from === "coach") : undefined;
-  const note = sharedNotes(state, "elif")[0];
-  if (unread && lastCoach) {
+  const note = sharedNotes(state, "elif").find((n) => coachingOf(state, n)?.status === "active");
+  if (thread && coach && lastCoach) {
     return (
       <Card className="border-l-[3px] border-l-ctx-coach">
         <div className="flex gap-3 p-4 sm:p-5">
-          <Avatar name={COACH_BURAK.name} tone="coach" />
+          <Avatar name={coach.name} tone="coach" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <p className="text-sm font-semibold text-fg">{COACH_BURAK.name}</p>
+              <p className="text-sm font-semibold text-fg">{coach.name}</p>
               <span className="text-meta text-fg-muted">Koçun · bugün {formatTime(lastCoach.at)}</span>
               <Badge tone="primary" size="sm">
                 {unread} yeni
@@ -128,7 +135,7 @@ function CoachMessageCard() {
             </div>
             <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-fg-secondary">{lastCoach.text}</p>
             <div className="mt-3 flex gap-2">
-              <Link href="/ogrenci/mesajlar/th-elif" className={buttonClass("secondary", "sm")}>
+              <Link href={`/ogrenci/mesajlar/${thread.id}`} className={buttonClass("secondary", "sm")}>
                 <MessageCircle aria-hidden /> Yanıtla
               </Link>
             </div>
@@ -156,7 +163,12 @@ function CoachMessageCard() {
   );
 }
 
-function TodayTasks({ tasks }: { tasks: Task[] }) {
+/** Ders başlığındaki özet: "2/3 · 1 sa 45 dk". Dersin bütün görevleri kilitli kaldıysa sayılacak görev yoktur. */
+const groupSum = (counted: Task[]) => (counted.length ? `${doneCount(counted)}/${counted.length} · ${formatDuration(plannedMinutes(counted))}` : "Kilitli");
+
+/** `tasks`: günün bütün görevleri; `counted`: sayılara girenler (bkz. countedTasks). Aradaki fark kilitli görevlerdir. */
+function TodayTasks({ tasks, counted }: { tasks: Task[]; counted: Task[] }) {
+  const { state } = useStore();
   const [view, setView] = useState<"order" | "subject">("order");
   const [openId, setOpenId] = useState<string | null>(null);
   // Görev formu kendi durumunu tutar (TaskFormHost); açmak görev listesini yeniden oluşturmaz (Faz 1.3, INP).
@@ -164,6 +176,7 @@ function TodayTasks({ tasks }: { tasks: Task[] }) {
   const toggle = useTaskToggle();
   const open = tasks.find((t) => t.id === openId) ?? null;
   const days = weekDays(CURRENT_WEEK);
+  const waiting = tasks.length - counted.length;
 
   const groups = useMemo(() => {
     const m = new Map<SubjectId, Task[]>();
@@ -179,7 +192,8 @@ function TodayTasks({ tasks }: { tasks: Task[] }) {
             Bugünün görevleri
           </h2>
           <span className="num text-meta text-fg-muted">
-            {doneCount(tasks)}/{tasks.length} tamamlandı
+            {counted.length || !waiting ? `${doneCount(counted)}/${counted.length} tamamlandı` : null}
+            {waiting ? `${counted.length ? ", " : ""}${waiting} kilitli` : null}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -207,7 +221,7 @@ function TodayTasks({ tasks }: { tasks: Task[] }) {
           <EmptyState
             icon={<ListChecks />}
             title="Bugün için görev yok"
-            description="Koçun henüz bugüne görev eklemedi. Kendi görevini ekleyebilir ya da haftalık planına göz atabilirsin."
+            description={`${activeCoaching(state, "elif") ? "Koçun henüz bugüne görev eklemedi. " : ""}Kendi görevini ekleyebilir ya da haftalık planına göz atabilirsin.`}
             action={
               <Button size="sm" onClick={() => form.current?.open(DEMO_TODAY)}>
                 <Plus aria-hidden /> Görev ekle
@@ -218,7 +232,7 @@ function TodayTasks({ tasks }: { tasks: Task[] }) {
           <ul className="flex flex-col p-1.5 sm:p-2">
             {tasks.map((t) => (
               <li key={t.id}>
-                <TaskRow task={t} onToggle={toggle} onOpen={setOpenId} />
+                <TaskRow task={t} locked={taskLocked(state, t)} onToggle={toggle} onOpen={setOpenId} />
               </li>
             ))}
           </ul>
@@ -231,14 +245,12 @@ function TodayTasks({ tasks }: { tasks: Task[] }) {
                     <span className="size-2 rounded-full bg-[var(--sc)]" aria-hidden />
                     {SUBJECTS[subject].name}
                   </h3>
-                  <span className="num text-xs text-fg-muted">
-                    {doneCount(list)}/{list.length} · {formatDuration(plannedMinutes(list))}
-                  </span>
+                  <span className="num text-xs text-fg-muted">{groupSum(countedTasks(state, list))}</span>
                 </div>
                 <ul>
                   {list.map((t) => (
                     <li key={t.id}>
-                      <TaskRow task={t} onToggle={toggle} onOpen={setOpenId} />
+                      <TaskRow task={t} locked={taskLocked(state, t)} onToggle={toggle} onOpen={setOpenId} />
                     </li>
                   ))}
                 </ul>
@@ -291,7 +303,7 @@ const UpcomingExamCard = memo(function UpcomingExamCard() {
   );
 });
 
-function WeeklySummaryCard({ weekTasks }: { weekTasks: Task[] }) {
+function WeeklySummaryCard({ weekTasks, solved, lastWeek }: { weekTasks: Task[]; solved: number; lastWeek: number }) {
   const days = weekDays(CURRENT_WEEK);
   const bars = days.map((d) => {
     const list = weekTasks.filter((t) => t.date === d);
@@ -304,7 +316,6 @@ function WeeklySummaryCard({ weekTasks }: { weekTasks: Task[] }) {
       future: d > DEMO_TODAY,
     };
   });
-  const lastWeek = ELIF_WEEK_HISTORY[ELIF_WEEK_HISTORY.length - 1]!;
   const { ratio } = weekProgress(weekTasks);
   return (
     <Card>
@@ -322,11 +333,11 @@ function WeeklySummaryCard({ weekTasks }: { weekTasks: Task[] }) {
           </div>
           <div>
             <dt className="text-fg-muted">Soru</dt>
-            <dd className="num mt-0.5 font-semibold text-fg">{formatInt(solvedQuestions(weekTasks))}</dd>
+            <dd className="num mt-0.5 font-semibold text-fg">{formatInt(solved)}</dd>
           </div>
         </dl>
         <p className="text-xs text-fg-muted">
-          Tamamlama, bugüne kadar planlanan görevlere göre hesaplanır (kısmen = yarım). Geçen hafta: <span className="num font-medium text-fg-secondary">{formatPercent(lastWeek.completion)}</span>
+          Tamamlama, bugüne kadar planlanan görevlere göre hesaplanır (kısmen = yarım). Geçen hafta: <span className="num font-medium text-fg-secondary">{formatPercent(lastWeek)}</span>
         </p>
       </CardBody>
     </Card>
@@ -383,7 +394,10 @@ function SubjectBreakdown({ tasks }: { tasks: Task[] }) {
 export function TodayView() {
   const { state } = useStore();
   const tasks = tasksOnDay(state, "elif", DEMO_TODAY);
-  const weekTasks = tasksInWeek(state, "elif", CURRENT_WEEK);
+  const counted = countedTasks(state, tasks);
+  const week = tasksInWeek(state, "elif", CURRENT_WEEK);
+  const weekTasks = countedTasks(state, week);
+  const [lastWeek] = pastWeeks(state, "elif", ELIF_WEEK_HISTORY.slice(-1));
   const firstName = ELIF.name.split(" ")[0];
   return (
     <div className="flex flex-col gap-6">
@@ -395,15 +409,16 @@ export function TodayView() {
           {greeting()}, {firstName}
         </h1>
       </header>
+      <EndedCoachingNotice />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-6">
-          <TodayHero tasks={tasks} weekTasks={weekTasks} />
+          <TodayHero tasks={counted} weekTasks={weekTasks} solved={solvedQuestions(tasks)} />
           {/* Telefonda hedef, günün özetinin hemen altında; geniş ekranda yan sütunun başında. */}
           <div className="lg:hidden">
             <GoalCard />
           </div>
           <CoachMessageCard />
-          <TodayTasks tasks={tasks} />
+          <TodayTasks tasks={tasks} counted={counted} />
           <NetProgressCard />
           <ReflectionCard />
         </div>
@@ -412,8 +427,8 @@ export function TodayView() {
             <GoalCard />
           </div>
           <UpcomingExamCard />
-          <SubjectBreakdown tasks={tasks} />
-          <WeeklySummaryCard weekTasks={weekTasks} />
+          <SubjectBreakdown tasks={counted} />
+          <WeeklySummaryCard weekTasks={weekTasks} solved={solvedQuestions(week)} lastWeek={lastWeek!.completion} />
         </aside>
       </div>
     </div>

@@ -2,7 +2,8 @@
 
 import { NotebookPen } from "lucide-react";
 import { useStore } from "@/state/store";
-import { COACH_BURAK } from "@/data/elif";
+import { coachingOf } from "@/state/access";
+import { COACHES } from "@/data/elif";
 import { PageHeader } from "@/components/shell/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,6 +25,7 @@ export function CoachNotesView() {
       ) : (
         <ol className="relative space-y-6 border-l border-line-subtle pl-6">
           {notes.map((n) => {
+            const coachName = COACHES[coachingOf(state, n)?.coachId ?? ""]?.name ?? "Koçun";
             const isCurrent = n.weekStart === CURRENT_WEEK || n.weekStart === addDays(CURRENT_WEEK, -7);
             return (
               <li key={n.id} className="relative">
@@ -35,8 +37,8 @@ export function CoachNotesView() {
                   <div className="mt-2 rounded-card border border-line-subtle bg-surface p-4 shadow-card">
                     <p className="whitespace-pre-line text-body leading-relaxed text-fg">{n.text}</p>
                     <p className="mt-3 flex items-center gap-2 text-xs text-fg-muted">
-                      <Avatar name={COACH_BURAK.name} size="xs" tone="coach" />
-                      {COACH_BURAK.name} · <time dateTime={n.createdAt}>{formatDayMonth(n.createdAt)} {formatTime(n.createdAt)}</time>
+                      <Avatar name={coachName} size="xs" tone="coach" />
+                      {coachName} · <time dateTime={n.createdAt}>{formatDayMonth(n.createdAt)} {formatTime(n.createdAt)}</time>
                       {n.editedAt ? <span>(düzeltildi: {formatDayMonth(n.editedAt)} {formatTime(n.editedAt)})</span> : null}
                     </p>
                   </div>

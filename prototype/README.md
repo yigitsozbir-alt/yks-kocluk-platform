@@ -120,6 +120,14 @@ Gereksinimler Faz 0.3 tasarım belgelerinden alınmıştır; bu belgeler depoda 
   - `YAYIN=1` derlemesinde ekip sayfaları (`/tasarim`) yer almaz. Yeni testler: `birim` ve `yetki`.
 
   Ayrıntılar: [`TASARIM_KARARLARI.md`](./TASARIM_KARARLARI.md) §22.
+- **Koçluğun geçmişi ve bitişi (25 Aralık) — yayın yapılmadı:**
+  - Koç, öğrencisinin geçmiş haftalarını koçluğun başladığı haftaya kadar okur: durum, sonuç, süre ve not. Geçmiş haftada hiçbir şey değiştiremez.
+  - Koç da koçluğu bitirebilir: neden ve onay ister, geri alınmaz. Öğrenci kimin bitirdiğini, nedeni ve notu okur; kurum yalnızca kimin bitirdiğini görür.
+  - Biten koçluğun bütün görevleri (geçmiş, bu ve gelecek hafta) kilitlenir: silinmez, okunur, işaretlenemez. Öğrencinin kendi görevleri açık kalır.
+  - Kurumda öğrencinin satırı "Sona erdi" olur, bir koltuk boşalır.
+  - Yeni `kocluk` testi.
+
+  Ayrıntılar: [`TASARIM_KARARLARI.md`](./TASARIM_KARARLARI.md) §24.
 
 ## Kurulum ve çalıştırma
 
@@ -144,7 +152,7 @@ Diğer komutlar:
 |---|---|
 | `npm run typecheck` | TypeScript denetimi (`tsc --noEmit`, strict) |
 | `npm run lint` | ESLint (next/core-web-vitals + TypeScript). Paylaşım iznini `src/state/access.ts` dışında okuyan kod hata verir |
-| `npm run test:birim` | `tests/birim/` altındaki birim testleri (Node, tarayıcısız): yetki tablosu, ilerleme gizliliği, mesaj izni, koç işlemleri, kurum kaydı, koç devri, rapor gizleme, onay kaydı, koç notu, zamana göre sıralama, CSV, haftalık yüzde, taslak atama, öğrencinin haftası, branş denemesi (sınıflandırma ve türünü değiştirme), ekran metinlerinde belge ya da karar kodu bulunmaması |
+| `npm run test:birim` | `tests/birim/` altındaki birim testleri (Node, tarayıcısız): yetki tablosu, ilerleme gizliliği, mesaj izni, koç işlemleri, kurum kaydı, koç devri, rapor gizleme, onay kaydı, koç notu, zamana göre sıralama, CSV, haftalık yüzde, taslak atama, öğrencinin haftası, branş denemesi (sınıflandırma ve türünü değiştirme), görevin koçluğu, koçun geçmiş haftaları, koçluğun bitişi, kilitli görevler, ekran metinlerinde belge ya da karar kodu bulunmaması |
 | `npm run yayin:denetim` | `YAYIN=1` derlemesini geçici bir kopyada yapar; ekip sayfalarının, onlara giden bağlantıların ve "Açık karar" rozetlerinin yapıda olmadığını denetler. **Yayın yapmaz** |
 | `node tests/flows.cjs` | Kayıt, doğrulama, kurulum, giriş, MFA ve davet akışlarını tarayıcıda uçtan uca çalıştırır (Faz 1.0) |
 | `node tests/flows-1.1.cjs` | Faz 1.1 akışları: palet önizlemesi, görev ayrıntısı ve ekleme, 100 öğrencilik koç tablosu (sıralama, sayfalama, seçim, toplu mesaj), kurum davet/sınır/atama/rapor, veli erişim uyarısı |
@@ -177,6 +185,7 @@ Diğer komutlar:
 | `node tests/kayit-koruma.mjs` | Öğrenci kaydının korunması (Node): koç görevi düzenler, siler ya da kaldırırken öğrencinin sonucu, süresi ve notu kaybolmaz |
 | `node tests/plan-mobil.cjs`, `node tests/pencere-mobil.cjs` | Telefonda koç planı ve ortak pencereler: başlık, gövde ve alt bölüm üst üste binmez, bütün denetimlere ulaşılır |
 | `node tests/plan-deneme.cjs [sonuc.json]` | Haftalık plan ve denemeler, 390 ve 1440 px: haftalık yüzdenin öğrenci, koç ve veli ekranlarında aynı olması, koçun yalnızca ekrandaki haftanın taslaklarını ataması, öğrencinin yalnızca içinde bulunduğu haftada görev eklemesi, branş denemesinin genel netleri değiştirmemesi, tek ders girilen denemenin doğru türle kaydedilmesi ve türünün silmeden değiştirilmesi, telefonda "Kaydet" ve "Çevir" düğmelerinin en az 44 px olması, sabit günün değiştiği haftalar. `YALNIZ=Y,D` ile yalnızca seçilen bölümler, `STATIK=1` ile statik çıktıda |
+| `node tests/kocluk.cjs [sonuc.json]` | Koçluğun geçmişi ve bitişi, 390 ve 1440 px: koçun geçmiş haftaları yalnızca okuması, "Koçluğu bitir" penceresi (neden, onay, vazgeçme, klavye, üst üste iki basış), bittikten sonra koçun, öğrencinin, kurumun ve velinin gördükleri, bütün haftalarda kilitli görevler, neden ve notun yalnızca öğrencide yazması, başlamadan biten koçluk, koçu olmayan ve iki koçla çalışan öğrenci, geçmiş haftanın dört ekranda aynı yüzdesi; iki temada axe, 320 px’te taşma. `YALNIZ=H,B` ile yalnızca seçilen bölümler, `STATIK=1` ile statik çıktıda |
 | `node tests/bildirim.cjs [sonuc.json]` | Bütün ekranların ortak bildirimi, 390 ve 1440 px: düğmesinin telefonda (dik ve yan) en az 44 px olması, düğmenin işini yapıp bildirimi kapatması, çarpının, sağa kaydırmanın ve Escape'in iş yapmadan kapatması, üst üste üç bildirim, klavye sırası, ekran okuyucuya okunması, kendiliğinden kapanma süreleri. `STATIK=1` ile statik çıktıda |
 | `npm run onizleme` | Önizleme için statik dışa aktarma → `onizleme-cikti/`. Normal derlemeyi (`.next`) korur. Çıktıyı denetler: her HTML'de `noindex` ve önizleme şeridi; `_headers` dosyası; gizli dosya yok. Son adımda ana sayfadaki panel ekran görüntülerini bu derlemeden yeniden çeker (Playwright + Chromium gerekir; başarısız olursa çıktı silinir). **Yayın yapmaz** |
 | `npm run ekran` | Ana sayfa için gerçek panel ekranlarını `onizleme-cikti/`'dan çeker → `public/tanitim/ekran/` (telefon 390 × 844 @2x, dizüstü 1280 × 800; açık ve koyu; AVIF ≤ 50 KB, WebP ≤ 80 KB). `npm run onizleme` bunu kendisi çalıştırır |

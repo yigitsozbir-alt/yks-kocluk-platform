@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowRight, CalendarPlus, Check, ChevronLeft, ClipboardCopy, Copy, Download, Eye, EyeOff, FileUp, Lock, MessageCircle, NotebookPen, Pencil, Plus, Send, ShieldQuestion, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowRight, CalendarPlus, CalendarX2, Check, ChevronLeft, ChevronRight, ClipboardCopy, Copy, Download, Eye, EyeOff, FileUp, Lock, MessageCircle, NotebookPen, Pencil, Plus, Send, ShieldQuestion, Trash2, TriangleAlert } from "lucide-react";
 import { useStore } from "@/state/store";
 import { NOTE_MIN } from "@/state/reducer";
 import { DEMO_COACH, access, can, examsFrom, relationshipOf, scopeState, type Access } from "@/state/access";
-import { weekDrafts } from "@/state/task-guard";
-import { CURRENT_WEEK, examSummary, progressLabel, removedTasks, solvedQuestions, studyMinutes, tasksInWeek, visibleExams, weekProgress } from "@/state/selectors";
+import { coachCanPlan, weekDrafts } from "@/state/task-guard";
+import { CURRENT_WEEK, coachNotes, coachTasks, examSummary, progressLabel, removedTasks, solvedQuestions, studyMinutes, tasksInWeek, visibleExams, weekProgress } from "@/state/selectors";
 import { EXTRA_IDS, findStudent } from "@/data/roster";
 import { SCOPE_META, SCOPE_ORDER } from "@/data/scopes";
 import type { CoachNote, ExamResult, ExamType, Relationship, ScopeKey, Task, Template, Thread } from "@/data/types";
@@ -28,19 +28,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { WeekBars, buildDayBars } from "@/components/charts/week-bars";
 import { SubjectChip } from "@/components/domain/subject";
-import { STATUS_LABEL, taskMeta, taskName } from "@/components/domain/task-row";
+import { STATUS_LABEL, taskMeta, taskName, taskRecord } from "@/components/domain/task-row";
 import { TaskForm } from "@/components/domain/task-form";
 import { ExamForm } from "@/components/domain/exam-form";
 import { OpenDecision } from "@/components/domain/open-decision";
 import { ExamDetailSheet, ExamTypePanel } from "@/components/student/exams-view";
 import { cn } from "@/lib/cn";
-import { DEMO_TODAY, addDays, newestFirst, relativeTime, weekDays } from "@/lib/dates";
-import { formatDayMonth, formatDayMonthShort, formatDuration, formatInt, formatNet, formatPercent, formatTime, formatWeekday } from "@/lib/format";
+import { DEMO_TODAY, addDays, relativeTime, weekDays, weekStart } from "@/lib/dates";
+import { formatDateLong, formatDayMonth, formatDayMonthShort, formatDuration, formatInt, formatNet, formatPercent, formatTime, formatWeekday } from "@/lib/format";
 import { NetProgressCard } from "@/components/domain/net-progress";
 import { COACH_ID, buildRow } from "./rows";
 import { DeltaText, FlagChip, subLine } from "./coach-home";
 import { ProgramUploadDialog, WeekTable, downloadWeekXlsx } from "./program-file";
 import { CoachTaskSheet, useCoachTaskRemoval } from "./coach-task-sheet";
+import { EndCoaching } from "./end-coaching";
 
 export type DetailTab = "ozet" | "plan" | "denemeler" | "notlar" | "mesajlar" | "kapsam";
 
@@ -181,14 +182,14 @@ export function StudentDetail({ id, initialTab = "ozet" }: { id: string; initial
           <TabsContent value="ozet">
             <SummaryTab id={id} onTab={setTab} />
           </TabsContent>
-          <TabsContent value="plan">{row.canPlan ? <PlanEditor id={id} name={s.name} progress={row.canProgress} /> : <Locked scope="plans.manage" reason={access(state, DEMO_COACH, "plans.manage", id).reason} canAsk={row.canMessage} />}</TabsContent>
+          <TabsContent value="plan">{row.canPlan ? <PlanEditor id={id} name={s.name} progress={row.canProgress} since={row.rel.since} /> : <Locked scope="plans.manage" reason={access(state, DEMO_COACH, "plans.manage", id).reason} canAsk={row.canMessage} />}</TabsContent>
           <TabsContent value="denemeler">{row.canExams ? <ExamsTab id={id} canWrite={examEntry.ok} pendingWrite={examEntry.reason === "scope_pending"} /> : <Locked scope="exams.read" reason={access(state, DEMO_COACH, "exams.read", id).reason} canAsk={row.canMessage} />}</TabsContent>
           <TabsContent value="notlar">
             <NotesTab id={id} />
           </TabsContent>
           <TabsContent value="mesajlar">{messages.ok ? <MessagesTab thread={row.thread} /> : <Locked scope="messages" reason={messages.reason} canAsk={false} />}</TabsContent>
           <TabsContent value="kapsam">
-            <ScopeTab id={id} />
+            <ScopeTab id={id} name={s.name} />
           </TabsContent>
         </div>
       </Tabs>
@@ -217,14 +218,15 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
   const { state } = useStore();
   const s = findStudent(id)!;
   const row = buildRow(state, s);
-  if (!row.active) return null;
-  const week = row.canProgress ? tasksInWeek(state, id, CURRENT_WEEK) : [];
+  if (!row.active || !row.rel) return null;
+  const since = row.rel.since;
+  const week = tasksInWeek({ tasks: coachTasks(state, DEMO_COACH, id, "progress.read") }, id, CURRENT_WEEK);
   // Bu haftanın oranı yoksa (günü gelen görev yok) son sıra boş kalır; geçen hafta "Bu hafta" sanılmaz.
   const history = row.canProgress ? [...row.history, row.completion] : [];
   const canReflections = can(state, DEMO_COACH, "reflections.read", id);
-  const reflections = canReflections ? state.reflections.filter(() => id === "elif") : [];
+  const reflections = canReflections ? state.reflections.filter((r) => id === "elif" && r.date >= since) : [];
   const canRead = can(state, DEMO_COACH, "messages.read", id);
-  const note = state.notes.filter((n) => n.studentId === id).sort((a, b) => newestFirst(a.createdAt, b.createdAt))[0];
+  const note = coachNotes(state, DEMO_COACH, id)[0];
   const tyt = examSummary(visibleExams(state, DEMO_COACH, id, "TYT"));
   const ayt = examSummary(visibleExams(state, DEMO_COACH, id, "AYT"));
   const recentExams = [...visibleExams(state, DEMO_COACH, id)].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
@@ -311,7 +313,7 @@ function SummaryTab({ id, onTab }: { id: string; onTab: (t: DetailTab) => void }
         ) : null}
 
         <Card>
-          <CardHeader title="Haftalık tamamlama eğilimi" description="Son 7 hafta (bu hafta dahil, bugüne kadar)" />
+          <CardHeader title="Haftalık tamamlama eğilimi" description={history.length === 1 ? "Bu hafta, bugüne kadar" : `Son ${history.length || 7} hafta (bu hafta dahil, bugüne kadar)`} />
           <CardBody className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
             {row.canProgress ? (
               <>
@@ -487,23 +489,34 @@ function VisibilityCard({ rel, onTab }: { rel: Relationship; onTab: (t: DetailTa
 
 /* ---------------- Plan düzenleyici ---------------- */
 
-function PlanEditor({ id, name, progress }: { id: string; name: string; progress: boolean }) {
+const NEXT_WEEK = addDays(CURRENT_WEEK, 7);
+const WEEK_ARROW = "max-sm:size-control-lg aria-disabled:pointer-events-none aria-disabled:opacity-50";
+
+/** `since`: koçluğun başladığı gün. Koç, o günün haftasına kadar geri gider; geçmiş haftalar salt okunurdur. */
+function PlanEditor({ id, name, progress, since }: { id: string; name: string; progress: boolean; since: string }) {
   const { state, dispatch, nextId } = useStore();
   const toast = useToast();
-  const [week, setWeek] = useState<"this" | "next">("next");
-  const start = week === "this" ? CURRENT_WEEK : addDays(CURRENT_WEEK, 7);
+  const [start, setStart] = useState(NEXT_WEEK);
+  const readOnly = !coachCanPlan(start);
+  const atFirst = start <= weekStart(since);
+  const atLast = start >= NEXT_WEEK;
   const days = weekDays(start);
+  // Koç yalnızca bu koçluğun görevlerini görür; önceki bir koçluğun görevi ekrana, sayılara ve dosyaya girmez.
+  const own = useMemo(() => ({ tasks: coachTasks(state, DEMO_COACH, id) }), [state, id]);
   // Plandan kaldırılan görevler planda yer almaz; öğrencinin kaydı korunur ve haftanın altındaki listede görünür.
-  const tasks = state.tasks.filter((t) => t.studentId === id && !t.removedAt && t.date >= start && t.date <= days[6]!).sort((a, b) => a.date.localeCompare(b.date));
-  const removed = removedTasks(state, id, start);
+  const tasks = tasksInWeek(own, id, start, { includeDrafts: true }).sort((a, b) => a.date.localeCompare(b.date));
+  const removed = removedTasks(own, id, start);
   const removal = useCoachTaskRemoval(name, progress);
   const drafts = tasks.filter((t) => t.draft);
   // Pencerenin sayıları ile atama aynı işlevden gelir (bkz. weekDrafts).
-  const groups = weekDrafts(state.tasks, id, start);
+  const groups = weekDrafts(own.tasks, id, start);
   const assignable = groups.ready.length;
   const needsReview = groups.review.length;
   const pastDrafts = groups.past.length;
   const range = `${formatDayMonth(start)} – ${formatDayMonth(days[6]!)}`;
+  const assigned = tasks.filter((t) => !t.draft);
+  const weekSum = weekProgress(assigned);
+  const empty = readOnly && !tasks.length;
   const [view, setView] = useState<"gunler" | "tablo">("gunler");
   const [uploadOpen, setUploadOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -513,7 +526,7 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
   const [assignOpen, setAssignOpen] = useState(false);
   // Görev ayrıntısı: kartın tamamı (ya da tablodaki satır) açar. Görev depodan okunur; silinince panel kendiliğinden kapanır.
   const [detailId, setDetailId] = useState<string | null>(null);
-  const detail = detailId ? (state.tasks.find((t) => t.id === detailId) ?? null) : null;
+  const detail = detailId ? (own.tasks.find((t) => t.id === detailId) ?? null) : null;
   const selectableDays = days.filter((d) => d >= DEMO_TODAY);
   // Geçmiş bir günde bekleyen görevi düzenlerken kendi günü de seçeneklerde kalır.
   const formDays = editing && !selectableDays.includes(editing.date) ? [editing.date, ...selectableDays] : selectableDays.length ? selectableDays : days;
@@ -526,7 +539,7 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
 
   const copyPrevious = () => {
     const prevStart = addDays(start, -7);
-    const prev = state.tasks.filter((t) => t.studentId === id && t.date >= prevStart && t.date < start && !t.draft && !t.removedAt);
+    const prev = tasksInWeek(own, id, prevStart);
     if (!prev.length) {
       toast({ title: "Önceki haftada kopyalanacak görev yok", tone: "warning" });
       return;
@@ -550,29 +563,39 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
 
   const exportWeek = async () => {
     const n = await downloadWeekXlsx(tasks, name, start, { progress });
-    if (n) toast({ title: "Excel dosyası indirildi", description: `${n} görev aktarıldı. Dosyayı düzenleyip “Dosyadan yükle” ile geri yükleyebilirsin.${progress ? "" : " Görev ilerlemesi paylaşımı açık olmadığı için Durum sütunu boş."}`, tone: "success" });
+    const own = tasks.filter((t) => t.source === "self").length;
+    if (n) toast({ title: "Excel dosyası indirildi", description: `${n} görev aktarıldı.${own ? ` Öğrencinin kendi eklediği ${own} görev dosyada yok.` : ""}${readOnly ? "" : " Dosyayı düzenleyip “Dosyadan yükle” ile geri yükleyebilirsin."}${progress ? "" : " Görev ilerlemesi paylaşımı açık olmadığı için Durum sütunu boş."}`, tone: "success" });
     else toast({ title: "Bu haftada aktarılacak koç görevi yok", tone: "warning" });
   };
 
   // Dosyadan yüklenen görevler başka haftaya düştüyse o hafta açılır.
   const onImported = (dates: string[]) => {
-    const other = week === "this" ? addDays(CURRENT_WEEK, 7) : CURRENT_WEEK;
+    const other = start === CURRENT_WEEK ? NEXT_WEEK : CURRENT_WEEK;
     const inCurrent = dates.some((d) => d >= start && d <= days[6]!);
     const inOther = dates.some((d) => d >= other && d <= addDays(other, 6));
-    if (!inCurrent && inOther) setWeek(week === "this" ? "next" : "this");
+    if (!inCurrent && inOther) setStart(other);
   };
+  const shift = (n: number) => setStart(addDays(start, n * 7));
 
   return (
     <div className="space-y-4">
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented
+          {/* Sınırda ok "disabled" olmaz: klavyeyle gelen odak kaybolmasın. Nedeni aşağıda yazar. */}
+          <div className="flex w-full items-center gap-1 sm:w-auto">
+            <IconButton label="Önceki hafta" variant="outline" icon={<ChevronLeft />} className={WEEK_ARROW} aria-disabled={atFirst || undefined} onClick={() => !atFirst && shift(-1)} />
+            <p className="num min-w-0 flex-1 px-1 text-center text-sm font-semibold text-fg sm:min-w-40 sm:flex-none" aria-live="polite">
+              {range}
+            </p>
+            <IconButton label="Sonraki hafta" variant="outline" icon={<ChevronRight />} className={WEEK_ARROW} aria-disabled={atLast || undefined} onClick={() => !atLast && shift(1)} />
+          </div>
+          <Segmented<string>
             label="Hafta"
-            value={week}
-            onValueChange={setWeek}
+            value={start}
+            onValueChange={setStart}
             options={[
-              { value: "this", label: "Bu hafta" },
-              { value: "next", label: `Gelecek hafta · ${formatDayMonthShort(addDays(CURRENT_WEEK, 7))}` },
+              { value: CURRENT_WEEK, label: "Bu hafta" },
+              { value: NEXT_WEEK, label: `Gelecek hafta · ${formatDayMonthShort(NEXT_WEEK)}` },
             ]}
           />
           <Segmented
@@ -584,36 +607,69 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
               { value: "tablo", label: "Tablo" },
             ]}
           />
-          <Button
-            size="sm"
-            className="ml-auto"
-            onClick={() => {
-              setEditing(null);
-              setFormDay(selectableDays[0] ?? days[0]!);
-              setFormOpen(true);
-            }}
-            disabled={selectableDays.length === 0}
-          >
-            <Plus aria-hidden /> Görev ekle
-          </Button>
+          {readOnly ? null : (
+            <Button
+              size="sm"
+              className="ml-auto"
+              onClick={() => {
+                setEditing(null);
+                setFormDay(selectableDays[0] ?? days[0]!);
+                setFormOpen(true);
+              }}
+              disabled={selectableDays.length === 0}
+            >
+              <Plus aria-hidden /> Görev ekle
+            </Button>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" onClick={() => setTplOpen(true)}>
-            <ClipboardCopy aria-hidden /> Şablondan uygula
-          </Button>
-          <Button variant="secondary" size="sm" onClick={copyPrevious}>
-            <Copy aria-hidden /> Önceki haftayı kopyala
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => setUploadOpen(true)} disabled={selectableDays.length === 0}>
-            <FileUp aria-hidden /> Dosyadan yükle
-          </Button>
+          {readOnly ? null : (
+            <>
+              <Button variant="secondary" size="sm" onClick={() => setTplOpen(true)}>
+                <ClipboardCopy aria-hidden /> Şablondan uygula
+              </Button>
+              <Button variant="secondary" size="sm" onClick={copyPrevious}>
+                <Copy aria-hidden /> Önceki haftayı kopyala
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setUploadOpen(true)} disabled={selectableDays.length === 0}>
+                <FileUp aria-hidden /> Dosyadan yükle
+              </Button>
+            </>
+          )}
           <Button variant="secondary" size="sm" onClick={() => void exportWeek()}>
             <Download aria-hidden /> Excel’e aktar
           </Button>
         </div>
       </div>
 
-      {drafts.length ? (
+      {atFirst ? <p className="text-sm text-fg-secondary">Koçluk {formatDateLong(since)} tarihinde başladı; daha öncesini göremezsin.</p> : null}
+
+      {readOnly ? (
+        <p className="flex items-start gap-1.5 text-sm text-fg-secondary">
+          <Lock className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden />
+          <span>
+            Geçmiş hafta yalnızca görüntülenir. Görev eklemek için bu haftaya ya da gelecek haftaya geç.
+            {drafts.length ? ` Atanmadan kalan ${drafts.length} taslak silinmedi; öğrenci bunları görmedi.` : ""}
+          </span>
+        </p>
+      ) : null}
+
+      {readOnly && progress && assigned.length ? (
+        <p className="flex flex-wrap gap-x-5 gap-y-1 text-meta text-fg-secondary" data-hafta-ozeti>
+          <span>
+            Tamamlama <span className="num font-semibold text-fg">{weekSum.ratio !== null ? formatPercent(weekSum.ratio) : "—"}</span>
+          </span>
+          <span className="num">{progressLabel(weekSum)}</span>
+          <span>
+            Çalışma süresi <span className="num font-semibold text-fg">{formatDuration(studyMinutes(assigned))}</span>
+          </span>
+          <span>
+            Çözülen soru <span className="num font-semibold text-fg">{formatInt(solvedQuestions(assigned))}</span>
+          </span>
+        </p>
+      ) : null}
+
+      {drafts.length && !readOnly ? (
         <Banner
           tone={needsReview || pastDrafts ? "warning" : "info"}
           title={`${drafts.length} taslak görev`}
@@ -639,9 +695,15 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
         </p>
       )}
 
-      {view === "tablo" ? <WeekTable progress={progress} tasks={tasks} start={start} studentId={id} onOpenTask={(t) => setDetailId(t.id)} onRemoveTask={(t) => removal.ask(t)} /> : null}
+      {empty ? (
+        <div className="rounded-card border border-dashed border-line">
+          <EmptyState compact icon={<CalendarX2 />} title="Bu haftada görev yok" description="Örnek veride bu haftanın görevleri yer almıyor." />
+        </div>
+      ) : null}
 
-      <div className={cn("grid gap-3 md:grid-cols-2 xl:grid-cols-4", view === "tablo" && "hidden")}>
+      {view === "tablo" && !empty ? <WeekTable progress={progress} tasks={tasks} start={start} studentId={id} readOnly={readOnly} onOpenTask={(t) => setDetailId(t.id)} onRemoveTask={(t) => removal.ask(t)} /> : null}
+
+      <div className={cn("grid gap-3 md:grid-cols-2 xl:grid-cols-4", (view === "tablo" || empty) && "hidden")}>
         {days.map((d) => {
           const list = tasks.filter((t) => t.date === d);
           const past = d < DEMO_TODAY;
@@ -707,6 +769,7 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
                           </>
                         ) : null}
                       </p>
+                      {readOnly && progress && taskRecord(t) ? <p className="num mt-0.5 text-xs text-fg-secondary">{taskRecord(t)}</p> : null}
                       {t.review?.map((r) => (
                         <p key={r} className="mt-0.5 flex items-start gap-1 text-xs text-fg-secondary">
                           <TriangleAlert className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
@@ -714,7 +777,7 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
                         </p>
                       ))}
                     </div>
-                    {t.draft ? (
+                    {t.draft && !readOnly ? (
                       <div className="relative z-10 flex">
                         <IconButton
                           size="sm"
@@ -740,7 +803,7 @@ function PlanEditor({ id, name, progress }: { id: string; name: string; progress
             <h2 id="plandan-kaldirilanlar" className="text-sm font-semibold text-fg">
               Plandan kaldırılanlar
             </h2>
-            <p className="text-meta text-fg-muted">Öğrencinin girdiği kayıtlar korunur; bu görevler haftalık sayılara katılmaz. Açıp plana geri alabilirsin.</p>
+            <p className="text-meta text-fg-muted">Öğrencinin girdiği kayıtlar korunur; bu görevler haftalık sayılara katılmaz.{readOnly ? "" : " Açıp plana geri alabilirsin."}</p>
           </div>
           <ul className="mt-2 divide-y divide-line-subtle border-t border-line-subtle">
             {removed.map((t) => (
@@ -894,7 +957,7 @@ function NotesTab({ id }: { id: string }) {
   const [vis, setVis] = useState<NoteVisibility>("private");
   const [err, setErr] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
-  const notes = state.notes.filter((n) => n.studentId === id).sort((a, b) => newestFirst(a.createdAt, b.createdAt));
+  const notes = coachNotes(state, DEMO_COACH, id);
   const edited = notes.find((n) => n.id === editing);
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -1057,7 +1120,7 @@ function MessagesTab({ thread }: { thread?: Thread }) {
 
 /* ---------------- Kapsam ---------------- */
 
-function ScopeTab({ id }: { id: string }) {
+function ScopeTab({ id, name }: { id: string; name: string }) {
   const { state } = useStore();
   const toast = useToast();
   const rel = relationshipOf(state, id, COACH_ID);
@@ -1104,6 +1167,7 @@ function ScopeTab({ id }: { id: string }) {
         })}
       </ul>
       <p className="text-meta text-fg-muted">Prototipte kapsamlar yalnızca görünümü değiştirir; gerçek bir erişim denetimi yoktur.</p>
+      {rel.status === "active" ? <EndCoaching rel={rel} name={name} drafts={coachTasks(state, DEMO_COACH, id).filter((t) => t.draft && !t.removedAt).length} /> : null}
     </div>
   );
 }

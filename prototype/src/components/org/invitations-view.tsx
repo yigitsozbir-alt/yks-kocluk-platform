@@ -85,7 +85,7 @@ export function InvitationsView() {
           <Mini label="Bekleyen ekip daveti" value={pendingMembers} />
         </dl>
         {seats.free === 0 ? (
-          <p className="mt-3 text-meta text-fg-secondary">Koltuklar dolu. Kurumun ödediği yeni davetler kabul edilirse ilişki “koltuk bekliyor” durumunda kalır ve koltuk açılınca sırayla etkinleşir.</p>
+          <p className="mt-3 text-meta text-fg-secondary">Koltuklar dolu. Kurumun ödediği yeni davetler kabul edilirse ilişki “koltuk bekliyor” durumunda kalır ve koltuk eklenince sırayla etkinleşir.</p>
         ) : null}
       </section>
 
@@ -375,7 +375,7 @@ export function StudentInviteDialog({ open, onOpenChange, presetCoach }: { open:
               onValueChange={setBilling}
               compact
               options={[
-                { value: "org_pays", label: "Kurum öder", description: seats.free > 0 ? `Koltuk kullanır · ${seats.free} boş koltuk` : "Koltuk dolu: koltuk açılana kadar bekler" },
+                { value: "org_pays", label: "Kurum öder", description: seats.free > 0 ? `Koltuk kullanır · ${seats.free} boş koltuk` : "Koltuk dolu: koltuk eklenene kadar bekler" },
                 { value: "student_pays", label: "Öğrenci/veli öder", description: "Koltuk kullanmaz; ödeme öğrencinin aboneliğinden" },
               ]}
             />

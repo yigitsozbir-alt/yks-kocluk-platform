@@ -1,5 +1,6 @@
 /** Görevin ekranda ve dosyada görünen adları. JSX içermez: ekranlar, Excel aktarımı ve birim testleri ortak kullanır. */
-import { formatDuration } from "@/lib/format";
+import { formatDuration, formatNet } from "@/lib/format";
+import { calcNet } from "./exam-defs";
 import { TASK_TYPES } from "./subjects";
 import type { Task } from "./types";
 
@@ -16,6 +17,12 @@ export function taskMeta(t: Task): string {
   if (t.targetQuestions) parts.push(`${t.targetQuestions} soru`);
   parts.push(formatDuration(t.targetMinutes));
   return parts.join(" · ");
+}
+
+/** Öğrencinin girdiği kaydın kısası: "Net 30,75; 1 sa 2 dk çalıştı; not var". Girilen bir şey yoksa boştur. */
+export function taskRecord(t: Task): string {
+  const text = [t.result ? `net ${formatNet(calcNet(t.result))}` : "", t.actualMinutes ? `${formatDuration(t.actualMinutes)} çalıştı` : "", t.note ? "not var" : ""].filter(Boolean).join("; ");
+  return text.charAt(0).toLocaleUpperCase("tr-TR") + text.slice(1);
 }
 
 export const STATUS_LABEL: Record<Task["status"], string> = {

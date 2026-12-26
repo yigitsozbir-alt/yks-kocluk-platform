@@ -28,6 +28,9 @@ const ISLEMLER = {
   "taslakları atama": { type: "task/assignDrafts", studentId: "elif", week: CURRENT_WEEK },
   "dosyadan program": { type: "task/import", studentId: "elif", removeIds: [], tasks: [{ ...taslak, id: "dosyadan-1", draft: false }], kind: "xlsx", assigned: 1 },
   "veli onayı": { type: "approval/resolve", id: "ap-1", approve: true },
+  "koçun koçluğu bitirmesi": { type: "relationship/coachEnd", relationshipId: ILISKI, reason: "tamamlandi" },
+  "öğrencinin koçluğu bitirmesi": { type: "relationship/end", relationshipId: ILISKI },
+  "koç değiştirme": { type: "coachChange/auto", relationshipId: ILISKI, toCoachId: "volkan", toCoachName: "Örnek Koç", studentFirstName: "Elif", minor: false, reason: "ders" },
 };
 
 for (const [ad, islem] of Object.entries(ISLEMLER)) {
@@ -47,11 +50,55 @@ for (const [ad, islem] of Object.entries(ISLEMLER)) {
   });
 }
 
+test("koçluğun bitişi kimin bitirdiğiyle yazılır", () => {
+  const olay = (islem) => {
+    const { id, at, ...gerisi } = reducer(kur(KURUM), islem).audit[0];
+    assert.ok(id && at);
+    return gerisi;
+  };
+  const ortak = { orgId: KURUM, category: "iliski", result: "basarili" };
+  assert.deepEqual(olay(ISLEMLER["koçun koçluğu bitirmesi"]), { ...ortak, actor: "Burak Aydın", action: "İlişki koç tarafından bitirildi", target: "Elif Aksoy" });
+  for (const ad of ["öğrencinin koçluğu bitirmesi", "koç değiştirme"]) assert.deepEqual(olay(ISLEMLER[ad]), { ...ortak, actor: "Elif Aksoy", action: "İlişki öğrenci tarafından bitirildi", target: "Burak Aydın" }, ad);
+});
+
+test("bitiş nedeni ve notu yalnızca koçluk kaydında durur; kurumun gördüğü hiçbir veri bunlara göre değişmez", async () => {
+  const { END_REASONS } = await src("state/relationship-end.ts");
+  const bitir = (girdi) => reducer(kur(KURUM), { ...ISLEMLER["koçun koçluğu bitirmesi"], ...girdi });
+  /** Koçluk kaydı dışındaki bütün durum. Olay zamanı saate bağlıdır, karşılaştırılmaz. */
+  const gerisi = ({ relationships: _, audit, ...s }) => ({ ...s, audit: audit.map(({ at: _at, ...e }) => e) });
+  const temel = gerisi(bitir({}));
+  const girdiler = [...END_REASONS.map((r) => ({ reason: r.value, note: "Çok özel bir açıklama" })), { reason: "program" }];
+  for (const girdi of girdiler) {
+    const sonra = bitir(girdi);
+    const kayit = sonra.relationships.find((r) => r.id === ILISKI);
+    assert.deepEqual([kayit.endReason, kayit.endNote], [girdi.reason, girdi.note], "karşı örnek: neden kayda yazıldı");
+    assert.deepEqual(gerisi(sonra), temel, girdi.reason);
+  }
+  assert.equal(girdiler.length, 6);
+});
+
+test("velinin reddi tek olay yazar: koçluğun bitişi ayrıca yazılmaz", () => {
+  const onay = { ...initialState.approvals[0], id: "ap-baslama", kind: "relationship_activation", status: "pending", relationshipId: ILISKI, scope: undefined };
+  const once = { ...kur(KURUM, { status: "pending_guardian" }), approvals: [onay] };
+  const sonra = reducer(once, { type: "approval/resolve", id: "ap-baslama", approve: false });
+  assert.equal(sonra.relationships.find((r) => r.id === ILISKI).status, "ended", "karşı örnek");
+  assert.deepEqual(sonra.audit.slice(0, -once.audit.length).map((e) => e.action), ["Veli onayı reddedildi"]);
+});
+
 test("ilişkisi belli olmayan onayın olayı hiçbir hesabın kaydına yazılmaz", () => {
   const iliskisiz = { ...initialState, approvals: [{ ...initialState.approvals[0], id: "ap-iliskisiz", status: "pending", relationshipId: undefined, scope: undefined }] };
   const sonra = reducer(iliskisiz, { type: "approval/resolve", id: "ap-iliskisiz", approve: true });
   assert.equal(sonra.approvals[0].status, "approved");
   assert.deepEqual(sonra.audit, iliskisiz.audit);
+});
+
+test("kurumun listesindeki başlangıç günü, koçun ve öğrencinin gördüğü günle aynıdır", () => {
+  const kocluklar = initialState.relationships.filter((r) => r.orgId === "kavsak");
+  assert.ok(kocluklar.length > 20 && new Set(kocluklar.map((r) => r.since)).size > 3, `${kocluklar.length} koçluk`);
+  for (const r of kocluklar) {
+    const { coachId, since, status } = initialState.orgStudents.find((s) => s.id === r.studentId);
+    assert.deepEqual({ coachId, since, status }, { coachId: r.coachId, since: r.since, status: r.status }, r.studentId);
+  }
 });
 
 test("kurumun kendi işlemleri kurumun kaydına yazılır", () => {

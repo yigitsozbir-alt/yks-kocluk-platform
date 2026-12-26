@@ -75,6 +75,9 @@ export const GUARDIAN_AYSE = {
   since: "2026-09-01",
 };
 
+/** Elif'in Burak ile koçluğu: aşağıdaki koç görevleri ve notları bu koçluğa aittir. */
+const ELIF_BURAK = "rel-elif-burak";
+
 type T = Omit<Task, "studentId" | "id"> & { id?: string };
 const t = (date: string, x: Omit<T, "date">): T => ({ ...x, date });
 
@@ -116,9 +119,42 @@ const ELIF_TASK_LIST: T[] = [
   t("2026-12-13", { subject: "mat", type: "tekrar", title: "Haftalık tekrar", topic: "Bu haftanın Matematik konuları", targetMinutes: 60, status: "bekliyor", source: "coach" }),
   t("2026-12-13", { subject: "bio", type: "tekrar", topic: "Kalıtım — özet", targetMinutes: 40, status: "bekliyor", source: "self" }),
   t("2026-12-13", { subject: "fiz", type: "tekrar", topic: "Elektrik ve manyetizma", targetMinutes: 40, status: "bekliyor", source: "coach" }),
+  // Geçen hafta (30 Kasım – 6 Aralık). Listenin sonunda durur: yukarıdaki görevlerin kimlikleri sıralarından gelir.
+  // Pazartesi 30 Kasım
+  t("2026-11-30", { subject: "mat", type: "konu", topic: "Türev — tanım", description: "Limit bilgisini hatırlatan ilk iki sayfayı atlama; türev oradan başlıyor.", targetMinutes: 80, status: "tamamlandi", source: "coach", actualMinutes: 90 }),
+  t("2026-11-30", { subject: "fiz", type: "konu", topic: "Elektrostatik", targetMinutes: 60, status: "tamamlandi", source: "coach", actualMinutes: 70 }),
+  t("2026-11-30", { subject: "tur", type: "soru", topic: "Paragraf", targetQuestions: 40, targetMinutes: 50, status: "tamamlandi", source: "coach", result: { d: 33, y: 5, b: 2 }, actualMinutes: 52 }),
+  t("2026-11-30", { subject: "kim", type: "konu", topic: "Mol kavramı", targetMinutes: 60, status: "tamamlandi", source: "coach", actualMinutes: 70 }),
+  // Salı 1 Aralık
+  t("2026-12-01", { subject: "mat", type: "soru", topic: "Türev — tanım", targetQuestions: 40, targetMinutes: 75, status: "tamamlandi", source: "coach", result: { d: 30, y: 6, b: 4 }, actualMinutes: 85 }),
+  t("2026-12-01", { subject: "geo", type: "tekrar", topic: "Üçgende açılar", targetMinutes: 50, status: "tamamlandi", source: "coach", actualMinutes: 50 }),
+  t("2026-12-01", { subject: "bio", type: "konu", topic: "Hücre bölünmeleri", targetMinutes: 60, status: "tamamlandi", source: "coach", actualMinutes: 65 }),
+  t("2026-12-01", { subject: "tar", type: "konu", topic: "Osmanlı kuruluş dönemi", targetMinutes: 45, status: "atlandi", source: "coach" }),
+  // Çarşamba 2 Aralık
+  t("2026-12-02", { subject: "mat", type: "konu", topic: "Türev — temel kurallar", targetMinutes: 80, status: "tamamlandi", source: "coach", actualMinutes: 85 }),
+  t("2026-12-02", { subject: "fiz", type: "soru", topic: "Elektrostatik", targetQuestions: 30, targetMinutes: 60, status: "kismen", source: "coach", result: { d: 14, y: 6, b: 10 }, actualMinutes: 60, note: "Süre tutunca son 10 soru boş kaldı." }),
+  t("2026-12-02", { subject: "tur", type: "tekrar", topic: "Dil bilgisi — fiilimsiler", targetMinutes: 40, status: "tamamlandi", source: "coach", actualMinutes: 40 }),
+  t("2026-12-02", { subject: "kim", type: "soru", topic: "Mol kavramı", targetQuestions: 30, targetMinutes: 60, status: "tamamlandi", source: "coach", result: { d: 19, y: 6, b: 5 }, actualMinutes: 65 }),
+  // Perşembe 3 Aralık
+  t("2026-12-03", { subject: "geo", type: "soru", topic: "Üçgende açılar", targetQuestions: 30, targetMinutes: 55, status: "tamamlandi", source: "coach", result: { d: 23, y: 5, b: 2 }, actualMinutes: 60 }),
+  t("2026-12-03", { subject: "bio", type: "soru", topic: "Hücre bölünmeleri", targetQuestions: 30, targetMinutes: 45, status: "tamamlandi", source: "coach", result: { d: 25, y: 3, b: 2 }, actualMinutes: 45 }),
+  t("2026-12-03", { subject: "cog", type: "konu", topic: "Harita bilgisi", targetMinutes: 40, status: "atlandi", source: "coach" }),
+  t("2026-12-03", { subject: "mat", type: "soru", topic: "Fonksiyonlar", targetQuestions: 40, targetMinutes: 80, status: "tamamlandi", source: "coach", result: { d: 31, y: 6, b: 3 }, actualMinutes: 80 }),
+  // Cuma 4 Aralık
+  t("2026-12-04", { subject: "mat", type: "soru", topic: "Türev — çarpım ve bölüm", targetQuestions: 40, targetMinutes: 75, status: "tamamlandi", source: "coach", result: { d: 30, y: 6, b: 4 }, actualMinutes: 85 }),
+  t("2026-12-04", { subject: "tur", type: "soru", topic: "Sözcükte anlam", targetQuestions: 40, targetMinutes: 45, status: "tamamlandi", source: "coach", result: { d: 35, y: 4, b: 1 }, actualMinutes: 45 }),
+  t("2026-12-04", { subject: "fiz", type: "tekrar", topic: "Elektrostatik — eksikler", targetMinutes: 45, status: "tamamlandi", source: "self", actualMinutes: 50 }),
+  t("2026-12-04", { subject: "tar", type: "soru", topic: "Osmanlı kuruluş dönemi", targetQuestions: 20, targetMinutes: 30, status: "atlandi", source: "coach" }),
+  // Cumartesi 5 Aralık
+  t("2026-12-05", { subject: "genel", type: "deneme", title: "TYT genel denemesi", topic: "Sözbir Türkiye Geneli TYT 2", description: "Gerçek sınav koşullarında, ara vermeden. Sonuçlarını Denemeler sayfasına gir.", targetQuestions: 120, targetMinutes: 165, status: "tamamlandi", source: "coach", result: { d: 88, y: 17, b: 15 }, actualMinutes: 165 }),
+  t("2026-12-05", { subject: "bio", type: "tekrar", topic: "Hücre bölünmeleri — özet", targetMinutes: 45, status: "tamamlandi", source: "self", actualMinutes: 50 }),
+  // Pazar 6 Aralık
+  t("2026-12-06", { subject: "mat", type: "tekrar", title: "Deneme analizi", topic: "TYT Matematik yanlışları", description: "Yanlışlarını konu konu not al; akşam birlikte bakalım.", targetMinutes: 65, status: "tamamlandi", source: "coach", actualMinutes: 75 }),
+  t("2026-12-06", { subject: "fiz", type: "tekrar", title: "Deneme analizi", topic: "TYT Fen yanlışları", targetMinutes: 65, status: "tamamlandi", source: "coach", actualMinutes: 75, note: "Fen bölümünde süre yetmedi, 3 soru boş kaldı." }),
+  t("2026-12-06", { subject: "geo", type: "tekrar", topic: "Üçgende açılar", targetMinutes: 70, status: "tamamlandi", source: "self", actualMinutes: 63 }),
 ];
 
-export const ELIF_TASKS: Task[] = ELIF_TASK_LIST.map((x, i) => ({ ...x, id: x.id ?? `t-elif-${i}`, studentId: "elif" }));
+export const ELIF_TASKS: Task[] = ELIF_TASK_LIST.map((x, i) => ({ ...x, id: x.id ?? `t-elif-${i}`, studentId: "elif", ...(x.source === "coach" ? { relationshipId: ELIF_BURAK } : {}) }));
 
 const sec = (d: number, y: number, q: number) => ({ d, y, b: q - d - y });
 const tyt = (a: [number, number], b: [number, number], c: [number, number], e: [number, number]) => ({
@@ -222,7 +258,7 @@ export const ELIF_REFLECTIONS: Reflection[] = [
 ];
 
 export const ELIF_RELATIONSHIP: Relationship = {
-  id: "rel-elif-burak",
+  id: ELIF_BURAK,
   studentId: "elif",
   coachId: "burak",
   orgId: "kavsak",
@@ -243,10 +279,10 @@ export const ELIF_RELATIONSHIP: Relationship = {
 };
 
 export const ELIF_NOTES: CoachNote[] = [
-  { id: "n1", studentId: "elif", weekStart: "2026-11-30", visibility: "shared", createdAt: "2026-12-06T21:10:00+03:00", text: "Geçen hafta tamamlama oranın %86. Matematikte istikrar çok iyi. Bu hafta fen bölümünde süre yönetimine odaklanıyoruz: 20 soruluk setleri 30 dakikada bitirmeyi hedefle." },
-  { id: "n2", studentId: "elif", weekStart: "2026-11-23", visibility: "shared", createdAt: "2026-11-29T20:30:00+03:00", text: "AYT matematikte türev konusuna geçmeye hazırsın. Geometri tekrarlarını haftada iki güne indirdik." },
-  { id: "n3", studentId: "elif", weekStart: "2026-11-16", visibility: "shared", createdAt: "2026-11-22T19:45:00+03:00", text: "Paragraf sorularında hız çok arttı. Dil bilgisinde fiilimsiler eksik; kısa tekrarlar ekledim." },
-  { id: "n4", studentId: "elif", weekStart: "2026-11-30", visibility: "private", createdAt: "2026-12-06T21:15:00+03:00", text: "Deneme sonrası analizleri kısa tutup somut iki hedefle bitirelim." },
+  { id: "n1", studentId: "elif", relationshipId: ELIF_BURAK, weekStart: "2026-11-30", visibility: "shared", createdAt: "2026-12-06T21:10:00+03:00", text: "Geçen hafta tamamlama oranın %86. Matematikte istikrar çok iyi. Bu hafta fen bölümünde süre yönetimine odaklanıyoruz: 20 soruluk setleri 30 dakikada bitirmeyi hedefle." },
+  { id: "n2", studentId: "elif", relationshipId: ELIF_BURAK, weekStart: "2026-11-23", visibility: "shared", createdAt: "2026-11-29T20:30:00+03:00", text: "AYT matematikte türev konusuna geçmeye hazırsın. Geometri tekrarlarını haftada iki güne indirdik." },
+  { id: "n3", studentId: "elif", relationshipId: ELIF_BURAK, weekStart: "2026-11-16", visibility: "shared", createdAt: "2026-11-22T19:45:00+03:00", text: "Paragraf sorularında hız çok arttı. Dil bilgisinde fiilimsiler eksik; kısa tekrarlar ekledim." },
+  { id: "n4", studentId: "elif", relationshipId: ELIF_BURAK, weekStart: "2026-11-30", visibility: "private", createdAt: "2026-12-06T21:15:00+03:00", text: "Deneme sonrası analizleri kısa tutup somut iki hedefle bitirelim." },
 ];
 
 /** Önceki haftaların özeti (koç ayrıntısındaki haftalık performans grafiği için). */

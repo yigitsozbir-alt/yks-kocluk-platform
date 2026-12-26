@@ -43,6 +43,11 @@ export interface Task {
    * raporu yazılırsa kaldırılan görevin gerçek sonucu, süresi ve notu orada gösterilebilir.
    */
   removedAt?: string;
+  /**
+   * Görevi atayan koçluk. Ekranlar yazmaz; koçun yeni görevine veri katmanı yazar (reducer). Öğrencinin kendi görevinde
+   * yoktur. Yazılı olmayan eski koç görevinin koçluğu gününden bulunur (bkz. access.ts, coachingOf).
+   */
+  relationshipId?: string;
 }
 
 export type ExamType = "TYT" | "AYT" | "YDT";
@@ -103,6 +108,12 @@ export type ScopeState = "on" | "off" | "pending_guardian";
 
 export type RelationshipStatus = "active" | "pending_guardian" | "pending_seat" | "ended";
 
+/** Koçluğu kim bitirdi. "guardian": veli onay vermedi, koçluk hiç başlamadı. */
+export type EndedBy = "student" | "coach" | "guardian";
+
+/** Koçun koçluğu bitirme nedeni: zorunlu, tek seçim. */
+export type EndReason = "birlikte" | "tamamlandi" | "program" | "gorusme" | "diger";
+
 export interface Relationship {
   id: string;
   studentId: string;
@@ -117,6 +128,16 @@ export interface Relationship {
    * "Öğrenci arıyorum" seçeneği açık koçlar arasından birini atadı (ürün sahibi kararı, 12 Aralık 2026).
    */
   origin?: "auto";
+  /**
+   * Bitiş bilgisi: yalnızca koçluk biterken yazılır, sonradan değişmez (bkz. state/relationship-end.ts). Eski kayıtta
+   * bulunmayabilir. Gerekçeyi ve notu koç yazar; ikisi de yalnızca öğrencinin ekranlarında gösterilir.
+   */
+  endedAt?: string;
+  endedBy?: EndedBy;
+  /** Onay ya da koltuk beklerken bitti: koçluk hiç başlamadı. */
+  neverStarted?: true;
+  endReason?: EndReason;
+  endNote?: string;
 }
 
 /** Öğrencinin koçunu değiştirme nedeni: zorunlu, tek seçim (ürün sahibi kararı, 12 Aralık 2026). */
@@ -169,6 +190,8 @@ export interface CoachNote {
   createdAt: string;
   /** Metni sonradan düzeltildiyse düzeltme anı */
   editedAt?: string;
+  /** Notu yazan koçluk. Görevdeki gibi veri katmanı yazar; yazılı olmayan eski notunki yazıldığı günden bulunur. */
+  relationshipId?: string;
 }
 
 export interface TemplateTask {

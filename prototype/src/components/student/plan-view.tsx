@@ -3,7 +3,8 @@
 import { memo, useMemo, useRef, useState } from "react";
 import { CalendarX2, Check, ChevronLeft, ChevronRight, Filter, Lock, PenLine, Plus } from "lucide-react";
 import { useStore } from "@/state/store";
-import { CURRENT_WEEK, doneCount, plannedMinutes, removedTasks, studyMinutes, tasksInWeek, weekProgress } from "@/state/selectors";
+import { activeCoaching, taskLocked } from "@/state/access";
+import { CURRENT_WEEK, countedTasks, doneCount, plannedMinutes, removedTasks, studyMinutes, tasksInWeek, weekProgress } from "@/state/selectors";
 import { DEMO_TODAY, addDays, weekDays } from "@/lib/dates";
 import { formatDayMonth, formatDuration, formatPercent, formatWeekday, formatWeekdayShort, dateFromISODay } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -21,6 +22,7 @@ import { TaskRow, CompleteToggle, SourceMark, STATUS_LABEL, taskName, taskQty } 
 import { TaskSheet } from "@/components/domain/task-sheet";
 import { TaskFormHost, type TaskFormHandle } from "@/components/domain/task-form";
 import { SUBJECT_ICON, SubjectChip, subjectStyle } from "@/components/domain/subject";
+import { LockedTasksNote } from "./ended-coaching";
 import { useTaskToggle } from "./today-view";
 import { ALT_EYLEM } from "@/components/ui/toast";
 
@@ -35,9 +37,10 @@ function weekLabel(start: string) {
 /**
  * Pano kartı. Başlık kartın tüm genişliğini kullanır (en çok 3 satır); ders üst satırda, tür ve
  * miktar alt satırda. Tamamlama düğmesi sağ altta ayrı bir düğmedir; kartın geri kalanı ayrıntıyı açar.
+ * `locked`: koçluğu biten koçun görevi; ayrıntısı açılır, işaretlenmez.
  */
 // memo: yalnızca değişen görevin kartı yeniden oluşturulur; işleyiciler kimliği sabit işlevlerdir (Faz 1.3, INP).
-const PlanCard = memo(function PlanCard({ task, onOpen, onToggle }: { task: Task; onOpen: (id: string) => void; onToggle: (task: Task) => void }) {
+const PlanCard = memo(function PlanCard({ task, locked, onOpen, onToggle }: { task: Task; locked: boolean; onOpen: (id: string) => void; onToggle: (task: Task) => void }) {
   const done = task.status === "tamamlandi";
   const Icon = SUBJECT_ICON[task.subject];
   return (
@@ -50,7 +53,7 @@ const PlanCard = memo(function PlanCard({ task, onOpen, onToggle }: { task: Task
         <span className="flex items-center gap-1 text-caption font-medium text-[var(--sc)]">
           <Icon className="size-3 shrink-0" strokeWidth={2.25} aria-hidden />
           <span className="min-w-0 truncate">{SUBJECTS[task.subject].name}</span>
-          <SourceMark source={task.source} className="ml-auto" />
+          <SourceMark source={task.source} ended={locked} className="ml-auto" />
         </span>
         <span className={cn("mt-1 line-clamp-3 text-meta font-medium leading-snug [overflow-wrap:break-word]", done ? "text-fg-muted line-through decoration-fg-muted/60" : "text-fg")}>{taskName(task)}</span>
         {/* Soru görevinde "40 soru" türü zaten söyler; diğerlerinde tür + süre. Parçalar arasında kırılır, parça içinde kırılmaz. */}
@@ -68,14 +71,26 @@ const PlanCard = memo(function PlanCard({ task, onOpen, onToggle }: { task: Task
         <span className="sr-only">{done ? ", tamamlandı" : ""}, ayrıntıları aç</span>
       </button>
       <div className="absolute bottom-1 right-1">
-        <CompleteToggle task={task} onToggle={() => onToggle(task)} size="sm" />
+        <CompleteToggle task={task} disabled={locked} onToggle={() => onToggle(task)} size="sm" />
       </div>
     </div>
   );
 });
 
+/** Günün görevleri: sayılara girenler ve bunların dışında kalan kilitli görevlerin sayısı (bkz. countedTasks). */
+interface DayTasks {
+  all: Task[];
+  waiting: number;
+}
+
+/** Günün sayılarının okunuşu: "3 görev, 2 tamamlandı, 1 kilitli". */
+function daySummary({ all, waiting }: DayTasks): string {
+  if (!all.length && waiting) return `${waiting} kilitli görev`;
+  return `${all.length} görev, ${doneCount(all)} tamamlandı${waiting ? `, ${waiting} kilitli` : ""}`;
+}
+
 /** Gün başlığı: ad, tarih, bugün işareti, tamamlanan/toplam, planlanan süre ve mini ilerleme. */
-function DayHead({ day, all, compact }: { day: string; all: Task[]; compact?: boolean }) {
+function DayHead({ day, all, waiting, compact }: DayTasks & { day: string; compact?: boolean }) {
   const today = day === DEMO_TODAY;
   const done = doneCount(all);
   const ratio = all.length ? done / all.length : 0;
@@ -105,12 +120,8 @@ function DayHead({ day, all, compact }: { day: string; all: Task[]; compact?: bo
         ) : null}
         {compact ? (
           <span className="num ml-auto text-caption text-fg-muted">
-            <span aria-hidden>
-              {done}/{all.length}
-            </span>
-            <span className="sr-only">
-              {all.length} görev, {done} tamamlandı
-            </span>
+            <span aria-hidden>{all.length || !waiting ? `${done}/${all.length}` : <Lock className="size-3" />}</span>
+            <span className="sr-only">{daySummary({ all, waiting })}</span>
           </span>
         ) : null}
       </div>
@@ -122,27 +133,42 @@ function DayHead({ day, all, compact }: { day: string; all: Task[]; compact?: bo
           <span className="num text-caption text-fg-muted sm:text-xs">
             {compact ? null : (
               <>
-                {done}/{all.length} görev ·{" "}
+                {done}/{all.length} görev{waiting ? `, ${waiting} kilitli` : ""} ·{" "}
               </>
             )}
             {formatDuration(plannedMinutes(all))}
           </span>
         </div>
+      ) : waiting && !compact ? (
+        <span className="num ml-auto text-caption text-fg-muted sm:text-xs">{waiting} kilitli görev</span>
       ) : null}
     </div>
   );
 }
 
-/** Kilit ve kalem simgelerinin anlamı her zaman görünür (simge tek başına anlam taşımaz). `editable`: içinde bulunulan hafta. */
-function Legend({ editable }: { editable: boolean }) {
+/**
+ * Kilit ve kalem simgelerinin anlamı her zaman görünür (simge tek başına anlam taşımaz). `editable`: içinde bulunulan hafta.
+ * `ended`: haftada koçluğu biten koçun görevi var; `coach`: haftada süren koçluğun görevi var ya da olabilir.
+ */
+function Legend({ editable, coach, ended }: { editable: boolean; coach: boolean; ended: boolean }) {
   return (
     <ul className="mb-4 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-fg-secondary" aria-label="Simgelerin anlamı">
-      <li className="flex items-center gap-1.5">
-        <Lock className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
-        <span>
-          <span className="font-medium text-fg">Koçun atadı:</span> içerik kilitli; durum, sonuç ve not girebilirsin
-        </span>
-      </li>
+      {coach ? (
+        <li className="flex items-center gap-1.5">
+          <Lock className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
+          <span>
+            <span className="font-medium text-fg">Koçun atadı:</span> içerik kilitli; durum, sonuç ve not girebilirsin
+          </span>
+        </li>
+      ) : null}
+      {ended ? (
+        <li className="flex items-center gap-1.5">
+          <Lock className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
+          <span>
+            <span className="font-medium text-fg">Biten koçluktan:</span> yalnızca okunur
+          </span>
+        </li>
+      ) : null}
       <li className="flex items-center gap-1.5">
         <PenLine className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
         <span>
@@ -183,8 +209,16 @@ export function PlanView() {
   const isCurrent = week === CURRENT_WEEK;
   const isPast = week < CURRENT_WEEK;
   const filtered = filter !== "all";
-  const progress = weekProgress(allWeek);
-  const doneInWeek = doneCount(allWeek);
+  // Koçluğu biten koçun kalan görevleri planda kilitli durur ama hiçbir sayıya girmez.
+  const counted = countedTasks(state, allWeek);
+  const ofDay = (d: string): DayTasks => {
+    const all = counted.filter((t) => t.date === d);
+    return { all, waiting: allWeek.filter((t) => t.date === d).length - all.length };
+  };
+  const locked = allWeek.filter((t) => taskLocked(state, t)).length;
+  const coached = !!activeCoaching(state, "elif");
+  const progress = weekProgress(counted);
+  const doneInWeek = doneCount(counted);
 
   const shift = (n: number) => {
     const w = addDays(week, n * 7);
@@ -206,9 +240,11 @@ export function PlanView() {
       title={isPast ? "Bu haftaya ait kayıt yok" : "Bu hafta için plan yok"}
       description={
         isPast
-          ? "Örnek veride yalnızca 7–13 Aralık haftası ayrıntılı olarak bulunuyor."
+          ? "Örnek veride yalnızca 30 Kasım – 13 Aralık haftaları ayrıntılı olarak bulunuyor."
           : isCurrent
-            ? "Koçun bu haftanın planını henüz atamadı. İstersen kendi görevlerini ekleyerek başlayabilirsin."
+            ? coached
+              ? "Koçun bu haftanın planını henüz atamadı. İstersen kendi görevlerini ekleyerek başlayabilirsin."
+              : "Kendi görevlerini ekleyerek başlayabilirsin."
             : "Bu haftaya henüz görev atanmadı. Kendi görevlerini hafta başlayınca ekleyebilirsin."
       }
       action={
@@ -249,7 +285,7 @@ export function PlanView() {
     <div>
       <PageHeader
         title="Plan"
-        description="Haftalık programın. Kilitli görevleri koçun atadı; kalemle gösterilenleri sen ekledin."
+        description={`Haftalık programın. Kilitli görevleri ${coached ? "" : "eski "}koçun atadı; kalemle gösterilenleri sen ekledin.`}
         actions={
           // Kutu her haftada durur: telefonda hafta değiştirince üst alan kaymaz.
           <div className="hidden md:block">
@@ -276,7 +312,7 @@ export function PlanView() {
             </Button>
           ) : null}
         </div>
-        {allWeek.length ? (
+        {counted.length ? (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-meta text-fg-secondary">
             <span className="flex items-center gap-3">
               <span>
@@ -286,7 +322,7 @@ export function PlanView() {
               <ProgressBar className="w-32" value={doneInWeek} max={progress.total} label="Haftanın görevleri" valueText={`${progress.total} görevden ${doneInWeek} tanesi tamamlandı`} />
             </span>
             <span>
-              <span className="num font-semibold text-fg">{formatDuration(studyMinutes(allWeek))}</span> / {formatDuration(plannedMinutes(allWeek))}
+              <span className="num font-semibold text-fg">{formatDuration(studyMinutes(counted))}</span> / {formatDuration(plannedMinutes(counted))}
             </span>
             {isCurrent || isPast ? (
               <span>
@@ -299,6 +335,7 @@ export function PlanView() {
 
       {allWeek.length ? (
         <>
+          <LockedTasksNote tasks={allWeek} />
           {!isCurrent ? <p className="mb-3 text-meta text-fg-secondary">Görev eklemek ve düzenlemek yalnızca içinde bulunduğun haftada açık.</p> : null}
           <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -346,7 +383,7 @@ export function PlanView() {
               />
             </div>
           </div>
-          <Legend editable={isCurrent} />
+          <Legend editable={isCurrent} ended={locked > 0} coach={!locked || allWeek.some((t) => t.source === "coach" && !taskLocked(state, t))} />
         </>
       ) : null}
 
@@ -357,17 +394,16 @@ export function PlanView() {
         <Card className="divide-y divide-line-subtle">
           {days.map((d) => {
             const list = weekTasks.filter((t) => t.date === d);
-            const all = allWeek.filter((t) => t.date === d);
             return (
               <section key={d} aria-label={`${formatWeekday(d)}, ${formatDayMonth(d)}`}>
                 <div className={cn("px-4 py-3", d === DEMO_TODAY && "bg-primary-subtle")}>
-                  <DayHead day={d} all={all} />
+                  <DayHead day={d} {...ofDay(d)} />
                 </div>
                 {list.length ? (
                   <ul className="px-1.5 pb-2 sm:px-2">
                     {list.map((t) => (
                       <li key={t.id}>
-                        <TaskRow task={t} onToggle={toggle} onOpen={setOpenId} compact />
+                        <TaskRow task={t} locked={taskLocked(state, t)} onToggle={toggle} onOpen={setOpenId} compact />
                       </li>
                     ))}
                   </ul>
@@ -393,7 +429,6 @@ export function PlanView() {
               <div className="grid min-w-[58rem] grid-cols-[repeat(7,minmax(0,1fr))] gap-2">
                 {days.map((d) => {
                   const list = weekTasks.filter((t) => t.date === d);
-                  const all = allWeek.filter((t) => t.date === d);
                   const today = d === DEMO_TODAY;
                   return (
                     <section
@@ -404,12 +439,12 @@ export function PlanView() {
                         today ? "bg-primary-subtle ring-1 ring-primary-subtle-line" : "bg-subtle/60",
                       )}
                     >
-                      <DayHead day={d} all={all} compact />
+                      <DayHead day={d} {...ofDay(d)} compact />
                       {list.length ? (
                         <ul className="flex flex-col gap-1.5">
                           {list.map((t) => (
                             <li key={t.id}>
-                              <PlanCard task={t} onOpen={setOpenId} onToggle={toggle} />
+                              <PlanCard task={t} locked={taskLocked(state, t)} onOpen={setOpenId} onToggle={toggle} />
                             </li>
                           ))}
                         </ul>
@@ -437,7 +472,7 @@ export function PlanView() {
           <div className={cn(view === "week" && "xl:hidden")}>
             <div role="group" aria-label="Gün seç" className="scrollbar-none -mx-4 mb-3 flex scroll-px-4 gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-7 sm:px-0">
               {days.map((d) => {
-                const all = allWeek.filter((t) => t.date === d);
+                const { all, waiting } = ofDay(d);
                 const done = doneCount(all);
                 const ratio = all.length ? done / all.length : 0;
                 const sel = d === selectedDay;
@@ -460,14 +495,14 @@ export function PlanView() {
                       {dateFromISODay(d).getUTCDate()}
                     </span>
                     <span className={cn("num text-caption leading-none", sel ? "text-on-primary" : "text-fg-muted")} aria-hidden>
-                      {all.length ? `${done}/${all.length}` : "–"}
+                      {all.length ? `${done}/${all.length}` : waiting ? <Lock className="size-3" /> : "–"}
                     </span>
                     <span className={cn("h-1 w-6 overflow-hidden rounded-full", sel ? "bg-on-primary/30" : "bg-subtle")} aria-hidden>
                       <span className={cn("block h-full rounded-full", sel ? "bg-on-primary" : "bg-success-solid")} style={{ width: `${ratio * 100}%` }} />
                     </span>
                     <span className="sr-only">
                       {today ? "Bugün, " : ""}
-                      {formatWeekday(d)}, {formatDayMonth(d)}, {all.length} görev, {done} tamamlandı
+                      {formatWeekday(d)}, {formatDayMonth(d)}, {daySummary({ all, waiting })}
                     </span>
                   </button>
                 );
@@ -475,13 +510,13 @@ export function PlanView() {
             </div>
             <Card>
               <div className="border-b border-line-subtle px-4 py-3">
-                <DayHead day={selectedDay} all={allWeek.filter((t) => t.date === selectedDay)} />
+                <DayHead day={selectedDay} {...ofDay(selectedDay)} />
               </div>
               {dayTasks.length ? (
                 <ul className="p-1.5 sm:p-2">
                   {dayTasks.map((t) => (
                     <li key={t.id}>
-                      <TaskRow task={t} onToggle={toggle} onOpen={setOpenId} />
+                      <TaskRow task={t} locked={taskLocked(state, t)} onToggle={toggle} onOpen={setOpenId} />
                     </li>
                   ))}
                 </ul>
@@ -505,7 +540,7 @@ export function PlanView() {
           <section aria-labelledby="kaldirilan-gorevler">
             <div className="border-b border-line-subtle px-4 py-3">
               <h2 id="kaldirilan-gorevler" className="text-sm font-semibold text-fg">
-                Koçunun plandan kaldırdığı görevler
+                {removed.every((t) => taskLocked(state, t)) ? "Eski koçunun" : "Koçunun"} plandan kaldırdığı görevler
               </h2>
               <p className="text-meta text-fg-muted">Girdiğin kayıtlar silinmedi. Bu görevler haftalık sayılara katılmaz.</p>
             </div>

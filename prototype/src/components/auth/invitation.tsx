@@ -3,7 +3,9 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Clock, Lock, Mail } from "lucide-react";
-import { COACH_BURAK, COACH_SELIN, ELIF, ORG_KAVSAK } from "@/data/elif";
+import { useStore } from "@/state/store";
+import { activeCoaching } from "@/state/access";
+import { COACHES, COACH_SELIN, ELIF } from "@/data/elif";
 import { SCOPE_META, SCOPE_ORDER } from "@/data/scopes";
 import type { ScopeKey } from "@/data/types";
 import { Avatar } from "@/components/ui/avatar";
@@ -105,6 +107,8 @@ function Review({ onReset }: { onReset: () => void }) {
   const [state, setState] = useState<"review" | "accepted" | "declined">("review");
   const [declineOpen, setDeclineOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { state: store } = useStore();
+  const current = COACHES[activeCoaching(store, ELIF.id)?.coachId ?? ""];
 
   if (state === "accepted")
     return (
@@ -228,10 +232,12 @@ function Review({ onReset }: { onReset: () => void }) {
             </Card>
           </section>
 
-          <Banner tone="info" title="Zaten bir koçun var">
-            {COACH_BURAK.name} ({ORG_KAVSAK.name}) ile etkin ilişkin sürüyor. İki ilişki ayrı kapsamlarla yürür; biri diğerinin paylaşımlarını görmez.{" "}
-            <OpenDecision code="Q-07" note="Öğrenci başına aynı anda kaç etkin koçluk ilişkisi olabileceği açık karar (öneri: en fazla 2)." />
-          </Banner>
+          {current ? (
+            <Banner tone="info" title="Zaten bir koçun var">
+              {current.name} ({current.orgName}) ile etkin ilişkin sürüyor. İki ilişki ayrı kapsamlarla yürür; biri diğerinin paylaşımlarını görmez.{" "}
+              <OpenDecision code="Q-07" note="Öğrenci başına aynı anda kaç etkin koçluk ilişkisi olabileceği açık karar (öneri: en fazla 2)." />
+            </Banner>
+          ) : null}
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">

@@ -1,8 +1,8 @@
-import { DEMO_TODAY, daysSince, newestFirst, weekStart, addDays } from "@/lib/dates";
+import { DEMO_TODAY, daysSince, isoDay, newestFirst, weekStart, addDays } from "@/lib/dates";
 import { EXAM_SECTIONS, calcNet, isBranch, totalNet, type ExamSection } from "@/data/exam-defs";
 import type { RosterEntry } from "@/data/roster";
 import type { AuditEvent, CoachNote, ExamCoverage, ExamResult, ExamType, Invitation, Task, Thread } from "@/data/types";
-import { can, examsFrom, type Actor } from "./access";
+import { can, coachingOf, examsFrom, relationshipOf, taskLocked, type AccessAction, type Actor } from "./access";
 import type { AccountCtx, ConsentRecord, State } from "./reducer";
 import { hasStudentRecord } from "./task-guard";
 
@@ -19,15 +19,18 @@ export const CURRENT_WEEK = weekStart(DEMO_TODAY);
  *
  * removedTasks ekrandaki "Plandan kaldırılanlar" listesidir: bir haftada kaldırılan görevler, kayıtlarıyla.
  * Toplayıcılar (doneCount, studyMinutes, solvedQuestions, plannedMinutes) kapsam bilmez; hangi liste verilirse onu toplar.
+ *
+ * Koç ekranları görevleri doğrudan durumdan değil, coachTasks'tan alır ve yukarıdaki işlevlere o listeyi verir.
  */
+type WithTasks = Pick<State, "tasks">;
 
 /** ETKİN PLAN: öğrencinin plandaki görevleri. Koçun plandan kaldırdığı görevler plana ve haftalık sayılara girmez. */
-export function studentTasks(state: State, studentId: string, opts: { includeDrafts?: boolean } = {}): Task[] {
+export function studentTasks(state: WithTasks, studentId: string, opts: { includeDrafts?: boolean } = {}): Task[] {
   return state.tasks.filter((t) => t.studentId === studentId && !t.removedAt && (opts.includeDrafts || !t.draft));
 }
 
 /** Koçun haftada plandan kaldırdığı görevler: öğrencinin kaydı korunur ve bu listede görünür. */
-export function removedTasks(state: State, studentId: string, start: string): Task[] {
+export function removedTasks(state: WithTasks, studentId: string, start: string): Task[] {
   const end = addDays(start, 6);
   return state.tasks.filter((t) => t.studentId === studentId && !!t.removedAt && t.date >= start && t.date <= end).sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -44,14 +47,45 @@ export function workRecords(state: State, studentId: string, range?: { start: st
 }
 
 /** ETKİN PLAN: günün görevleri. */
-export function tasksOnDay(state: State, studentId: string, day: string, opts: { includeDrafts?: boolean } = {}): Task[] {
+export function tasksOnDay(state: WithTasks, studentId: string, day: string, opts: { includeDrafts?: boolean } = {}): Task[] {
   return studentTasks(state, studentId, opts).filter((t) => t.date === day);
 }
 
 /** ETKİN PLAN: haftanın görevleri. */
-export function tasksInWeek(state: State, studentId: string, start: string, opts: { includeDrafts?: boolean } = {}): Task[] {
+export function tasksInWeek(state: WithTasks, studentId: string, start: string, opts: { includeDrafts?: boolean } = {}): Task[] {
   const end = addDays(start, 6);
   return studentTasks(state, studentId, opts).filter((t) => t.date >= start && t.date <= end);
+}
+
+/**
+ * Öğrencinin ve velinin ekranlarında sayılara giren görevler. Koçluğu biten koçun görevi işaretlenemez (access.ts,
+ * taskLocked). Bu yüzden bitiş gününe ve sonrasına kalan bekleyen görev "yapılmadı" sayılmaz: yüzdeye, görev sayısına ve
+ * planlanan süreye girmez, planda kilitli durur. İşaretlenmiş her görev ve bitişten önceki günlerin görevleri sayılmaya
+ * devam eder. İşareti kaldırılmış görevde duran sonuç da öğrencinin kaydıdır: çözülen soru, süzülmemiş listeden toplanır.
+ * Bitiş günü yazılı olmayan eski koçlukta sayılar değişmez.
+ */
+export function countedTasks(state: Pick<State, "relationships">, tasks: Task[]): Task[] {
+  return tasks.filter((t) => {
+    const endedAt = t.status === "bekliyor" && taskLocked(state, t) ? coachingOf(state, t)?.endedAt : undefined;
+    return !endedAt || t.date < isoDay(new Date(endedAt));
+  });
+}
+
+/** Koçun bu öğrenciyle süren koçluğu; koçluk sürmüyorsa ya da istenen izin kapalıysa yoktur. */
+function coachingFor(state: State, coach: Actor, studentId: string, need: AccessAction) {
+  return can(state, coach, need, studentId) ? relationshipOf(state, studentId, coach.id) : undefined;
+}
+
+/**
+ * Koçun görebildiği görevler, taslaklar ve plandan kaldırılanlar dahil: bu koçlukta atananlar ve öğrencinin, koçluk
+ * başladığından beri kendine ekledikleri. Başka bir koçluğun görevi hiçbir koç ekranına, sayıya ya da dosyaya girmez;
+ * önceki koçluğun koçu aynı kişi olsa da. İzin yoksa boştur.
+ */
+export function coachTasks(state: State, coach: Actor, studentId: string, need: "plans.manage" | "progress.read" = "plans.manage"): Task[] {
+  const rel = coachingFor(state, coach, studentId, need);
+  if (!rel) return [];
+  const own = { relationships: state.relationships.filter((r) => r.studentId === studentId) };
+  return state.tasks.filter((t) => t.studentId === studentId && (t.source === "coach" ? coachingOf(own, t) === rel : t.date >= rel.since));
 }
 
 /** PROTOTİP KURALI: tamamlandı = 1, kısmen = 0,5, atlandı/bekliyor = 0. */
@@ -114,8 +148,16 @@ export function progressLabel(p: WeekProgress): string {
   return `${p.done}/${p.due} görev${p.partial ? `, ${p.partial}’${suffix} kısmen` : ""}`;
 }
 
-/** Bu haftanın yüzdesi (koç listesindeki ve veli özetindeki ölçü). null: günü gelen görev yok. */
-export function weekCompletionSoFar(state: State, studentId: string): number | null {
+/**
+ * Geçmiş haftaların yüzdeleri. Haftanın görevleri kayıtlıysa yüzde onlardan hesaplanır: öğrenci geçmiş bir görevi sonradan
+ * işaretleyebilir. Görevleri bulunmayan haftada örnek yüzde kalır.
+ */
+export function pastWeeks<W extends { weekStart: string; completion: number }>(state: WithTasks & Pick<State, "relationships">, studentId: string, history: readonly W[]): W[] {
+  return history.map((w) => ({ ...w, completion: weekProgress(countedTasks(state, tasksInWeek(state, studentId, w.weekStart))).ratio ?? w.completion }));
+}
+
+/** Bu haftanın yüzdesi (koç listesindeki ölçü). null: günü gelen görev yok. Öğrenci ve veli ekranları önce countedTasks'ı uygular. */
+export function weekCompletionSoFar(state: WithTasks, studentId: string): number | null {
   return weekProgress(tasksInWeek(state, studentId, CURRENT_WEEK)).ratio;
 }
 
@@ -215,12 +257,13 @@ export function riskFlags(state: State, viewer: Actor, s: Pick<RosterEntry, "id"
   const progress = can(state, viewer, "progress.read", s.id);
   const idle = progress ? daysSince(s.lastActivity) : 0;
   if (idle >= FLAG_RULES.idleDays) flags.push({ kind: "idle", label: `${idle} gündür etkinlik yok`, detail: `Son etkinlik ${idle} gün önce. Eşik: ${FLAG_RULES.idleDays} gün.` });
-  const week = progress ? dueSoFar(tasksInWeek(state, s.id, CURRENT_WEEK)) : [];
+  const seen = { tasks: coachTasks(state, viewer, s.id, "progress.read") };
+  const week = dueSoFar(tasksInWeek(seen, s.id, CURRENT_WEEK));
   const ratio = completionRatio(week);
   if (week.length >= 3 && ratio < FLAG_RULES.lowCompletion) flags.push({ kind: "lowCompletion", label: `Tamamlama %${Math.round(ratio * 100)}`, detail: `Bu hafta bugüne kadar planlanan görevlerin %${Math.round(ratio * 100)}'i tamamlandı. Eşik: %${FLAG_RULES.lowCompletion * 100}.` });
   const sum = examSummary(visibleExams(state, viewer, s.id));
   if (sum.delta !== null && sum.delta <= -FLAG_RULES.netDrop) flags.push({ kind: "netDrop", label: `Net düşüşü ${sum.delta.toLocaleString("tr-TR", { minimumFractionDigits: 2 }).replace("-", "−")}`, detail: `Son iki aynı tür denemede net ${Math.abs(sum.delta).toLocaleString("tr-TR", { minimumFractionDigits: 2 })} düştü. Eşik: ${FLAG_RULES.netDrop}.` });
-  const ordered = (progress ? studentTasks(state, s.id) : [])
+  const ordered = studentTasks(seen, s.id)
     .filter((t) => t.date <= DEMO_TODAY && t.status !== "bekliyor")
     .sort((a, b) => a.date.localeCompare(b.date));
   let streak = 0;
@@ -235,6 +278,13 @@ export function riskFlags(state: State, viewer: Actor, s: Pick<RosterEntry, "id"
 /** Koçun öğrenciyle paylaştığı notlar, yeniden eskiye. Öğrenci ekranları notları buradan alır; özel not hiç gelmez. */
 export function sharedNotes(state: Pick<State, "notes">, studentId: string): CoachNote[] {
   return state.notes.filter((n) => n.studentId === studentId && n.visibility === "shared").sort((a, b) => newestFirst(a.createdAt, b.createdAt));
+}
+
+/** Koçun bu koçlukta yazdığı notlar, yeniden eskiye. Önceki bir koçluğun notu, aynı koç yazmış olsa da gelmez. */
+export function coachNotes(state: State, coach: Actor, studentId: string): CoachNote[] {
+  const rel = coachingFor(state, coach, studentId, "notes.share");
+  if (!rel) return [];
+  return state.notes.filter((n) => n.studentId === studentId && coachingOf(state, n) === rel).sort((a, b) => newestFirst(a.createdAt, b.createdAt));
 }
 
 /** Bir hesabın (kurum ya da bağımsız koç) denetim kaydı, yeniden eskiye. Başka hesabın olayı burada yer almaz. */

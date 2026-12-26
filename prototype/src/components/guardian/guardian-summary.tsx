@@ -6,7 +6,7 @@ import { ArrowRight, Check, ClipboardCheck, Eye, EyeOff, Link2, ShieldQuestion }
 import { useStore } from "@/state/store";
 import { COACHES, ELIF, ELIF_WEEK_HISTORY, GUARDIAN_AYSE } from "@/data/elif";
 import { totalNet } from "@/data/exam-defs";
-import { CURRENT_WEEK, examsOf, pendingApprovals, tasksInWeek, weekCompletionSoFar } from "@/state/selectors";
+import { CURRENT_WEEK, countedTasks, examsOf, pastWeeks, pendingApprovals, tasksInWeek, weekProgress } from "@/state/selectors";
 import { PageHeader } from "@/components/shell/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -33,16 +33,19 @@ export function GuardianSummary() {
   const level = state.guardianLevelPreview;
   const pending = pendingApprovals(state);
   const rels = state.relationships.filter((r) => r.studentId === "elif");
+  const started = rels.filter((r) => !r.neverStarted).length;
 
-  const thisWeek = weekCompletionSoFar(state, "elif");
-  const lastWeek = ELIF_WEEK_HISTORY[ELIF_WEEK_HISTORY.length - 1]!.completion;
+  const weekTasks = countedTasks(state, tasksInWeek(state, "elif", CURRENT_WEEK));
+  const thisWeek = weekProgress(weekTasks).ratio;
+  const history = useMemo(() => pastWeeks(state, "elif", ELIF_WEEK_HISTORY.slice(-4)), [state]);
+  const lastWeek = history.at(-1)!.completion;
   const weeks: ColumnDatum[] = useMemo(() => {
-    const past = ELIF_WEEK_HISTORY.slice(-4).map((w) => ({ label: formatDayMonthShort(w.weekStart), fullLabel: `${formatDayMonth(w.weekStart)} haftası`, value: Math.round(w.completion * 100) }));
+    const past = history.map((w) => ({ label: formatDayMonthShort(w.weekStart), fullLabel: `${formatDayMonth(w.weekStart)} haftası`, value: Math.round(w.completion * 100) }));
     // Günü gelen görev yoksa bu haftanın sütunu çizilmez.
     if (thisWeek === null) return past;
     return [...past, { label: formatDayMonthShort(CURRENT_WEEK), fullLabel: `${formatDayMonth(CURRENT_WEEK)} haftası (şu ana kadar)`, value: thisWeek * 100, current: true }];
-  }, [thisWeek]);
-  const days = buildDayBars(tasksInWeek(state, "elif", CURRENT_WEEK), CURRENT_WEEK, DEMO_TODAY);
+  }, [history, thisWeek]);
+  const days = buildDayBars(weekTasks, CURRENT_WEEK, DEMO_TODAY);
   const tyt = examsOf(state, "elif", "TYT").slice(-8);
   const trend = tyt.map((e) => ({ key: e.id, label: formatDayMonthShort(e.date), value: totalNet(e.sections), detail: e.name }));
 
@@ -79,7 +82,7 @@ export function GuardianSummary() {
           <Stat label="Bu hafta tamamlama" value={thisWeek !== null ? formatPercent(thisWeek) : "—"} sub={thisWeek !== null ? "şu ana kadar" : "günü gelen görev yok"} />
           <Stat label="Geçen hafta" value={formatPercent(lastWeek)} />
           <Stat label="Bekleyen onay" value={String(pending.length)} sub={pending.length ? "yanıtınızı bekliyor" : "yok"} warn={pending.length > 0} />
-          <Stat label="Etkin koçluk" value={String(rels.filter((r) => r.status === "active").length)} sub={rels.length > 1 ? `${rels.length} ilişkiden` : undefined} />
+          <Stat label="Etkin koçluk" value={String(rels.filter((r) => r.status === "active").length)} sub={started > 1 ? `${started} ilişkiden` : undefined} />
         </dl>
       </section>
 
@@ -166,7 +169,7 @@ export function GuardianSummary() {
                         <span className="block text-meta text-fg-muted">Koç: {c?.name ?? "—"}</span>
                       </span>
                       <Badge tone={REL_STATUS[r.status].tone} size="sm">
-                        {REL_STATUS[r.status].label}
+                        {r.neverStarted ? "Başlamadı" : REL_STATUS[r.status].label}
                       </Badge>
                     </li>
                   );

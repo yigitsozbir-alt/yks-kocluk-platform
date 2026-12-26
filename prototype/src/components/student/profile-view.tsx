@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { Info, Plus, X } from "lucide-react";
 import { useStore, type AcademicProfile } from "@/state/store";
+import { activeCoaching } from "@/state/access";
 import { SUBJECTS, SUBJECT_ORDER } from "@/data/subjects";
 import type { SubjectId } from "@/data/types";
 import { PageHeader } from "@/components/shell/page-header";
@@ -162,7 +163,7 @@ export function ProfileView() {
         <p className="flex items-start gap-2 text-meta leading-relaxed text-fg-muted">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
-            Sınıf, alan, hedefler ve hedef yıl koçunla “Temel profil” kapsamında paylaşılır. Kayıtta doğum ayın ve yılın sorulur; doğum günün ve şehrin sorulmaz. <OpenDecision code="Q-13 · Q-17" note="Şehir ve doğum tarihinin (yaş doğrulaması için) toplanıp toplanmayacağı açık karardır." />
+            Sınıf, alan, hedefler ve hedef yıl{activeCoaching(state, "elif") ? " koçunla" : ", bir koçla çalıştığında"} “Temel profil” kapsamında paylaşılır. Kayıtta doğum ayın ve yılın sorulur; doğum günün ve şehrin sorulmaz. <OpenDecision code="Q-13 · Q-17" note="Şehir ve doğum tarihinin (yaş doğrulaması için) toplanıp toplanmayacağı açık karardır." />
           </span>
         </p>
 

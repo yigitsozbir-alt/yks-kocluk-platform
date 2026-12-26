@@ -176,7 +176,7 @@ function SeatDialog({ onClose }: { onClose: () => void }) {
             <IconButton variant="outline" size="lg" icon={<Plus />} label="Bir koltuk ekle" onClick={() => setN((x) => x + 1)} />
           </div>
           <p className="text-center text-meta text-fg-muted">En az {min}: kullanılan koltuk sayısının altına inilemez.</p>
-          {activates > 0 ? <p className="rounded-lg bg-success-bg px-3 py-2 text-meta text-success">{activates} koltuk bekleyen ilişki hemen etkinleşir.</p> : null}
+          {activates > 0 && n !== seats.total ? <p className="rounded-lg bg-success-bg px-3 py-2 text-meta text-success">{activates} koltuk bekleyen ilişki hemen etkinleşir.</p> : null}
           {decreasing ? <p className="rounded-lg bg-subtle px-3 py-2 text-meta text-fg-secondary">Azaltma bir sonraki dönem başında geçerli olur (prototipte hemen uygulanır).</p> : null}
           <p className="text-meta text-fg-muted">
             Ücret ve kıst (proration) hesabı fiyatlar belirlenince burada gösterilecek. <OpenDecision code="BM-Q2" note="Fiyatlar ve kıst hesabı açık karar." />

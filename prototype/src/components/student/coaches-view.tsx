@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { ArrowLeftRight, CalendarClock, Check, Clock, KeyRound, MessageCircle, ShieldCheck, Unlink, UserRoundCheck, UserRoundPlus, X } from "lucide-react";
-import { scopeState } from "@/state/access";
+import { ArrowLeftRight, CalendarClock, Check, Clock, Info, KeyRound, MessageCircle, ShieldCheck, Unlink, UserRoundCheck, UserRoundPlus, X } from "lucide-react";
+import { scopeState, viaOrg } from "@/state/access";
+import { endedByText } from "@/state/relationship-end";
 import { useStore } from "@/state/store";
 import { COACHES, COACH_BURAK, COACH_SELIN, ELIF } from "@/data/elif";
 import { pickNextCoach, type AcceptingCoach } from "@/data/matching";
@@ -23,8 +24,9 @@ import { RadioCards } from "@/components/ui/radio-cards";
 import { useToast } from "@/components/ui/toast";
 import { OpenDecision } from "@/components/domain/open-decision";
 import { cn } from "@/lib/cn";
-import { formatDateLong, formatDayMonth } from "@/lib/format";
+import { formatDateLong } from "@/lib/format";
 import { setPendingInviteCode } from "@/lib/pending-entry";
+import { BTN_PHONE, EndReasonText } from "./ended-coaching";
 
 const BILLING_TEXT: Record<Relationship["billing"], string> = {
   org_pays: "Ücreti kurum ödüyor",
@@ -43,8 +45,11 @@ const REASONS: { value: CoachChangeReason; label: string }[] = [
 const REASON_LABEL = Object.fromEntries(REASONS.map((r) => [r.value, r.label])) as Record<CoachChangeReason, string>;
 const NOTE_MAX = 300;
 
-/** Kurum aracılığıyla kurulan ilişki: yeni koçu kurum atar. Bağımsız koçta kurum kimliği "<koç>-solo" biçimindedir. */
-const viaOrg = (rel: Relationship) => !rel.orgId.endsWith("-solo");
+/** Geçmiş koçluğun tarihleri. Eski kayıtta bitiş tarihi olmayabilir. */
+function pastDates(rel: Relationship): string {
+  if (rel.neverStarted) return `${formatDateLong(rel.since)} tarihinde istendi`;
+  return rel.endedAt ? `${formatDateLong(rel.since)} – ${formatDateLong(rel.endedAt)}` : `${formatDateLong(rel.since)} tarihinde başladı; bitiş tarihi kayıtlı değil`;
+}
 
 /** Örnek bağlantı kodu biçimi: 10 harf/rakam, 4-4-2 gruplu (güvenlik tasarımı: ≥ 10 karakter, 24 saat, tek kullanım). Prototipte kod doğrulanmaz. */
 const CODE_RE = /^[A-Z0-9]{4}-?[A-Z0-9]{4}-?[A-Z0-9]{2}$/;
@@ -170,21 +175,24 @@ export function CoachesView() {
                 const c = COACHES[rel.coachId];
                 const thread = state.threads.find((t) => t.studentId === rel.studentId && t.coachId === rel.coachId);
                 const change = state.coachChanges.find((x) => x.relationshipId === rel.id && x.route === "auto");
+                const endedBy = endedByText(rel, c?.name ?? "Koçun");
                 return (
                   <li key={rel.id} className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       <Avatar name={c?.name ?? "Koç"} size="sm" />
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-fg">{c?.name}</p>
-                        <p className="text-meta text-fg-muted">
-                          {c?.orgName} · {formatDayMonth(rel.since)} 2026’dan itibaren
-                        </p>
-                        {change ? <p className="mt-0.5 text-meta text-fg-secondary">Koçunu değiştirdin. Nedenin: {REASON_LABEL[change.reason]}</p> : null}
+                        <p className="text-meta text-fg-muted">{c?.orgName}</p>
+                        <p className="text-meta text-fg-muted">{pastDates(rel)}</p>
+                        <div className="mt-1 space-y-0.5 text-meta text-fg-secondary empty:hidden">
+                          {change ? <p>Koçunu değiştirdin. Nedenin: {REASON_LABEL[change.reason]}</p> : endedBy ? <p>{endedBy}.</p> : null}
+                          <EndReasonText rel={rel} />
+                        </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge tone="neutral" size="sm">
-                        Sona erdi
+                        {rel.neverStarted ? "Başlamadı" : "Sona erdi"}
                       </Badge>
                       {thread ? (
                         <Button asChild variant="ghost" size="sm">
@@ -228,7 +236,8 @@ export function CoachesView() {
         onConfirm={(rel) => {
           dispatch({ type: "relationship/end", relationshipId: rel.id });
           setEnding(null);
-          toast({ title: "Koçluk ilişkisi sona erdi", description: "Koçun erişimi kapandı. Verilerin sende kaldı (prototip: yenilediğinde geri gelir).", tone: "success" });
+          if (rel.status === "active") toast({ title: "Koçluk bitti", description: "Koçun erişimi kapandı. Verilerin sende kaldı (prototip: yenilediğinde geri gelir).", tone: "success" });
+          else toast({ title: "Koçluktan vazgeçtin", description: "İstek kapandı; koçluk başlamadı (prototip: yenilediğinde geri gelir).", tone: "success" });
         }}
       />
     </div>
@@ -323,7 +332,7 @@ function ActiveCoachCard({ rel, pendingChange, onChange, onEnd, onWithdraw }: { 
           </Button>
         )}
         <Button variant="ghost" size="sm" className={cn("text-danger hover:text-danger", pendingChange && "ml-auto")} onClick={onEnd}>
-          <Unlink aria-hidden /> İlişkiyi bitir
+          <Unlink aria-hidden /> Koçluğu bitir
         </Button>
       </CardFooter>
     </Card>
@@ -398,7 +407,7 @@ function ChangeCoachDialog({ rel, nextCoach, onOpenChange, onConfirm }: { rel: R
       >
         {blocked ? (
           <Banner tone="warning" title="Şu an atanabilecek başka koç yok">
-            Öğrenci arayan koçların hepsiyle daha önce çalıştın. İstersen ilişkiyi bitirebilir ya da bir koçtan aldığın kodla bağlanabilirsin.
+            Öğrenci arayan koçların hepsiyle daha önce çalıştın. İstersen koçluğu bitirebilir ya da bir koçtan aldığın kodla bağlanabilirsin.
           </Banner>
         ) : (
           <div className="space-y-5">
@@ -407,6 +416,7 @@ function ChangeCoachDialog({ rel, nextCoach, onOpenChange, onConfirm }: { rel: R
                 Neden değiştirmek istiyorsun?<span className="ml-0.5 text-danger" aria-hidden>*</span>
               </legend>
               <RadioCards
+                required
                 label="Neden değiştirmek istiyorsun?"
                 columns="grid-cols-1"
                 value={reason}
@@ -455,8 +465,9 @@ function ChangeCoachDialog({ rel, nextCoach, onOpenChange, onConfirm }: { rel: R
                   {keep("Öğrenci arayan koçlardan biri hemen atanır. Daha önce çalıştığın koçlar seçilmez.")}
                   {keep("Planların, görevlerin ve denemelerin sende kalır.")}
                   <li className="flex gap-2">
-                    <X className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden /> Şu anki koçunun erişimi hemen kapanır; sohbetiniz salt okunur olur.
+                    <X className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden /> {rel?.status === "active" ? "Şu anki koçunun erişimi hemen kapanır; sohbetiniz salt okunur olur." : `Bekleyen istek kapanır; ${c?.name ?? "bu koç"} ile koçluk başlamaz.`}
                   </li>
+                  {rel?.status === "active" ? <LockedTasksItem /> : null}
                   {ELIF.minor ? (
                     <li className="flex gap-2">
                       <Clock className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden /> 18 yaşından küçük olduğun için yeni koçluk, velin onay verince başlar.
@@ -464,7 +475,7 @@ function ChangeCoachDialog({ rel, nextCoach, onOpenChange, onConfirm }: { rel: R
                   ) : null}
                 </ul>
               )}
-              {org ? <p className="mt-3 text-meta text-fg-muted">Kurumdan ayrılıp bağımsız bir koçla çalışmak istersen önce ilişkiyi bitirmen gerekir.</p> : null}
+              {org ? <p className="mt-3 text-meta text-fg-muted">Kurumdan ayrılıp bağımsız bir koçla çalışmak istersen önce koçluğu bitirmen gerekir.</p> : null}
             </div>
           </div>
         )}
@@ -473,9 +484,20 @@ function ChangeCoachDialog({ rel, nextCoach, onOpenChange, onConfirm }: { rel: R
   );
 }
 
+/** Koçluk bitince ne olacağını anlatan listelerin ortak satırı. Başlamamış koçluğun görevi yoktur; orada yazmaz. */
+function LockedTasksItem() {
+  return (
+    <li className="flex gap-2">
+      <X className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden /> Koçunun atadığı görevler kilitlenir: okuyabilirsin ama bu haftanın ve sonrasının görevlerini de işaretleyemezsin.
+    </li>
+  );
+}
+
+/** Süren koçluk biter ya da onay bekleyen koçluktan vazgeçilir. Başlamamış koçlukta koçun erişimi, görevi ve sohbeti yoktur. */
 function EndRelationshipDialog({ rel, onOpenChange, onConfirm }: { rel: Relationship | null; onOpenChange: (o: boolean) => void; onConfirm: (rel: Relationship) => void }) {
   const [ack, setAck] = useState(false);
   const [err, setErr] = useState(false);
+  const waiting = !!rel && rel.status !== "active";
   const c = rel ? COACHES[rel.coachId] : undefined;
   return (
     <Dialog
@@ -490,49 +512,60 @@ function EndRelationshipDialog({ rel, onOpenChange, onConfirm }: { rel: Relation
     >
       <DialogContent
         modalStrict
-        title={`${c?.name ?? "Koç"} ile ilişkiyi bitir`}
-        description="Bu işlem koçun erişimini hemen kapatır. Yeniden çalışmak için yeni bir davet gerekir."
+        title={`${c?.name ?? "Koç"} ile koçluğu bitir`}
+        description={waiting ? "Koçluk henüz başlamadı. Bitirirsen istek kapanır ve bu işlem geri alınamaz." : "Koçun erişimi hemen kapanır ve bu işlem geri alınamaz. Yeniden çalışmak için yeni bir davet gerekir."}
         footer={
           <>
             <DialogClose asChild>
-              <Button variant="secondary">Vazgeç</Button>
+              <Button variant="secondary" className={BTN_PHONE}>
+                Vazgeç
+              </Button>
             </DialogClose>
             <Button
               variant="danger"
+              className={BTN_PHONE}
               onClick={() => {
                 if (!ack) return setErr(true);
                 if (rel) onConfirm(rel);
                 setAck(false);
               }}
             >
-              İlişkiyi bitir
+              Koçluğu bitir
             </Button>
           </>
         }
       >
         <ul className="space-y-2.5 text-sm text-fg-secondary">
           <li className="flex gap-2">
-            <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> Planların, görevlerin ve denemelerin sende kalır; paylaşılan koç notlarını görmeye devam edersin.
+            <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> Planların, görevlerin ve denemelerin sende kalır{waiting ? "." : "; paylaşılan koç notlarını görmeye devam edersin."}
           </li>
-          <li className="flex gap-2">
-            <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> Koçun atadığı görevlerdeki kilit kalkar; onları düzenleyebilirsin.
-          </li>
-          <li className="flex gap-2">
-            <X className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden /> Koç artık ilerlemeni, denemelerini ve planını göremez.
-          </li>
-          <li className="flex gap-2">
-            <X className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden /> Sohbet salt okunur olur; yeni mesaj gönderilemez.
-          </li>
+          {rel?.status === "active" ? (
+            <>
+              <LockedTasksItem />
+              <li className="flex gap-2">
+                <X className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden /> Koç artık ilerlemeni, denemelerini ve planını göremez.
+              </li>
+              <li className="flex gap-2">
+                <X className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden /> Sohbet salt okunur olur; yeni mesaj gönderilemez.
+              </li>
+            </>
+          ) : null}
+          {rel && viaOrg(rel) ? (
+            <li className="flex gap-2">
+              <Info className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden /> {c?.orgName ?? "Kurum"}, koçluğu senin bitirdiğini görür.
+            </li>
+          ) : null}
         </ul>
         <div className="mt-4">
           <Checkbox
+            required
             checked={ack}
             invalid={err}
             onCheckedChange={(v) => {
               setAck(v);
               setErr(false);
             }}
-            label="Koçun erişiminin hemen kapanacağını anlıyorum."
+            label={waiting ? "Koçluğun başlamayacağını anlıyorum." : "Koçun erişiminin hemen kapanacağını anlıyorum."}
           />
           {err ? (
             <p className="mt-1.5 pl-7 text-sm text-danger" role="alert">

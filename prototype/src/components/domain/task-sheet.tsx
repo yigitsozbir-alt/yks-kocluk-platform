@@ -2,19 +2,21 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Lock, MessageSquare, PenLine, Pencil, Trash2 } from "lucide-react";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { RadioCards } from "@/components/ui/radio-cards";
 import { Banner } from "@/components/ui/banner";
+import { COACHES } from "@/data/elif";
 import { SUBJECTS, TASK_TYPES } from "@/data/subjects";
-import type { Task, TaskStatus } from "@/data/types";
+import type { Relationship, Task, TaskStatus } from "@/data/types";
 import { calcNet } from "@/data/exam-defs";
-import { formatDayMonth, formatDuration, formatNet, formatWeekday } from "@/lib/format";
+import { formatDateLong, formatDayMonth, formatDuration, formatNet, formatWeekday } from "@/lib/format";
 import { SubjectChip } from "./subject";
 import { STATUS_LABEL, SOURCE_TEXT, taskName } from "./task-row";
 import { useStore } from "@/state/store";
+import { activeCoaching, coachingOf, taskLocked } from "@/state/access";
 import { STUDENT_WEEK_TEXT, studentCanEdit } from "@/state/task-guard";
 import { useToast } from "@/components/ui/toast";
 
@@ -34,13 +36,100 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+function TaskFacts({ task, assigner }: { task: Task; assigner: string }) {
+  return (
+    <dl className="divide-y divide-line-subtle border-y border-line-subtle">
+      {task.title ? <Row label="Görev adı">{task.title}</Row> : null}
+      <Row label="Ders">
+        <SubjectChip id={task.subject} />
+      </Row>
+      <Row label="Konu">{task.topic}</Row>
+      <Row label="Tür">{TASK_TYPES[task.type].label}</Row>
+      <Row label="Gün">
+        {formatWeekday(task.date)}, {formatDayMonth(task.date)}
+      </Row>
+      <Row label="Tahmini süre">
+        <span className="num">{formatDuration(task.targetMinutes)}</span>
+      </Row>
+      {task.targetQuestions ? (
+        <Row label="Soru sayısı">
+          <span className="num">{task.targetQuestions}</span>
+        </Row>
+      ) : null}
+      <Row label="Atayan">{assigner}</Row>
+      <Row label="Açıklama">{task.description ? <span className="whitespace-pre-line">{task.description}</span> : <span className="text-fg-muted">Açıklama yok</span>}</Row>
+    </dl>
+  );
+}
+
+/** Koçluğu biten koçun görevi (bkz. access.ts, taskLocked): bilgileri ve öğrencinin girdiği kayıt, yalnızca okunur. */
+function LockedTaskSheet({ task, coaching, open, onOpenChange }: { task: Task; coaching: Relationship | undefined; open: boolean; onOpenChange: (v: boolean) => void }) {
+  const coachName = COACHES[coaching?.coachId ?? ""]?.name ?? "Önceki koçun";
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        title={taskName(task)}
+        description={`${SUBJECTS[task.subject].name} · ${TASK_TYPES[task.type].label}`}
+        footer={
+          <SheetClose asChild>
+            <Button variant="secondary" className="max-sm:h-control-lg max-sm:min-h-control-lg">
+              Kapat
+            </Button>
+          </SheetClose>
+        }
+      >
+        {/* Gövdede düğme yok; kısa ekranda içerik kayar. Klavyeyle kaydırılabilsin diye bölge odak alır (koçun görev ayrıntısındaki gibi). */}
+        <div role="region" aria-label="Görev ayrıntıları" tabIndex={0} className="flex flex-col gap-6 rounded-sm">
+          <Banner tone="neutral" title="Bu görev kilitli">
+            {coaching?.endedAt ? `${coachName} ile koçluğun ${formatDateLong(coaching.endedAt)} tarihinde sona erdi.` : "Bu koçluk sona erdi."} Görev ve girdiğin kayıt geçmiş olarak saklanır; değiştirilemez.
+          </Banner>
+          <section aria-labelledby="girdigin-kayit">
+            <h3 id="girdigin-kayit" className="mb-1 text-sm font-semibold text-fg">
+              Girdiğin kayıt
+            </h3>
+            <dl className="divide-y divide-line-subtle border-y border-line-subtle">
+              <Row label="Durum">
+                <Badge tone={STATUS_TONE[task.status]}>{STATUS_LABEL[task.status]}</Badge>
+              </Row>
+              {task.result ? (
+                <Row label="Sonuç">
+                  <span className="num">
+                    {task.result.d} doğru, {task.result.y} yanlış, {task.result.b} boş; net{"\u00a0"}
+                    {formatNet(calcNet(task.result))}
+                  </span>
+                </Row>
+              ) : null}
+              {task.actualMinutes ? (
+                <Row label="Çalışma süresi">
+                  <span className="num">{formatDuration(task.actualMinutes)}</span>
+                </Row>
+              ) : null}
+              {task.note ? (
+                <Row label="Notun">
+                  <span className="whitespace-pre-line">{task.note}</span>
+                </Row>
+              ) : null}
+            </dl>
+          </section>
+          <section aria-labelledby="gorev-bilgileri">
+            <h3 id="gorev-bilgileri" className="mb-1 text-sm font-semibold text-fg">
+              Görev bilgileri
+            </h3>
+            <TaskFacts task={task} assigner={coachName} />
+          </section>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 /**
  * Görev ayrıntısı. İki bölüm: "Görev bilgileri" (koçun atadığı görevde ve başka haftadaki kendi görevinde kilitli) ve "Senin alanların"
- * (durum, D/Y/B, gerçek süre, kendi notun — her zaman düzenlenebilir). Kilidi durum deposu da uygular (task-guard);
- * prototipte gerçek yetkilendirme yoktur.
+ * (durum, D/Y/B, gerçek süre, kendi notun — her zaman düzenlenebilir). Koçluğu biten koçun görevi bunun yerine salt okunur
+ * açılır. Kilidi durum deposu da uygular (task-guard, access); prototipte gerçek yetkilendirme yoktur.
  */
-export function TaskSheet({ task, open, onOpenChange, onEdit, coachName = "Burak Aydın" }: { task: Task | null; open: boolean; onOpenChange: (v: boolean) => void; onEdit?: (t: Task) => void; coachName?: string }) {
-  const { dispatch } = useStore();
+export function TaskSheet({ task, open, onOpenChange, onEdit }: { task: Task | null; open: boolean; onOpenChange: (v: boolean) => void; onEdit?: (t: Task) => void }) {
+  const { state, dispatch } = useStore();
   const toast = useToast();
   const [status, setStatus] = useState<TaskStatus>("bekliyor");
   const [d, setD] = useState("");
@@ -63,6 +152,8 @@ export function TaskSheet({ task, open, onOpenChange, onEdit, coachName = "Burak
 
   if (!task) return null;
   const coach = task.source === "coach";
+  const coaching = coach ? coachingOf(state, task) : undefined;
+  if (taskLocked(state, task)) return <LockedTaskSheet task={task} coaching={coaching} open={open} onOpenChange={onOpenChange} />;
   const editable = studentCanEdit(task);
   const isQuestion = !!task.targetQuestions && task.type !== "deneme";
   const showResults = isQuestion && (status === "tamamlandi" || status === "kismen");
@@ -145,27 +236,7 @@ export function TaskSheet({ task, open, onOpenChange, onEdit, coachName = "Burak
                 </Button>
               ) : null}
             </div>
-            <dl className="divide-y divide-line-subtle border-y border-line-subtle">
-              {task.title ? <Row label="Görev adı">{task.title}</Row> : null}
-              <Row label="Ders">
-                <SubjectChip id={task.subject} />
-              </Row>
-              <Row label="Konu">{task.topic}</Row>
-              <Row label="Tür">{TASK_TYPES[task.type].label}</Row>
-              <Row label="Gün">
-                {formatWeekday(task.date)}, {formatDayMonth(task.date)}
-              </Row>
-              <Row label="Tahmini süre">
-                <span className="num">{formatDuration(task.targetMinutes)}</span>
-              </Row>
-              {task.targetQuestions ? (
-                <Row label="Soru sayısı">
-                  <span className="num">{task.targetQuestions}</span>
-                </Row>
-              ) : null}
-              <Row label="Atayan">{coach ? `Koçun ${coachName}` : "Sen"}</Row>
-              <Row label="Açıklama">{task.description ? <span className="whitespace-pre-line">{task.description}</span> : <span className="text-fg-muted">Açıklama yok</span>}</Row>
-            </dl>
+            <TaskFacts task={task} assigner={coach ? `Koçun ${COACHES[coaching?.coachId ?? ""]?.name ?? ""}`.trim() : "Sen"} />
             {coach ? (
               <p className="mt-2.5 text-meta leading-relaxed text-fg-secondary">
                 Bu bilgileri koçun belirledi; buradan değiştiremezsin. Görev sana uymuyorsa{" "}
@@ -249,7 +320,7 @@ export function TaskSheet({ task, open, onOpenChange, onEdit, coachName = "Burak
               </Field>
             ) : null}
 
-            <Field label="Kendi notun" optional hint={`${note.length}/280 karakter. Koçun, ilerleme paylaşımın açıkken görebilir.`}>
+            <Field label="Kendi notun" optional hint={`${note.length}/280 karakter.${activeCoaching(state, task.studentId) ? " Koçun, ilerleme paylaşımın açıkken görebilir." : ""}`}>
               {(a) => <Textarea {...a} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} placeholder="Örn. son 5 soruya vakit kalmadı" />}
             </Field>
           </section>

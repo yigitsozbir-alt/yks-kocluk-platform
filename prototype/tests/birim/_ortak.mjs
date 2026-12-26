@@ -1,5 +1,6 @@
 // Birim testlerinin ortak yardımcıları. TypeScript modülleri ../_ts-kanca.mjs ile doğrudan yüklenir (tarayıcı yok).
 // Bütün veriler sentetiktir.
+import assert from "node:assert/strict";
 import { register } from "node:module";
 
 register("../_ts-kanca.mjs", import.meta.url);
@@ -19,4 +20,14 @@ export function iliskiyiDegistir(durum, id, yama) {
     ...durum,
     relationships: durum.relationships.map((r) => (r.id === id ? { ...r, ...yama, scopes: { ...r.scopes, ...(yama.scopes ?? {}) } } : r)),
   };
+}
+
+/** İşlem uygulanmadı: aynı durum nesnesi döndü. Farklıysa bütün durumu yazdırmadan yalnızca nedeni söyler. */
+export const ayni = (sonra, once, mesaj = "") => assert.ok(sonra === once, `durum değişmemeliydi${mesaj && ": "}${mesaj}`);
+
+/** Elif'in koçluğu bitmiş; aynı koçla bugün ("rel-elif-burak-yeni") yeni bir koçluk başlamış. Ekranda henüz kurulamayan durum. */
+export function yeniKocluk(durum) {
+  const bitmis = iliskiyiDegistir(durum, "rel-elif-burak", { status: "ended" });
+  const eski = durum.relationships.find((r) => r.id === "rel-elif-burak");
+  return { ...bitmis, relationships: [...bitmis.relationships, { ...eski, id: "rel-elif-burak-yeni", since: "2026-12-08" }] };
 }

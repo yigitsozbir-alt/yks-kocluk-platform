@@ -113,6 +113,8 @@ function pick<T>(r: () => number, arr: readonly T[]): T {
   return arr[Math.floor(r() * arr.length)] as T;
 }
 
+const relationshipId = (spec: Spec) => `rel-${spec.id}-burak`;
+
 function genTasks(spec: Spec): Task[] {
   if (spec.origin === "auto") return [];
   const r = rng(hashSeed(spec.id + "tasks"));
@@ -155,7 +157,7 @@ function genTasks(spec: Spec): Task[] {
       });
     }
   }
-  return tasks;
+  return tasks.map((t) => (t.source === "coach" ? { ...t, relationshipId: relationshipId(spec) } : t));
 }
 
 const EXAM_DATES = ["2026-09-26", "2026-10-17", "2026-11-07", "2026-11-21", "2026-12-05"];
@@ -203,9 +205,9 @@ function genRelationship(spec: Spec): Relationship {
   if (spec.examsOff) scopes["exams.read"] = "off";
   if (spec.reflectionsOn) scopes["reflections.read"] = "on";
   if (spec.origin === "auto")
-    return { id: `rel-${spec.id}-burak`, studentId: spec.id, coachId: "burak", orgId: "burak-solo", status: spec.status ?? "active", since: DEMO_TODAY, billing: "student_pays", scopes: { ...AUTO_SCOPES }, origin: "auto" };
+    return { id: relationshipId(spec), studentId: spec.id, coachId: "burak", orgId: "burak-solo", status: spec.status ?? "active", since: DEMO_TODAY, billing: "student_pays", scopes: { ...AUTO_SCOPES }, origin: "auto" };
   return {
-    id: `rel-${spec.id}-burak`,
+    id: relationshipId(spec),
     studentId: spec.id,
     coachId: "burak",
     orgId: "kavsak",
